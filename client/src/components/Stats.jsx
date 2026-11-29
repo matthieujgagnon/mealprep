@@ -5,6 +5,7 @@ import { formatDate } from "../i18n/format.js";
 import { eventWords, journey, pageKey, sortPeople, spanParts } from "../lib/admin.js";
 import { Heading, NotAllowed, dayText } from "./Admin.jsx";
 import { Switch } from "./RisoControls.jsx";
+import StatsGuide from "./StatsGuide.jsx";
 import { CountPill, Pill } from "./RisoPills.jsx";
 
 // The Stats page (address /admin/stats), for admins only: what people actually
@@ -94,19 +95,6 @@ function Insights({ insights }) {
         })}
       </ol>
     </section>
-  );
-}
-
-function Guide() {
-  return (
-    <details className="riso-admin-card riso-stats-guide">
-      <summary className="riso-admin-card-title">{t("admin.stats.guideTitle")}</summary>
-      <ol>
-        {dict().admin.stats.guide.map((line) => (
-          <li key={line}>{line}</li>
-        ))}
-      </ol>
-    </details>
   );
 }
 
@@ -368,7 +356,7 @@ export function Stats({ user, onHome }) {
       ) : (
         <>
           <Insights insights={stats.insights || []} />
-          <Guide />
+          <StatsGuide />
           <Tiles totals={stats.totals} />
           <div className="riso-stats-grid">
             <Funnel steps={stats.funnel} />
