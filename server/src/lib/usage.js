@@ -118,10 +118,15 @@ export async function recordUsage(userId, name, { detail = null, props = null } 
 // route and status. Reads (GET) aren't recorded: the app makes many of them on
 // its own. Auth, the usage route itself, cron and admin are left out.
 const SKIP = /^\/api\/(auth|usage|cron|admin|health)(\/|$)/;
+// Changes the app makes on its own, not the person: the daily tidy-up of
+// leftovers and prepared meals when the app opens, and the grocery list's
+// aisle lookup (a POST that saves nothing). The Stats journey hides the ones
+// stored before (isAppStep in client/src/lib/admin.js).
+export const APP_ROUTES = new Set(["POST /api/deals/aisles", "POST /api/pantry-inventory/leftovers/settle", "POST /api/pantry-inventory/prepared-recipes/settle"]);
 export function recordApiActions(req, res, next) {
   if (req.method === "GET" || req.method === "HEAD" || req.method === "OPTIONS") return next();
   const url = req.originalUrl;
-  if (SKIP.test(url)) return next();
+  if (SKIP.test(url) || APP_ROUTES.has(routeLabel(req.method, url))) return next();
   res.on("finish", () => {
     if (!req.userId) return;
     recordUsage(req.userId, "api", { detail: routeLabel(req.method, url), props: { status: res.statusCode } });

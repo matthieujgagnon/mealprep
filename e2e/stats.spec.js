@@ -78,6 +78,12 @@ test("the admin's Stats page shows people, first steps and a timeline", async ({
       { userId: user.id, name: "screen_view", detail: "planner", createdAt: realNow(-19 * 60_000) },
       { userId: user.id, name: "recipe_import_failed", detail: "fetch", createdAt: realNow(-10 * 60_000) },
       { userId: user.id, name: "recipe_imported", createdAt: realNow(-9 * 60_000) },
+      // Quick page-hopping, folded into one group, then where they stopped.
+      ...["home", "collection", "grocery", "flyers"].map((detail, i) => ({ userId: user.id, name: "screen_view", detail, createdAt: realNow(-8 * 60_000 + i * 1000) })),
+      { userId: user.id, name: "screen_view", detail: "inventory", createdAt: realNow(-7 * 60_000) },
+      // Steps the app takes on its own are hidden.
+      { userId: user.id, name: "app_opened", createdAt: realNow(-20 * 60_000) },
+      { userId: user.id, name: "api", detail: "POST /api/deals/aisles", props: { status: 200 }, createdAt: realNow(-8 * 60_000 + 1500) },
     ],
   });
 
@@ -105,15 +111,23 @@ test("the admin's Stats page shows people, first steps and a timeline", async ({
 
   await row.getByRole("button", { name: /Show Stats Tester's journey/ }).click();
   const timeline = page.locator(".riso-stats-timeline");
-  await expect(timeline).toContainText("Opened Planner");
+  await expect(timeline.locator(".riso-journey-stop").first()).toContainText("Signed up");
+  await expect(timeline.locator(".riso-journey-stop").nth(1)).toContainText("Planner");
   await expect(timeline).toContainText("Recipe import failed: the site couldn't be reached");
   await expect(timeline).toContainText("Signed up");
   await expect(timeline).toContainText("Stats Tester's journey");
   // The 9-minute wait before the failed import is a long pause, the import a first win, and the last step where they stopped.
-  await expect(timeline.locator(".riso-stats-event.pause")).toHaveCount(1);
+  await expect(timeline.locator(".riso-journey-path > li.pause")).toHaveCount(1);
   await expect(timeline).toContainText("Paused 9 minutes");
-  await expect(timeline.locator(".riso-stats-wins")).toContainText("Imported a first recipe");
+  await expect(timeline.locator(".riso-journey-wins li.done")).toContainText("Imported a first recipe");
+  await expect(timeline.locator(".riso-journey-wins li.done")).toHaveCount(1);
+  await expect(timeline.locator(".riso-journey-group")).toContainText("Looked around: 3 pages");
+  await expect(timeline).toContainText("Hidden: 2 steps the app took on its own");
+  await expect(timeline).not.toContainText("/api/");
+  await expect(timeline.locator(".riso-journey-stop.stop")).toContainText("Inventory");
   await expect(timeline).toContainText("Stopped here");
+  await expect(timeline.locator(".riso-journey-reading")).toContainText("Paused 9 minutes");
+  await timeline.screenshot({ path: "test-results/stats-journey.png" });
   await page.screenshot({ path: "test-results/stats-page.png", fullPage: true });
 
   await prisma.user.delete({ where: { id: user.id } });
