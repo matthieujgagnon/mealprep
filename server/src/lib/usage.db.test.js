@@ -150,10 +150,16 @@ describe.skipIf(!dbUp)("open signup and usage events", () => {
     expect(stats.data.funnel[0].count).toBe(stats.data.totals.users);
     for (let i = 1; i < stats.data.funnel.length; i++) expect(stats.data.funnel[i].count).toBeLessThanOrEqual(stats.data.funnel[0].count);
 
+    expect(Array.isArray(stats.data.insights)).toBe(true);
+    expect(stats.data.insights.length).toBeGreaterThan(0);
+    expect(stats.data.insights.every((i) => i.key && [1, 2, 3].includes(i.level))).toBe(true);
+
     const withAdmins = await call("/api/admin/stats?admins=1", { cookie: login.cookie });
     expect(withAdmins.data.people.some((p) => p.email === adminEmail)).toBe(true);
 
     const timeline = await call(`/api/admin/stats/${member.data.id}/timeline`, { cookie: login.cookie });
     expect(timeline.data.events.map((e) => e.name)).toContain("signup");
+    expect(timeline.data.sharesUsage).toBe(true);
+    expect(new Date(timeline.data.signedUpAt).getTime()).toBeGreaterThan(0);
   });
 });

@@ -175,6 +175,13 @@ export async function statsSummary({ includeAdmins = false, now = new Date() } =
       _count: { _all: true },
     }),
   ]);
+  const sharerIds = users.filter((user) => user.shareUsage).map((user) => user.id);
+  const [firstPlans, importsOk, importsFailed, recent30] = await Promise.all([
+    prisma.usageEvent.groupBy({ by: ["userId"], where: { userId: { in: sharerIds }, name: "api", detail: "POST /api/planner" }, _min: { createdAt: true } }),
+    prisma.usageEvent.count({ where: { userId: { in: sharerIds }, name: "recipe_imported" } }),
+    prisma.usageEvent.count({ where: { userId: { in: sharerIds }, name: "recipe_import_failed" } }),
+    prisma.usageEvent.findMany({ where: { userId: { in: sharerIds }, createdAt: { gte: new Date(now.getTime() - 30 * day) } }, select: { createdAt: true } }),
+  ]);
   const savedBy = count(saved);
   const importedBy = count(imported);
   const plannedBy = count(planned);
@@ -215,11 +222,17 @@ export async function statsSummary({ includeAdmins = false, now = new Date() } =
   });
 
   const total = people.length;
+  const signedUpAt = new Map(users.map((user) => [user.id, new Date(user.createdAt).getTime()]));
+  const firstPlanHours = firstPlans
+    .filter((row) => row._min.createdAt && signedUpAt.has(row.userId))
+    .map((row) => (new Date(row._min.createdAt).getTime() - signedUpAt.get(row.userId)) / 3_600_000);
+  const weekdays = [0, 0, 0, 0, 0, 0, 0]; // Monday first, Quebec days
+  for (const event of recent30) weekdays[(quebecWeekday(event.createdAt) + 6) % 7] += 1;
   const step = (key, test) => {
     const n = people.filter(test).length;
     return { key, count: n, percent: total ? Math.round((n / total) * 100) : 0 };
   };
-  return {
+  const summary = {
     includeAdmins,
     totals: {
       users: total,
@@ -241,10 +254,102 @@ export async function statsSummary({ includeAdmins = false, now = new Date() } =
       .sort((a, b) => b.count - a.count),
     people,
   };
+  summary.insights = insightSignals({
+    totals: summary.totals,
+    funnel: summary.funnel,
+    pages: summary.pages,
+    sharers: people.filter((p) => p.sharesUsage),
+    importsOk,
+    importsFailed,
+    firstPlanHours,
+    weekdays,
+    now,
+  });
+  return summary;
 }
 
-// One account's last 50 events, newest first, for the Stats page's timeline.
-export async function personTimeline(userId, limit = 50) {
+// 0 = Sunday ... 6 = Saturday, on the Quebec calendar.
+function quebecWeekday(instant) {
+  const [y, m, d] = quebecDay(instant).split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+}
+
+const median = (values) => {
+  if (!values.length) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+};
+
+// The main pages a person can open from the header.
+export const MAIN_PAGES = ["home", "planner", "collection", "makeable", "grocery", "flyers", "inventory"];
+
+// What the Stats page's "What to work on" card says, worked out from the
+// numbers: a list of { key, level, vars }, most important first. level 3 =
+// fix first, 2 = worth a look, 1 = an idea or a note. The words (what it means,
+// what to try) are in the app's language files, admin.stats.insight.<key>.
+// Kept pure so it can be tested on made-up numbers.
+export function insightSignals({ totals, funnel, pages, sharers, importsOk, importsFailed, firstPlanHours, weekdays, now = new Date() }) {
+  const out = [];
+  const users = totals.users;
+  if (users === 0) return [{ key: "noUsers", level: 1, vars: {} }];
+
+  // The biggest drop in the first steps: where most new people stop.
+  let worst = null;
+  for (let i = 1; i < funnel.length; i++) {
+    const before = funnel[i - 1].count;
+    const lost = before - funnel[i].count;
+    if (before >= 2 && lost / before >= 0.3 && (!worst || lost / before > worst.rate)) {
+      worst = { rate: lost / before, step: funnel[i].key, from: funnel[i - 1].key, lost, before };
+    }
+  }
+  if (worst) {
+    out.push({ key: `stop${worst.step[0].toUpperCase()}${worst.step.slice(1)}`, level: 3, vars: { lost: worst.lost, before: worst.before, percent: Math.round(worst.rate * 100) } });
+  }
+
+  const tries = importsOk + importsFailed;
+  if (importsFailed >= 2 && importsFailed / tries >= 0.25) {
+    out.push({ key: "importFails", level: 3, vars: { failed: importsFailed, tries, percent: Math.round((importsFailed / tries) * 100) } });
+  }
+
+  const hours = median(firstPlanHours);
+  if (hours != null && firstPlanHours.length >= 2 && hours > 24) {
+    out.push({ key: "slowFirstPlan", level: 2, vars: { days: Math.max(1, Math.round(hours / 24)) } });
+  }
+
+  // People who signed up over a week ago: did they come back this week?
+  const weekAgo = now.getTime() - 7 * 24 * 3_600_000;
+  const settled = sharers.filter((p) => new Date(p.signedUpAt).getTime() < weekAgo);
+  const back = settled.filter((p) => p.lastActiveAt && new Date(p.lastActiveAt).getTime() >= weekAgo);
+  if (settled.length >= 2 && back.length / settled.length < 0.5) {
+    out.push({ key: "notComingBack", level: 3, vars: { back: back.length, of: settled.length } });
+  }
+
+  const views = pages.reduce((sum, row) => sum + row.count, 0);
+  if (views >= 20) {
+    const seen = new Set(pages.map((row) => row.page));
+    const unused = MAIN_PAGES.filter((page) => !seen.has(page));
+    if (unused.length) out.push({ key: "unusedPages", level: 2, vars: { pages: unused } });
+  }
+
+  const busy = weekdays.reduce((sum, n) => sum + n, 0);
+  if (busy >= 20) {
+    const top = weekdays.indexOf(Math.max(...weekdays));
+    out.push({ key: "busyDay", level: 1, vars: { day: top, percent: Math.round((weekdays[top] / busy) * 100) } });
+  }
+
+  if (users >= 2 && totals.sharing / users < 0.5) {
+    out.push({ key: "fewSharing", level: 1, vars: { sharing: totals.sharing, users } });
+  }
+  if (users < 5) out.push({ key: "fewPeople", level: 1, vars: { users } });
+  if (!out.some((insight) => insight.level >= 2)) out.unshift({ key: "allGood", level: 1, vars: {} });
+
+  return out.sort((a, b) => b.level - a.level);
+}
+
+// One account's last events (300 at most, newest first), for the Stats page's
+// journey view, which splits them into visits (client lib/admin.js journey).
+export async function personTimeline(userId, limit = 300) {
   const events = await prisma.usageEvent.findMany({
     where: { userId },
     orderBy: { createdAt: "desc" },

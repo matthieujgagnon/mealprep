@@ -7,6 +7,7 @@ import { entriesToCopy } from "../lib/copyWeek.js";
 import { isMealItem } from "../lib/mealItem.js";
 import { photoUrl, realPhoto } from "../lib/itemPhoto.js";
 import { liftMark } from "../lib/examples.js";
+import { recordUsage } from "../lib/usage.js";
 
 export const plannerRouter = Router();
 
@@ -309,6 +310,8 @@ plannerRouter.put("/:id", async (req, res) => {
       where: { userId: req.userId, isExample: true, plannerEntries: { some: { id: req.params.id } } },
       data: { isExample: false },
     });
+    // "I cooked this", for the Stats journey's first wins (lib/usage.js; only if they share their usage).
+    recordUsage(req.userId, "meal_cooked");
   }
 
   const entry = await prisma.plannerEntry.findFirst({ where: { id: req.params.id, userId: req.userId } });

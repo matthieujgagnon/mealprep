@@ -13,6 +13,9 @@ import {
   pathForTab,
   parseAiLimit,
   sortPeople,
+  journey,
+  spanParts,
+  firstWinOf,
 } from "./admin.js";
 
 describe("isAdminPath", () => {
@@ -157,5 +160,57 @@ describe("the Feedback inbox's Archive words", () => {
     expect(t("admin.feedback.tabInbox", undefined, "fr")).toBe("Boîte de réception");
     expect(t("admin.feedback.tabArchive", undefined, "fr")).toBe("Archives");
     expect(t("admin.feedback.back", undefined, "en")).toBe("Back to inbox");
+  });
+});
+
+describe("a person's journey on the Stats page", () => {
+  const at = (min) => new Date(Date.UTC(2026, 10, 20, 12, 0) + min * 60_000).toISOString();
+  const ev = (min, name, detail = null, props = null) => ({ id: `${min}-${name}`, name, detail, props, createdAt: at(min) });
+
+  it("splits events into visits after 30 quiet minutes, newest visit first", () => {
+    const j = journey([ev(0, "signup"), ev(1, "screen_view", "home"), ev(90, "login"), ev(91, "screen_view", "planner")]);
+    expect(j.visits).toHaveLength(2);
+    expect(j.visits[0].steps.map((s) => s.event.name)).toEqual(["login", "screen_view"]);
+    expect(j.visits[1].duration).toBe(60_000);
+  });
+
+  it("marks pauses of 3 minutes or more, the gap before each step, and where they stopped", () => {
+    const j = journey([ev(0, "screen_view", "home"), ev(1, "screen_view", "planner"), ev(6, "screen_view", "collection")]);
+    const steps = j.visits[0].steps;
+    expect(steps.map((s) => s.gap)).toEqual([null, 60_000, 300_000]);
+    expect(steps.map((s) => s.pause)).toEqual([false, false, true]);
+    expect(j.pauses).toBe(1);
+    expect(j.stoppedAt).toBe(new Date(at(6)).getTime());
+    expect(steps.map((s) => Boolean(s.stopped))).toEqual([false, false, true]);
+  });
+
+  it("finds each first win once, with the time since sign-up, and lists the ones still missing", () => {
+    const j = journey(
+      [
+        ev(5, "recipe_imported"),
+        ev(10, "api", "POST /api/planner", { status: 201 }),
+        ev(12, "api", "POST /api/planner", { status: 201 }),
+        ev(20, "api", "POST /api/planner", { status: 500 }),
+      ],
+      at(0)
+    );
+    expect(j.wins.map((w) => [w.key, w.afterSignup])).toEqual([
+      ["imported", 5 * 60_000],
+      ["planned", 10 * 60_000],
+    ]);
+    expect(j.missing).toEqual(["recipeSaved", "cooked", "grocery"]);
+    expect(firstWinOf({ name: "api", detail: "POST /api/planner", props: { status: 400 } })).toBeNull();
+    expect(firstWinOf({ name: "meal_cooked" })).toBe("cooked");
+  });
+
+  it("is empty for someone with no events", () => {
+    expect(journey([])).toEqual({ visits: [], wins: [], missing: ["imported", "recipeSaved", "planned", "cooked", "grocery"], stoppedAt: null, pauses: 0 });
+  });
+
+  it("says a length of time in the unit that reads best", () => {
+    expect(spanParts(30_000)).toEqual({ unit: "sec", count: 30 });
+    expect(spanParts(5 * 60_000)).toEqual({ unit: "min", count: 5 });
+    expect(spanParts(3 * 3_600_000)).toEqual({ unit: "hour", count: 3 });
+    expect(spanParts(72 * 3_600_000)).toEqual({ unit: "day", count: 3 });
   });
 });
