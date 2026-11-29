@@ -93,7 +93,8 @@ test("the admin's Stats page shows people, first steps and a timeline", async ({
   await expect(insights.first()).toContainText("Try this");
   // The guide opens.
   await page.getByText("How to read your Stats").click();
-  await expect(page.locator(".riso-stats-guide li").first()).toBeVisible();
+  await expect(page.locator(".riso-guide-card")).toHaveCount(6);
+  await expect(page.getByText("Find the big drop")).toBeVisible();
   await expect(page.locator(".riso-stats-funnel li")).toHaveCount(5);
   const row = page.locator(".riso-stats-table tbody tr", { hasText: tester });
   await expect(row).toBeVisible();

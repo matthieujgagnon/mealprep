@@ -26725,14 +26725,423 @@ body.no-select {
   cursor: pointer;
 }
 
-.riso-stats-guide ol {
-  margin: 8px 0 0;
-  padding-left: 20px;
+.riso-stats-guide summary .riso-pill {
+  margin-left: 12px;
+  vertical-align: middle;
+}
+
+/* "How to read your Stats": six picture cards (StatsGuide.jsx). */
+.riso-guide-grid {
+  margin-top: 16px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 20px;
+}
+
+.riso-guide-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--riso-surface);
+  border: 2px solid var(--riso-ink);
+  border-radius: 16px;
+  box-shadow: 4px 4px 0 var(--riso-ink);
+}
+
+.riso-guide-card-title {
+  margin: 0;
+  padding: 18px 18px 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--riso-font-display);
+  font-weight: 800;
+  font-size: 21px;
+  line-height: 1.15;
+}
+
+.riso-guide-num {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--riso-accent);
+  color: #fffdf8;
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+}
+
+.riso-guide-body {
+  flex-grow: 1;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.riso-guide-label {
+  font-family: var(--riso-font-mono);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.riso-guide-action {
+  margin: 0;
+  padding: 12px 18px;
+  background: var(--riso-ink);
+  color: var(--riso-surface);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.riso-guide-text {
+  margin: auto 0 0;
+}
+
+.riso-guide-card ol,
+.riso-guide-card ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.riso-guide-rows {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  font-size: 14.5px;
-  line-height: 1.5;
+}
+
+.riso-guide-rows li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border: 2px solid var(--riso-hot-line, #f5c6e0);
+  border-radius: 12px;
+  opacity: 0.75;
+}
+
+.riso-guide-rows li.first {
+  opacity: 1;
+  font-weight: 600;
+  border-color: var(--riso-ink);
+  background: var(--riso-hot-tint);
+  color: var(--riso-ink-fixed);
+}
+
+.riso-guide-loop {
+  margin-top: auto !important;
+  padding-top: 8px !important;
+  display: flex;
+  justify-content: space-between;
+}
+
+.riso-guide-loop li {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.riso-guide-loop-arrow {
+  position: absolute;
+  left: -9px;
+  top: 15px;
+}
+
+.riso-guide-dot {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 2px solid var(--riso-ink);
+  display: grid;
+  place-items: center;
+  color: var(--riso-ink-fixed);
+}
+
+.riso-guide-dot.hot { background: var(--riso-hot); }
+.riso-guide-dot.yellow { background: var(--riso-yellow); }
+.riso-guide-dot.green { background: var(--riso-green); }
+
+.riso-guide-funnel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.riso-guide-funnel li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.riso-guide-funnel li.drop {
+  margin: 0 -8px;
+  padding: 8px;
+  border: 2px dashed var(--riso-hot);
+  border-radius: 10px;
+  background: var(--riso-hot-tint);
+  color: var(--riso-ink-fixed);
+}
+
+.riso-guide-funnel-text {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.riso-guide-bar {
+  display: block;
+  height: 22px;
+  box-sizing: border-box;
+  background: var(--riso-accent);
+  border: 2px solid var(--riso-ink);
+  border-radius: 6px;
+}
+
+.riso-guide-funnel li.drop .riso-guide-bar,
+.riso-guide-pages li.empty .riso-guide-bar {
+  background: var(--riso-hot);
+}
+
+.riso-guide-ring-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.riso-guide-ring-row p {
+  margin: 0;
+}
+
+.riso-guide-ring {
+  flex: none;
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  border: 2px solid var(--riso-ink);
+  background: conic-gradient(var(--riso-green) 0 var(--share), var(--riso-accent-tint) var(--share) 100%);
+  display: grid;
+  place-items: center;
+}
+
+.riso-guide-ring span {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: 2px solid var(--riso-ink);
+  background: var(--riso-surface);
+  display: grid;
+  place-items: center;
+  font-family: var(--riso-font-display);
+  font-weight: 800;
+  font-size: 20px;
+}
+
+.riso-guide-good {
+  color: var(--riso-green-text);
+  font-weight: 700;
+}
+
+.riso-guide-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.riso-guide-week li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.riso-guide-week li span {
+  width: 100%;
+  height: 30px;
+  border: 2px solid var(--riso-ink);
+  border-radius: 6px;
+}
+
+.riso-guide-week li span.yellow,
+.riso-guide-swatch.yellow { background: var(--riso-yellow); }
+.riso-guide-week li span.blue,
+.riso-guide-swatch.blue { background: var(--riso-accent); }
+.riso-guide-swatch.green { background: var(--riso-green); border-radius: 50%; }
+
+.riso-guide-key {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.riso-guide-key li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.riso-guide-swatch {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--riso-ink);
+  border-radius: 3px;
+}
+
+.riso-guide-journey li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.riso-guide-journey li + li::before {
+  content: "";
+  width: 2px;
+  height: 12px;
+  margin-left: 14px;
+  background: var(--riso-ink);
+}
+
+.riso-guide-journey li.after-pause::before {
+  display: none;
+}
+
+.riso-guide-journey-step {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+}
+
+.riso-guide-journey-step .strong {
+  font-weight: 700;
+}
+
+.riso-guide-node {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 2px solid var(--riso-ink);
+  background: var(--riso-accent-tint);
+  display: grid;
+  place-items: center;
+  color: var(--riso-ink-fixed);
+}
+
+.riso-guide-node.win { background: var(--riso-green); }
+.riso-guide-node.stop { background: var(--riso-hot); }
+
+.riso-guide-time {
+  margin-left: auto;
+  font-family: var(--riso-font-mono);
+  font-size: 12px;
+}
+
+.riso-guide-pause {
+  align-self: flex-start;
+  margin: 6px 0 6px 13px;
+  padding: 6px 10px 6px 18px;
+  border-left: 3px dashed var(--riso-hot);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.riso-guide-pages {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 8px 10px;
+  align-items: center;
+}
+
+.riso-guide-pages li {
+  display: contents;
+  font-weight: 600;
+}
+
+.riso-guide-pages .riso-guide-time {
+  margin-left: 0;
+}
+
+.riso-guide-choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.riso-guide-choices li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 4px;
+  border: 2px solid var(--riso-ink);
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--riso-ink-fixed);
+}
+
+.riso-guide-choices li.blue { background: var(--riso-accent-tint); }
+.riso-guide-choices li.yellow { background: var(--riso-yellow); }
+.riso-guide-choices li.canvas { background: #f4f1ea; }
+
+.riso-guide-dodont {
+  flex-grow: 1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.riso-guide-dodont > div {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 2px solid var(--riso-ink);
+  border-radius: 12px;
+  color: var(--riso-ink-fixed);
+}
+
+.riso-guide-dodont .do { background: var(--riso-green-tint); }
+.riso-guide-dodont .dont { background: var(--riso-hot-tint); }
+
+.riso-guide-dodont strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--riso-font-display);
+  font-size: 18px;
+}
+
+.riso-guide-dodont .do strong { color: #00753f; }
+.riso-guide-dodont .dont strong { color: #a3005e; }
+
+.riso-guide-dodont ul {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .riso-stats-wins {
