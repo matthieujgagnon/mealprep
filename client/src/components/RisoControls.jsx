@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { track } from "../lib/usage.js";
 import { isHintDismissed, dismissHint } from "../lib/hints.js";
 import { api } from "../api.js";
 import { Pill } from "./RisoPills.jsx";
@@ -225,6 +226,7 @@ export function LanguageSwitch({ persist = true }) {
           aria-label={t(code === "fr" ? "same.langFr" : "same.langEn")}
           title={t(code === "fr" ? "same.langFr" : "same.langEn")}
           onClick={() => {
+            if (code !== lang) track("language_switched", code);
             setLang(code);
             if (persist) api.saveLocale(code).catch(() => {});
           }}

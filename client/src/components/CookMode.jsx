@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { track } from "../lib/usage.js";
 import { useIsPhone } from "../hooks/useIsPhone.js";
 import { useTheme } from "../hooks/useTheme.js";
 import {
@@ -95,6 +96,8 @@ export function CookMode({
   stepTimers,
   startStep = 1,
 }) {
+  // Counts that Cook mode was opened, for people who share their usage (lib/usage.js).
+  useEffect(() => track("cook_mode_opened"), []);
   // Section headings ("Make the sauce:") aren't steps to walk through.
   const steps = (recipe.instructions || []).filter((s) => !stepIsHeading(s));
   // What the "Before you start" page lists, from the recipe's own ingredient notes. No

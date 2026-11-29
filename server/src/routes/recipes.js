@@ -2,6 +2,7 @@ import { Router } from "express";
 import { prisma } from "../lib/prisma.js";
 import { scrapeRecipe, parseIngredientText } from "../lib/scrapeRecipe.js";
 import { estimateFridgeLifeDays } from "../lib/fridgeLife.js";
+import { recordUsage } from "../lib/usage.js";
 import { fail } from "../lib/i18n.js";
 import { MEAL_SLOTS, readHiddenFromMakeable, readMealTypes, readPrepared, suggestForRecipe } from "../lib/mealTypes.js";
 
@@ -98,6 +99,10 @@ recipesRouter.post("/import", async (req, res) => {
   try {
     parsed = await scrapeRecipe(url);
   } catch (err) {
+    // Why it failed, in one fixed word (lib/usage.js): never the link itself.
+    const text = String(err.message);
+    const reason = text.startsWith("NO_STRUCTURED_DATA") ? "noData" : text.startsWith("FETCH_FAILED") ? "fetch" : "other";
+    recordUsage(req.userId, "recipe_import_failed", { detail: reason });
     return scrapeErrorResponse(req, res, err);
   }
 
@@ -128,6 +133,7 @@ recipesRouter.post("/import", async (req, res) => {
     include: { ingredients: true },
   });
 
+  recordUsage(req.userId, "recipe_imported", { props: { ingredients: recipe.ingredients.length } });
   res.status(201).json(serializeRecipe(recipe));
 });
 

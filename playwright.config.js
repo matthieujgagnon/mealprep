@@ -6,12 +6,12 @@ const serverEnv = {
   FLYER_AUTO_IMPORT: "off",
   FLIPP_BASE_URL: "http://127.0.0.1:9/flipp",
   STATCAN_WDS_URL: "http://127.0.0.1:9/wds",
-  // The admins e2e/admin.spec.js, e2e/ingredient-names.spec.js, e2e/invites.spec.js,
-  // e2e/admin-reset-link.spec.js, e2e/feedback.spec.js, e2e/inventory-links.spec.js and
-  // e2e/ingredient-name-edits.spec.js and e2e/ingredient-matcher.spec.js log in as
+  // The admins e2e/admin.spec.js, e2e/ingredient-names.spec.js, e2e/admin-reset-link.spec.js,
+  // e2e/feedback.spec.js, e2e/inventory-links.spec.js and
+  // e2e/ingredient-name-edits.spec.js, e2e/ingredient-matcher.spec.js and e2e/stats.spec.js log in as
   // (and one with no account).
   ADMIN_EMAILS:
-    "e2e-admin@example.com, e2e-unclaimed@example.com, e2e-invites-admin@example.com, e2e-reset-admin@example.com, e2e-feedback-admin@example.com, e2e-feedback-admin-menu@example.com, e2e-feedback-admin-fr@example.com, e2e-links-admin@example.com, e2e-names-admin@example.com, e2e-name-edits-admin@example.com, e2e-matcher-admin@example.com",
+    "e2e-admin@example.com, e2e-unclaimed@example.com, e2e-reset-admin@example.com, e2e-feedback-admin@example.com, e2e-feedback-admin-menu@example.com, e2e-feedback-admin-fr@example.com, e2e-links-admin@example.com, e2e-names-admin@example.com, e2e-name-edits-admin@example.com, e2e-matcher-admin@example.com, e2e-stats-admin@example.com",
   // No email goes to Matt about feedback in the tests (FEEDBACK_EMAIL_TO unset).
   FEEDBACK_EMAIL_TO: "",
   // Email is never set up in the tests (nothing is ever sent), whatever the
@@ -19,6 +19,8 @@ const serverEnv = {
   RESEND_API_KEY: "",
   EMAIL_FROM: "",
   RESET_EMAIL_FROM: "",
+  // The tests sign up hundreds of accounts from one address: no limit on tries (lib/rateLimit.js).
+  AUTH_RATE_LIMIT: "off",
 };
 
 const server = (port) => ({
@@ -33,8 +35,6 @@ const server = (port) => ({
 // tests" section.
 export default defineConfig({
   testDir: "./e2e",
-  // Makes the invite code every test account signs up with (e2e/invite.js).
-  globalSetup: "./e2e/global-setup.js",
   fullyParallel: true,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? "github" : "list",

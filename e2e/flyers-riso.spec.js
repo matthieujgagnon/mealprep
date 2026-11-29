@@ -1,5 +1,4 @@
 import { expect, mondayAfter, realNow, specNow, test } from "./spec-clock.js";
-import { E2E_INVITE } from "./invite.js";
 import { quebecDayIn } from "./quebec-day.js";
 import { saveRecipe } from "./recipe-form.js";
 import { PrismaClient } from "@prisma/client";
@@ -23,7 +22,6 @@ async function signUp(page, email) {
   await page.getByRole("button", { name: "Sign up" }).click();
   await page.fill('input[type="email"]', email);
   await page.fill('input[type="password"]', "testpass123");
-  await page.fill('input[name="invite"]', E2E_INVITE);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.locator(".tab.active")).toBeVisible(); // signed in (the name may be inside the account menu)
 }

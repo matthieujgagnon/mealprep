@@ -1,5 +1,4 @@
 import { expect, mondayAfter, test } from "./spec-clock.js";
-import { E2E_INVITE } from "./invite.js";
 import { cancelAdd } from "./inventory-confirm.js";
 import { PrismaClient } from "@prisma/client";
 
@@ -20,7 +19,6 @@ async function setup(page) {
   await page.getByRole("button", { name: "Sign up" }).click();
   await page.fill('input[type="email"]', `grocery-item+${Date.now()}-${Math.floor(Math.random() * 1e4)}@example.com`);
   await page.fill('input[type="password"]', "testpass123");
-  await page.fill('input[name="invite"]', E2E_INVITE);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.locator(".tab.active")).toHaveText("Home");
   const recipes = [

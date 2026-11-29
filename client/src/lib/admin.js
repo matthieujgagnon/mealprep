@@ -1,9 +1,10 @@
 // Plain logic for the Admin page (components/Admin.jsx).
 
 // The Admin pages are the only pages with their own address: Admin, and the
-// Feedback inbox under it. A trailing slash is the same page.
+// Feedback inbox and Stats under it. A trailing slash is the same page.
 export const ADMIN_PATH = "/admin";
 export const FEEDBACK_ADMIN_PATH = "/admin/feedback";
+export const STATS_ADMIN_PATH = "/admin/stats";
 
 const trimmed = (pathname) => String(pathname || "").replace(/\/+$/, "");
 
@@ -15,17 +16,25 @@ export function isFeedbackAdminPath(pathname) {
   return trimmed(pathname) === FEEDBACK_ADMIN_PATH;
 }
 
-// The tab an address opens: "admin", "feedback-inbox" or null for any other.
+export function isStatsAdminPath(pathname) {
+  return trimmed(pathname) === STATS_ADMIN_PATH;
+}
+
+// The tab an address opens: "admin", "feedbackInbox", "stats" or null for any other.
 export function adminTabFor(pathname) {
   if (isAdminPath(pathname)) return "admin";
   if (isFeedbackAdminPath(pathname)) return "feedbackInbox";
+  if (isStatsAdminPath(pathname)) return "stats";
   return null;
 }
 
-// The address a tab lives at: "/admin", "/admin/feedback" or "/" for the rest.
+export const ADMIN_TABS = ["admin", "feedbackInbox", "stats"];
+
+// The address a tab lives at: "/admin", "/admin/feedback", "/admin/stats" or "/" for the rest.
 export function pathForTab(tab) {
   if (tab === "admin") return ADMIN_PATH;
   if (tab === "feedbackInbox") return FEEDBACK_ADMIN_PATH;
+  if (tab === "stats") return STATS_ADMIN_PATH;
   return "/";
 }
 
@@ -44,6 +53,7 @@ const PAGE_KEYS = {
   help: "app.help",
   admin: "same.admin",
   feedbackInbox: "admin.feedback.title",
+  stats: "admin.stats.title",
 };
 export const pageKey = (page) => PAGE_KEYS[page] || null;
 
@@ -60,14 +70,6 @@ export function dayKind(date, now = new Date()) {
   return "date";
 }
 
-// The choices when making an invite code: how many times it can be used and
-// how many days it lasts (null = never expires). A new code starts as a
-// single-use one that lasts two weeks.
-export const INVITE_USES = [1, 3, 5, 10];
-export const INVITE_DAYS = [7, 14, 30, null];
-export const DEFAULT_INVITE_USES = 1;
-export const DEFAULT_INVITE_DAYS = 14;
-
 // The daily limit typed in AI usage, as a whole number from 0 to `max`, else
 // null. The server checks it again.
 export function parseAiLimit(text, max = 1000) {
@@ -83,17 +85,68 @@ export function limitReached(used, limit) {
   return limit > 0 && used >= limit;
 }
 
-// The Pill tone of a code's state: green while it can be used, ink once
-// used up, pink when it has run out of time, dashed when switched off.
-export const INVITE_TONES = { active: "green", used: "ink", expired: "pink", off: "dash" };
 
-// Codes that can still be used, for the count next to the title.
-export function usableCount(invites) {
-  return invites.filter((invite) => invite.state === "active").length;
+// The Stats page (components/Stats.jsx). One usage event in plain words: the
+// dictionary key for it and the values to fill in. An "api" event (a change
+// saved through the API, "POST /api/planner") reads through API_WORDS, the
+// most common ones; any other shows the route as it was stored.
+const API_WORDS = [
+  [/^POST \/api\/recipes$/, "admin.stats.event.recipeSaved"],
+  [/^PUT \/api\/recipes\/:id$/, "admin.stats.event.recipeEdited"],
+  [/^DELETE \/api\/recipes\/:id$/, "admin.stats.event.recipeDeleted"],
+  [/^POST \/api\/planner$/, "admin.stats.event.mealPlanned"],
+  [/^POST \/api\/planner\/copy-week$/, "admin.stats.event.weekCopied"],
+  [/^DELETE \/api\/planner\/:id$/, "admin.stats.event.mealRemoved"],
+  [/^POST \/api\/grocery-extra-items$/, "admin.stats.event.groceryAdded"],
+  [/^POST \/api\/grocery-checked/, "admin.stats.event.groceryChecked"],
+  [/^POST \/api\/pantry-inventory/, "admin.stats.event.inventoryChanged"],
+  [/^PATCH \/api\/pantry-inventory/, "admin.stats.event.inventoryChanged"],
+  [/^POST \/api\/receipts\/parse$/, "admin.stats.event.receiptScanned"],
+  [/^POST \/api\/flyers/, "admin.stats.event.flyerImported"],
+  [/^POST \/api\/feedback$/, "admin.stats.event.feedbackSent"],
+];
+
+export function eventWords(event) {
+  const { name, detail } = event;
+  if (name === "api") {
+    const failed = Number(event.props?.status) >= 400;
+    const found = API_WORDS.find(([re]) => re.test(detail || ""));
+    if (found) return { key: found[1], vars: {}, failed };
+    return { key: "admin.stats.event.api", vars: { route: detail || "?" }, failed };
+  }
+  if (name === "screen_view") {
+    const page = pageKey(detail);
+    return { key: "admin.stats.event.screen", vars: { page: page ? { key: page } : detail || "?" } };
+  }
+  if (name === "recipe_import_failed") return { key: "admin.stats.event.importFailed", vars: { reason: { key: `admin.stats.reason.${detail === "noData" || detail === "fetch" ? detail : "other"}` } }, failed: true };
+  const known = {
+    signup: "admin.stats.event.signup",
+    login: "admin.stats.event.login",
+    recipe_imported: "admin.stats.event.imported",
+    recipe_opened: "admin.stats.event.recipeOpened",
+    language_switched: "admin.stats.event.language",
+    store_mode_opened: "admin.stats.event.storeMode",
+    cook_mode_opened: "admin.stats.event.cookMode",
+    app_opened: "admin.stats.event.appOpened",
+  };
+  return { key: known[name] || "admin.stats.event.other", vars: { name } };
 }
 
-// Whether a code has a switch: only one that is on or off. A used or expired
-// code is finished either way.
-export function canSwitch(invite) {
-  return invite.state === "active" || invite.state === "off";
+// The Stats table's sort: by a column, highest first (names and emails A to Z),
+// with "never" (null) last.
+export function sortPeople(people, column, descending = true) {
+  const text = column === "name" || column === "email";
+  return [...people].sort((a, b) => {
+    const x = a[column];
+    const y = b[column];
+    if (x == null && y == null) return 0;
+    if (x == null) return 1;
+    if (y == null) return -1;
+    let order;
+    if (text) order = String(x).localeCompare(String(y));
+    else if (Array.isArray(x)) order = x.filter(Boolean).length - y.filter(Boolean).length;
+    else order = new Date(x).getTime() - new Date(y).getTime() || Number(x) - Number(y);
+    if (Number.isNaN(order)) order = Number(x) - Number(y);
+    return text ? (descending ? order : -order) : descending ? -order : order;
+  });
 }

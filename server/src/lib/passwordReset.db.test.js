@@ -23,7 +23,6 @@ vi.mock("resend", () => ({
 const { prisma } = await import("./prisma.js");
 const { requireAuth } = await import("./auth.js");
 const { requireAdmin } = await import("./admin.js");
-const { generateCode } = await import("./invites.js");
 const { forgetEmailFailure } = await import("./mailer.js");
 const { authRouter } = await import("../routes/auth.js");
 const { adminRouter } = await import("../routes/admin.js");
@@ -50,7 +49,6 @@ describe.skipIf(!dbUp)("password reset", () => {
   const created = [];
   let server;
   let base;
-  let invite;
   let saved;
   let admin;
 
@@ -70,7 +68,7 @@ describe.skipIf(!dbUp)("password reset", () => {
   // An account with a password, tracked for clean-up.
   async function member(name, extra = {}) {
     const email = emailFor(name);
-    const res = await call("/api/auth/signup", { method: "POST", body: { email, password: "originalpass1", inviteCode: invite.code } });
+    const res = await call("/api/auth/signup", { method: "POST", body: { email, password: "originalpass1" } });
     expect(res.status).toBe(201);
     created.push(res.data.id);
     if (Object.keys(extra).length) await prisma.user.update({ where: { id: res.data.id }, data: extra });
@@ -88,7 +86,6 @@ describe.skipIf(!dbUp)("password reset", () => {
 
   beforeAll(async () => {
     saved = Object.fromEntries(ENV_KEYS.map((key) => [key, process.env[key]]));
-    invite = await prisma.inviteCode.create({ data: { code: generateCode(), maxUses: 100 } });
     const app = express();
     app.set("trust proxy", 1);
     app.use(cookieParser());
@@ -112,7 +109,6 @@ describe.skipIf(!dbUp)("password reset", () => {
       else process.env[key] = saved[key];
     }
     await prisma.user.deleteMany({ where: { id: { in: created } } });
-    await prisma.inviteCode.delete({ where: { id: invite.id } });
     await new Promise((resolve) => server.close(resolve));
     await prisma.$disconnect();
   });

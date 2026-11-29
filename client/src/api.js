@@ -50,11 +50,13 @@ async function send(path, options) {
 }
 
 export const api = {
-  // Signing up needs an invite code (Admin makes them).
-  signup: (email, password, name, inviteCode) =>
-    request("/auth/signup", { method: "POST", body: JSON.stringify({ email, password, name, inviteCode, locale: getLang() }) }),
+  // Anyone can sign up. shareUsage is the "help improve the app" box (off unless ticked).
+  signup: (email, password, name, shareUsage = false) =>
+    request("/auth/signup", { method: "POST", body: JSON.stringify({ email, password, name, shareUsage, locale: getLang() }) }),
   // The account's language ("fr" | "en").
   saveLocale: (locale) => request("/auth/me", { method: "PATCH", body: JSON.stringify({ locale }) }),
+  // The account menu's "Help improve the app" switch.
+  saveShareUsage: (shareUsage) => request("/auth/me", { method: "PATCH", body: JSON.stringify({ shareUsage }) }),
   saveWeekend: (weekend) => request("/auth/me", { method: "PATCH", body: JSON.stringify(weekend) }),
   login: (email, password) =>
     request("/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }),
@@ -67,11 +69,10 @@ export const api = {
   adminMembers: () => request("/admin/members"),
   // A one-time reset link for a member (works once, expires in 1 hour): { url, expiresAt }.
   adminResetLink: (id) => request(`/admin/members/${encodeURIComponent(id)}/reset-link`, { method: "POST" }),
-  adminInvites: () => request("/admin/invites"),
-  // { note?, maxUses, expiresInDays } -> the new code's row
-  adminCreateInvite: (payload) => request("/admin/invites", { method: "POST", body: JSON.stringify(payload) }),
-  adminSetInviteActive: (id, active) =>
-    request(`/admin/invites/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ active }) }),
+  // The Stats page: totals, funnel, pages and one row per account (admins left out unless includeAdmins).
+  adminStats: (includeAdmins = false) => request(`/admin/stats${includeAdmins ? "?admins=1" : ""}`),
+  // One account's last 50 usage events, newest first.
+  adminTimeline: (id) => request(`/admin/stats/${encodeURIComponent(id)}/timeline`),
   // The daily limit on flyer and receipt reading, and each account's use today.
   adminAiUsage: () => request("/admin/ai-usage"),
   adminSetAiLimit: (limit) => request("/admin/ai-limit", { method: "PUT", body: JSON.stringify({ limit }) }),

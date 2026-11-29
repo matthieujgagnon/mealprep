@@ -28,9 +28,11 @@ import { ingredientName } from "./lib/ingredientDisplay.js";
 import { coresOnGroceryList, groceryCore, newGroceryItemCount, removedRecipeRows } from "./lib/groceryDedupe.js";
 import { Help } from "./components/Help.jsx";
 import { Admin } from "./components/Admin.jsx";
+import { Stats } from "./components/Stats.jsx";
 import { FeedbackInbox } from "./components/FeedbackInbox.jsx";
 import { FeedbackContext, FeedbackForm, ReportProblemLink } from "./components/Feedback.jsx";
-import { adminTabFor, pathForTab } from "./lib/admin.js";
+import { ADMIN_TABS, adminTabFor, pathForTab } from "./lib/admin.js";
+import { setUsageSharing, track } from "./lib/usage.js";
 import { ERROR_LABELS, setCurrentPage } from "./lib/feedback.js";
 import { Home } from "./components/Home.jsx";
 import { RecipeEditor } from "./components/RecipeEditor.jsx";
@@ -192,10 +194,10 @@ function pageLabel(tab) {
 }
 
 export default function App({ user, onLogout }) {
-  // "home" | "collection" | "planner" | ... | "help", "admin" and "feedbackInbox"
-  // (not in the nav: opened from the account area). The two admin pages are the
-  // only ones with their own address (/admin, /admin/feedback), so opening that
-  // address opens the page.
+  // "home" | "collection" | "planner" | ... | "help", "admin", "feedbackInbox" and
+  // "stats" (not in the nav: opened from the account area). The admin pages are the
+  // only ones with their own address (/admin, /admin/feedback, /admin/stats), so
+  // opening that address opens the page.
   const [tab, setTab] = useState(() => adminTabFor(window.location.pathname) ?? "home");
   const isPhone = useIsPhone();
   const [avatarMenuOpen, setAvatarMenuOpen] = useState(false);
@@ -221,9 +223,9 @@ export default function App({ user, onLogout }) {
       document.removeEventListener("keydown", onKey);
     };
   }, [avatarMenuOpen]);
-  // The address follows the admin pages: /admin or /admin/feedback while one is
-  // open, / otherwise. Back and Forward move between them.
-  const isAdminTab = (name) => name === "admin" || name === "feedbackInbox";
+  // The address follows the admin pages: /admin, /admin/feedback or /admin/stats
+  // while one is open, / otherwise. Back and Forward move between them.
+  const isAdminTab = (name) => ADMIN_TABS.includes(name);
   useEffect(() => {
     if (adminTabFor(window.location.pathname) !== (isAdminTab(tab) ? tab : null)) {
       window.history.pushState(null, "", pathForTab(tab));
@@ -231,6 +233,16 @@ export default function App({ user, onLogout }) {
   }, [tab]);
   // The crash screen (which draws when this component has stopped) reports this page.
   useEffect(() => setCurrentPage(tab), [tab]);
+  // Usage events (lib/usage.js), only for an account that shares its usage: the app
+  // opening once, and each page opened.
+  const [sharingUsage, setSharingUsage] = useState(Boolean(user.shareUsage));
+  useEffect(() => {
+    track("app_opened", isPhone ? "phone" : "computer", {
+      width: window.innerWidth,
+      standalone: Boolean(window.matchMedia?.("(display-mode: standalone)").matches),
+    });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => track("screen_view", tab === "feedbackInbox" || tab === "stats" ? "admin" : tab), [tab]);
   // One rule for where a page starts: whatever changed the page (a header tab, the app name,
   // Back and Forward, a link on another page), the new one opens at its top and Home on its
   // first screen, before it is drawn. A link that opens a page at a given spot (a deal on
@@ -800,10 +812,27 @@ export default function App({ user, onLogout }) {
       ? [
           { id: "admin", label: t("same.admin"), current: tab === "admin", onSelect: () => goToTab("admin") },
           { id: "feedbackInbox", label: t("admin.feedback.menu"), current: tab === "feedbackInbox", onSelect: () => goToTab("feedbackInbox") },
+          { id: "stats", label: t("admin.stats.menu"), current: tab === "stats", onSelect: () => goToTab("stats") },
         ]
       : []),
+    { id: "shareUsage", label: t(sharingUsage ? "usage.menuOn" : "usage.menuOff"), onSelect: toggleShareUsage },
     { id: "logout", label: t("app.logOut"), onSelect: handleLogout },
   ];
+
+  // The account menu's "Sharing usage" switch (lib/usage.js): saved on the account,
+  // then a toast says what it means now.
+  async function toggleShareUsage() {
+    const next = !sharingUsage;
+    try {
+      await api.saveShareUsage(next);
+    } catch {
+      showToast(t("usage.saveError"));
+      return;
+    }
+    setSharingUsage(next);
+    setUsageSharing(next);
+    showToast(t(next ? "usage.savedOn" : "usage.savedOff"));
+  }
 
   // A deal's card on the Flyers page: Home's "Open the flyer" and the deal card's
   // "See in Flyers" on Makeable and Grocery.
@@ -827,6 +856,7 @@ export default function App({ user, onLogout }) {
     if (!id) return;
     setPickerFor(null);
     setOpenCard({ id, from });
+    track("recipe_opened", tab);
   }
 
   // The one slot picker: the recipe card's Plan and the finder's + (when no slot
@@ -1614,7 +1644,10 @@ export default function App({ user, onLogout }) {
         )}
 
         {tab === "help" && <Help isAdmin={user.isAdmin} />}
-        {tab === "admin" && <Admin user={user} onHome={() => goToTab("home")} names={nameSaver} onToast={showToast} />}
+        {tab === "admin" && (
+          <Admin user={user} onHome={() => goToTab("home")} onOpenStats={() => goToTab("stats")} names={nameSaver} onToast={showToast} />
+        )}
+        {tab === "stats" && <Stats user={user} onHome={() => goToTab("home")} />}
         {tab === "feedbackInbox" && <FeedbackInbox user={user} onHome={() => goToTab("home")} onToast={showToast} />}
 
         {inventoryAsk && (

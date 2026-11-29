@@ -4,7 +4,6 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { prisma } from "../lib/prisma.js";
 import { requireAuth } from "../lib/auth.js";
 import { requireAdmin } from "../lib/admin.js";
-import { generateCode } from "../lib/invites.js";
 import { builtInIngredientRows } from "../lib/ingredientNames.js";
 import { authRouter } from "./auth.js";
 import { adminRouter } from "./admin.js";
@@ -28,7 +27,6 @@ describe.skipIf(!dbUp)("/api/ingredient-names and /api/admin/ingredient-names", 
   let server;
   let base;
   let savedAdminEmails;
-  let invite;
   let admin;
   let member;
   const accounts = [];
@@ -44,7 +42,7 @@ describe.skipIf(!dbUp)("/api/ingredient-names and /api/admin/ingredient-names", 
   }
 
   async function account(email) {
-    const res = await call("/api/auth/signup", { method: "POST", body: { email, password: "longenough1", inviteCode: invite.code } });
+    const res = await call("/api/auth/signup", { method: "POST", body: { email, password: "longenough1" } });
     expect(res.status).toBe(201);
     accounts.push((await prisma.user.findUnique({ where: { email } })).id);
     return res.cookie;
@@ -69,7 +67,6 @@ describe.skipIf(!dbUp)("/api/ingredient-names and /api/admin/ingredient-names", 
 
   beforeAll(async () => {
     savedAdminEmails = process.env.ADMIN_EMAILS;
-    invite = await prisma.inviteCode.create({ data: { code: generateCode(), maxUses: 10 } });
     const app = express();
     app.use(cookieParser());
     app.use(express.json());
@@ -92,7 +89,6 @@ describe.skipIf(!dbUp)("/api/ingredient-names and /api/admin/ingredient-names", 
     if (savedAdminEmails === undefined) delete process.env.ADMIN_EMAILS;
     await prisma.ingredientNameOverride.deleteMany({ where: { id: { in: madeIds } } });
     await prisma.user.deleteMany({ where: { id: { in: accounts } } });
-    await prisma.inviteCode.delete({ where: { id: invite.id } });
     await new Promise((resolve) => server.close(resolve));
     await prisma.$disconnect();
   });

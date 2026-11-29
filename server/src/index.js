@@ -29,6 +29,8 @@ import { ingredientNamesRouter } from "./routes/ingredientNames.js";
 import { feedbackRouter } from "./routes/feedback.js";
 import { inventoryLinksRouter } from "./routes/inventoryLinks.js";
 import { examplesRouter } from "./routes/examples.js";
+import { usageRouter } from "./routes/usage.js";
+import { cleanOldUsage, recordApiActions } from "./lib/usage.js";
 import { startFlyerScheduler } from "./lib/flyerImport.js";
 import { fail } from "./lib/i18n.js";
 import { applyKeepAliveTimeouts } from "./lib/keepAlive.js";
@@ -47,6 +49,9 @@ app.use(cookieParser());
 app.use(express.json());
 
 app.get("/api/health", (req, res) => res.json({ ok: true }));
+// Records changes saved through the API for accounts that share their usage
+// (lib/usage.js). It only listens for each answer; it never changes one.
+app.use("/api", recordApiActions);
 app.use("/api/auth", authRouter);
 // Machine-to-machine: checks its own shared secret instead of a session.
 app.use("/api/cron", cronRouter);
@@ -72,6 +77,7 @@ app.use("/api/feedback", requireAuth, feedbackRouter);
 app.use("/api/inventory-links", requireAuth, inventoryLinksRouter);
 app.use("/api/ingredient-names", requireAuth, ingredientNamesRouter);
 app.use("/api/examples", requireAuth, examplesRouter);
+app.use("/api/usage", requireAuth, usageRouter);
 
 // Admin only: requireAdmin checks ADMIN_EMAILS on the server for every
 // /api/admin route and refuses everyone else with 403 (lib/admin.js).
@@ -110,5 +116,9 @@ const server = app.listen(port, () => {
   console.log(`Server running on http://localhost:${port}`);
   startFlyerScheduler({ onRenamed: forgetAllDeals });
   warnAboutAdminEmails().catch((err) => console.error("Couldn't check ADMIN_EMAILS:", err));
+  // Usage events older than 24 months are deleted, at start and once a day (lib/usage.js).
+  const cleanUsage = () => cleanOldUsage().catch((err) => console.error("Couldn't delete old usage events:", err.message));
+  cleanUsage();
+  setInterval(cleanUsage, 24 * 60 * 60 * 1000).unref();
 });
 applyKeepAliveTimeouts(server);

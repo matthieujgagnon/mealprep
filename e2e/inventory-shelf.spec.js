@@ -1,6 +1,5 @@
 import { expect, specNow, test } from "./spec-clock.js";
 import { PrismaClient } from "@prisma/client";
-import { E2E_INVITE } from "./invite.js";
 import { waitForClicksAfterDrop } from "./after-drop.js";
 import { confirmAdd } from "./inventory-confirm.js";
 import { itemForm, pickCompact } from "./inventory-form.js";
@@ -21,7 +20,6 @@ async function signUp(page, { french = false } = {}) {
   const email = `inv-shelf+${Date.now()}-${Math.floor(Math.random() * 1e4)}@example.com`;
   await page.fill('input[type="email"]', email);
   await page.fill('input[type="password"]', "testpass123");
-  await page.fill('input[name="invite"]', E2E_INVITE);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.locator(".tab.active")).toBeVisible();
   if (french) await page.request.patch("/api/auth/me", { data: { locale: "fr" } });
