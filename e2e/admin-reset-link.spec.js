@@ -115,7 +115,7 @@ test.describe("on a computer, in English", () => {
 
   test("the Forgot password page says it can't send emails, whatever email is typed", async ({ page }) => {
     const member = await memberAccount("forgot-member", "en");
-    const calm = "We can't send emails yet. Ask Matt for a reset link.";
+    const calm = "We can't send emails yet. Ask the app's team for a reset link.";
 
     for (const typed of [member, uniqueEmail("nobody")]) {
       await page.goto("/");
@@ -139,7 +139,7 @@ test.describe("on a phone, in French", () => {
 
   test("the Forgot password page says it can't send emails, and fits", async ({ page }) => {
     const member = await memberAccount("forgot-fr", "fr");
-    const calm = "Nous ne pouvons pas encore envoyer de courriels. Demandez un lien de réinitialisation à Matt.";
+    const calm = "Nous ne pouvons pas encore envoyer de courriels. Demandez un lien de réinitialisation à l'équipe de l'appli.";
 
     for (const typed of [member, uniqueEmail("personne")]) {
       await page.goto("/");

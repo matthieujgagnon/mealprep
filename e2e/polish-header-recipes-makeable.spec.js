@@ -13,7 +13,7 @@ const prisma = new PrismaClient();
 async function signUp(page, name = "Matt") {
   await page.goto("/");
   await page.getByRole("button", { name: "Sign up" }).click();
-  await page.fill('input[placeholder="e.g. Matt"]', name);
+  await page.fill('input[placeholder="e.g. Alex"]', name);
   await page.fill('input[type="email"]', `polish+${Date.now()}-${Math.floor(Math.random() * 1e4)}@example.com`);
   await page.fill('input[type="password"]', "testpass123");
   await page.getByRole("button", { name: "Create account" }).click();

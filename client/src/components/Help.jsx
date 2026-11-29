@@ -3,6 +3,7 @@ import { dict, t, useLang } from "../i18n/index.js";
 import { HelpText } from "./HelpCopies.jsx";
 import { useFeedback } from "./Feedback.jsx";
 import { helpLinesFor } from "../lib/helpCopies.js";
+import { PRIVACY_PATH } from "./PrivacyPage.jsx";
 
 // The in-app guide: one section per screen, a FAQ and the outside sources.
 // Every word lives in en.js / fr.js under "help" (the sections and answers
@@ -178,6 +179,21 @@ export function Help({ isAdmin = false }) {
             </li>
           ))}
         </ul>
+      </section>
+
+      <section id="help-privacy" tabIndex={-1} className="riso-help-card" aria-labelledby="help-privacy-title">
+        <h2 id="help-privacy-title" className="riso-help-card-title">
+          {t("privacy.helpTitle")}
+        </h2>
+        <p>{t("privacy.helpText")}</p>
+        <div className="riso-help-source-links">
+          <a className="riso-btn riso-help-source-link" href={PRIVACY_PATH}>
+            <span className="riso-help-source-link-label">{t("privacy.menu")}</span>
+            <span className="riso-help-source-link-arrow" aria-hidden="true">
+              →
+            </span>
+          </a>
+        </div>
       </section>
 
       {openFeedback && (

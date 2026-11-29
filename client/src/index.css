@@ -27500,3 +27500,59 @@ body.no-select {
 .riso-stats-table .riso-stats-person {
   white-space: nowrap;
 }
+
+/* The Privacy page (/privacy, components/PrivacyPage.jsx): the login page's
+   shell, one wider card of short sections. */
+.riso-privacy-col {
+  max-width: 680px;
+}
+
+.riso-privacy-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.riso-privacy-top .riso-auth-link {
+  align-self: auto;
+  padding-left: 0;
+}
+
+.riso-privacy-updated {
+  margin: 0;
+  font-size: 14px;
+  color: var(--riso-ink-soft, var(--riso-ink));
+}
+
+.riso-privacy-card {
+  gap: 22px;
+}
+
+.riso-privacy-heading {
+  margin: 0 0 8px;
+  font: 700 20px/1.2 var(--riso-font-display);
+}
+
+.riso-privacy-lines {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.riso-privacy-lines a,
+.riso-auth-privacy a {
+  color: var(--riso-ink);
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 480px) {
+  .riso-privacy .riso-auth-title {
+    font-size: 40px;
+  }
+}

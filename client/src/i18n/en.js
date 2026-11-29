@@ -31,7 +31,7 @@ export const en = {
     menu: "Send feedback",
     titleStart: "Send",
     titleAccent: "feedback.",
-    intro: "Tell us what's wrong or what you'd like. It goes straight to Matt.",
+    intro: "Tell us what's wrong or what you'd like. It goes straight to the app's team.",
     kindLabel: "What kind is it?",
     kinds: { wrong: "Something's wrong", idea: "An idea", other: "Other" },
     messageLabel: "Your message",
@@ -47,7 +47,7 @@ export const en = {
     discard: "Discard",
     reportProblem: "Report a problem",
     helpTitle: "Something wrong, or an idea?",
-    helpText: "Tell Matt without leaving the app. Write a few words, pick what kind it is and send.",
+    helpText: "Tell the app's team without leaving the app. Write a few words, pick what kind it is and send.",
   },
   links: {
     haveAs: "I have it as…",
@@ -381,6 +381,9 @@ export const en = {
     noteCaps: "✎ NOTE",
     usda: "USDA",
     usdaFoodkeeper: "USDA FOODKEEPER",
+    // The Privacy page's contact (privacy.sections). Matt's own address for the beta:
+    // switch it to a business or role address before the public launch (HQ Parking).
+    privacyEmail: "matthieujgagnon@me.com",
     faq: "FAQ",
     usdaName: "USDA FoodKeeper",
     mealdb: "TheMealDB",
@@ -401,16 +404,16 @@ export const en = {
     logIn: "Log in",
     signUp: "Sign up",
     name: "Name",
-    namePlaceholder: "e.g. Matt",
+    namePlaceholder: "e.g. Alex",
     email: "Email",
     password: "Password",
     passwordHint: "At least 8 characters.",
     shareUsage: "Help improve the app: keep a private log of the pages and buttons I use",
-    shareUsageHint: "Only Matt sees it. Kept 90 days, never shared or sold, and deleted with your account. You can change this any time in the account menu.",
+    shareUsageHint: "Only the app's team sees it. Kept 90 days, never shared or sold, and deleted with your account. You can change this any time in the account menu.",
     createAccount: "Create account",
     forgot: "Forgot password?",
     forgotSent: "If that email has an account, we've sent a link to reset the password — check your inbox.",
-    forgotUnavailable: "We can't send emails yet. Ask Matt for a reset link.",
+    forgotUnavailable: "We can't send emails yet. Ask the app's team for a reset link.",
     sendReset: "Send reset link",
     backToLogIn: "← Back to log in",
     mismatch: "Passwords don't match.",
@@ -426,6 +429,73 @@ export const en = {
     savedOn: "Thanks! The app now keeps a private log of the pages and buttons you use.",
     savedOff: "Done. The app no longer logs what you use.",
     saveError: "Couldn't save that. Try again.",
+  },
+  // The Privacy page (/privacy, components/PrivacyPage.jsx), open with or without
+  // an account. Each section is a heading and its lines; **words** are drawn bold.
+  // The contact address is same.privacyEmail. Matt approved the English text on
+  // 2026-11-29. Check it against lib/usage.js when what the app records changes.
+  privacy: {
+    menu: "Privacy",
+    eyebrow: "PRIVACY",
+    title: "Privacy",
+    updated: "Short beta version. Last updated November 29, 2026.",
+    back: "← Back to the app",
+    signupLink: "How the app handles your information: {link}",
+    helpTitle: "Privacy",
+    helpText: "What the app keeps, why, who else handles it, and how to ask for your information or have it deleted.",
+    sections: {
+      who: {
+        title: "Who's in charge",
+        lines: [
+          "The app has a person in charge of protecting personal information: the privacy officer. Questions or requests: {email}.",
+          "This page will be updated once the app's business is set up.",
+        ],
+      },
+      keeps: {
+        title: "What the app keeps",
+        lines: [
+          "**Your account:** your name, email, language and settings. Your password is stored scrambled, never in plain text.",
+          "**What you add:** recipes, planned meals, your grocery list, your Inventory, the flyers you upload, and the messages you send with Report a problem (with your device type and browser, so problems can be fixed). A receipt is read, then not kept.",
+          "**A few counts:** when you last used the app, and how many flyers or receipts the AI read for you each day.",
+          "**Only if you said yes:** if you ticked “Help improve the app” when you signed up, or turned on “Sharing usage” in the account menu, the app keeps a private log of which pages you open and which buttons you use, and when.",
+          "**On your device only:** a few choices, like the tips you closed and the colours of your store stickers, stay in your browser.",
+        ],
+      },
+      never: {
+        title: "What the usage log never keeps",
+        lines: ["What you type (searches, notes, recipe text, ingredient names), passwords, your IP address or your location."],
+      },
+      why: {
+        title: "Why",
+        lines: [
+          "To run the app for you. The usage log shows which parts help and where people get stuck, so we know what to fix.",
+          "Nothing is used for ads, sold or shared.",
+        ],
+      },
+      others: {
+        title: "Who else handles it",
+        lines: [
+          "**Render** runs the app and **Neon** stores the database, on servers outside Quebec.",
+          "**Google Gemini** reads the flyers and receipts you upload, to pull out the items.",
+          "**Resend** delivers the app's emails, like a password reset link.",
+          "The app's fonts come from **Google Fonts**, which sees your device's internet address, like any website.",
+          "When you import a recipe, the app opens the page you gave it.",
+          "No ad trackers, no analytics companies, and only one cookie: the one that keeps you signed in.",
+        ],
+      },
+      howLong: {
+        title: "How long",
+        lines: ["The usage log is kept 90 days, then deleted automatically. Everything else stays as long as you have an account."],
+      },
+      choices: {
+        title: "Your choices",
+        lines: [
+          "**Stop the usage log any time:** account menu, “Sharing usage”. Recording stops right away.",
+          "**See, correct or delete your information:** email {email}. You'll get an answer within 30 days. Deleting your account removes everything, the usage log included.",
+          "If you're not satisfied with the answer, you can contact Quebec's Commission d'accès à l'information.",
+        ],
+      },
+    },
   },
   common: {
     working: "…",
@@ -2097,7 +2167,7 @@ export const en = {
           "[[scanReceipt]] reads a photo or PDF of your receipt with Google Gemini and opens the confirmation sheet. Switch off anything that isn't food. Reading receipts and flyers shares one daily limit, which starts again the next day.",
           "Nothing else reaches your Inventory without your OK. Done shopping, a store's + Add to inventory on the grocery list, a receipt and I have it on a recipe card (tap an ingredient in its list) all open the same sheet first: change an amount, shelf, where it is kept or a date, switch a row off, then confirm. Cancel adds nothing. Leftovers from I cooked this go in from their own card, which shows the item exactly as it will be added: that card is your OK.<admin> I have it as… (on a recipe card, a planned meal or a Grocery row) is a different thing: it adds nothing to your Inventory, it only says that a name in a recipe counts as an item you already have.</admin>",
           "The examples are the one other way items appear: a new account starts with 12 example items (use-by dates counted from the day it was made, one of them close, so Use it up has something), each tagged [[exampleTag]]. [[addExamplesButton]] in the account menu adds them again to an account that has none: its sheet lists exactly what will be added, and Cancel adds nothing. Until you remove them they count as real stock for Makeable and the grocery list. Edit one, move where it is kept or cook from it and it is yours: Remove examples leaves it.",
-          "If you said yes to helping improve the app (when you signed up, or with Sharing usage in that menu), the app keeps a private log of which pages and buttons you use, only to make it better. It never logs what you type. Only Matt sees it, it is kept 90 days, never shared or sold, and deleted with your account. Switch it off in the same menu any time.",
+          "If you said yes to helping improve the app (when you signed up, or with Sharing usage in that menu), the app keeps a private log of which pages and buttons you use, only to make it better. It never logs what you type. Only the app's team sees it, it is kept 90 days, never shared or sold, and deleted with your account. Switch it off in the same menu any time.",
           "<admin>Open an item and, under the line about your recipes, Also counts as lists the recipe names you taught it (a recipe says rice vinegar, this item is Rice wine vinegar). Press × on one to stop counting it, and the message at the bottom has Undo. It only works for that exact name, one way: red onion counting as your yellow onion does not make every onion count. A leftover or a prepared meal never counts as an ingredient, so it has no such list.</admin>",
           "The Leftovers shelf holds what's left of meals you cooked. Each one shows the portions, whether they are in the fridge or the freezer, the days left and a yellow LEFTOVER tag. Open a frozen one for [[thaw]]: it goes to the fridge and its days left start over with the fridge time (Undo puts it back). To add leftovers by hand, press the Leftovers shelf's + or the [[leftoversChip]] chip in the add form: give the portions, Fridge or Freezer, and the recipe they're from if there is one. Leftovers never count as an ingredient for a recipe, and the Planner can plan them.",
           "A ready-made dish like a frozen lasagna or perogies is a meal, not an ingredient. Switch on [[preparedMeal]] in the add form or in the item's own form: it gets the prepared meal tag (a black sticker with a takeout box), goes on the Prepared meals shelf (pick another shelf if you like), keeps its own unit, never counts as chicken, cheese or pasta in a recipe (so it is not a blue ✓ on a recipe, and not in Cook with, Makeable or the grocery list's Already at home), and can be planned like leftovers: its form has Plan it. When you type a new item whose name looks like a ready meal (lasagna, perogies, tourtière, pot pie), the switch starts on with a note, and you can switch it off. Items already in your Inventory are never tagged for you: do it yourself in their form. In an item's own form the small caps line under its name (its category) then ends with · PREPARED MEALS while the switch is on. A recipe can be a prepared meal too (the same switch, in the recipe's form): it counts as had when your Inventory holds a prepared meal with the same name, and I have it on that recipe adds a prepared meal.",
@@ -2116,9 +2186,9 @@ export const en = {
           "On a computer and on a phone, the FR and EN switch [[langSwitch]] is at the top right of the header, next to a round button with your initial [[avatar]]. Click or tap the button to see your name, [[helpButton]], [[feedbackButton]] and [[logOutButton]].",
           "The language you pick is saved to your account, so it follows you to other devices. The app's emails come in it too.",
           "The menu also has [[removeExamplesButton]] while the account has examples, and [[addExamplesButton]] when it has none (for a second look at the examples, or to try them again).",
-          "Something wrong, or an idea? Choose [[feedbackButton]] in that menu (the button at the end of this page does the same), write a few words, pick what kind it is and press Send. Matt reads everything. Without asking, the app adds the page you were on, your language, whether you're on a phone or a computer and the size of your screen, your browser, the app's version and the time. It sends no screenshots and nothing from your recipes or Inventory. If sending fails, your text stays in the box so you can try again.",
-          "When the app shows an error, it can have a Report a problem link next to it, which opens the same form. If the app stops with a Something went wrong page, press Reload; Report a problem there tells Matt which page it was and the error's name, and nothing about you.",
-          "Forgot your password? During the beta the app can't send emails yet, so ask Matt for a reset link. Open it, choose a new password and log in. The link works once and expires after 1 hour, and using it logs you out of your other devices.",
+          "Something wrong, or an idea? Choose [[feedbackButton]] in that menu (the button at the end of this page does the same), write a few words, pick what kind it is and press Send. The app's team reads everything. Without asking, the app adds the page you were on, your language, whether you're on a phone or a computer and the size of your screen, your browser, the app's version and the time. It sends no screenshots and nothing from your recipes or Inventory. If sending fails, your text stays in the box so you can try again.",
+          "When the app shows an error, it can have a Report a problem link next to it, which opens the same form. If the app stops with a Something went wrong page, press Reload; Report a problem there tells the app's team which page it was and the error's name, and nothing about you.",
+          "Forgot your password? During the beta the app can't send emails yet, so ask the app's team for a reset link. Open it, choose a new password and log in. The link works once and expires after 1 hour, and using it logs you out of your other devices.",
         ],
       },
     },
@@ -2178,7 +2248,7 @@ export const en = {
           "Your account, recipes, plans, grocery lists, inventory and flyer deals are stored in the database of whoever runs this app. Your password is stored scrambled, never as plain text.",
           "Some small things stay only in your browser, like which tips you've dismissed, which Flyers sections you've folded, your light or dark choice for Store mode and Cook mode and the colours of your store stickers.",
           "When you import a recipe, the app fetches the page you gave it. When you upload a flyer or a receipt, the file is sent to Google Gemini to be read. A receipt is not kept. An uploaded flyer is kept so its deals can show the picture.",
-          "There is no delete-account button yet. To remove your data, ask whoever runs the app.",
+          "There is no delete-account button yet. To see or remove your data, write to the address on the Privacy page (account menu, Privacy).",
         ],
       },
     },
