@@ -69,11 +69,12 @@ adminRouter.get("/stats", async (req, res) => {
   res.json(await statsSummary({ includeAdmins: req.query.admins === "1" }));
 });
 
-// GET /api/admin/stats/:userId/timeline - that account's last 50 usage events.
+// GET /api/admin/stats/:userId/timeline - that account's journey: when it
+// signed up, whether it shares its usage, and its last 300 usage events.
 adminRouter.get("/stats/:userId/timeline", async (req, res) => {
-  const user = await prisma.user.findUnique({ where: { id: req.params.userId }, select: { id: true } });
+  const user = await prisma.user.findUnique({ where: { id: req.params.userId }, select: { id: true, createdAt: true, shareUsage: true } });
   if (!user) return res.status(404).json(fail(req, "notFound.member"));
-  res.json({ events: await personTimeline(user.id) });
+  res.json({ signedUpAt: user.createdAt, sharesUsage: user.shareUsage, events: await personTimeline(user.id) });
 });
 
 // GET /api/admin/ai-usage - the daily limit and what each account has used of

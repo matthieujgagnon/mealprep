@@ -123,6 +123,7 @@ export function eventWords(event) {
     signup: "admin.stats.event.signup",
     login: "admin.stats.event.login",
     recipe_imported: "admin.stats.event.imported",
+    meal_cooked: "admin.stats.event.mealCooked",
     recipe_opened: "admin.stats.event.recipeOpened",
     language_switched: "admin.stats.event.language",
     store_mode_opened: "admin.stats.event.storeMode",
@@ -149,4 +150,75 @@ export function sortPeople(people, column, descending = true) {
     if (Number.isNaN(order)) order = Number(x) - Number(y);
     return text ? (descending ? order : -order) : descending ? -order : order;
   });
+}
+
+// A person's journey on the Stats page: their events (any order) split into
+// visits, a new visit after 30 minutes without anything. Each step has the
+// time since the step before it in the same visit, a pause (3 minutes or more
+// before it: maybe stuck, reading or away) and, the first time it happens, the
+// "first win" it is (first recipe imported or saved, first planned meal,
+// first cooked meal, first use of the grocery list). Visits come newest first,
+// their steps in order; the last step of all is where they stopped.
+export const VISIT_GAP_MS = 30 * 60 * 1000;
+export const PAUSE_MS = 3 * 60 * 1000;
+export const FIRST_WINS = ["imported", "recipeSaved", "planned", "cooked", "grocery"];
+
+export function firstWinOf(event) {
+  if (event.name === "recipe_imported") return "imported";
+  if (event.name === "meal_cooked") return "cooked";
+  if (event.name !== "api" || Number(event.props?.status) >= 400) return null;
+  const route = event.detail || "";
+  if (route === "POST /api/recipes") return "recipeSaved";
+  if (route === "POST /api/planner") return "planned";
+  if (route.startsWith("POST /api/grocery-extra-items") || route.startsWith("POST /api/grocery-checked")) return "grocery";
+  return null;
+}
+
+export function journey(events, signedUpAt = null) {
+  const steps = [...(events || [])]
+    .map((event) => ({ event, at: new Date(event.createdAt).getTime() }))
+    .filter((step) => Number.isFinite(step.at))
+    .sort((a, b) => a.at - b.at);
+  const visits = [];
+  const wins = [];
+  const seenWins = new Set();
+  let previous = null;
+  for (const step of steps) {
+    const gap = previous ? step.at - previous.at : Infinity;
+    if (gap > VISIT_GAP_MS) visits.push({ start: step.at, end: step.at, steps: [] });
+    const visit = visits[visits.length - 1];
+    const win = firstWinOf(step.event);
+    const firstWin = win && !seenWins.has(win) ? win : null;
+    if (firstWin) {
+      seenWins.add(firstWin);
+      wins.push({ key: firstWin, at: step.at, afterSignup: signedUpAt ? step.at - new Date(signedUpAt).getTime() : null });
+    }
+    visit.steps.push({ ...step, gap: visit.steps.length ? gap : null, pause: visit.steps.length > 0 && gap >= PAUSE_MS, firstWin });
+    visit.end = step.at;
+    previous = step;
+  }
+  const last = steps[steps.length - 1] || null;
+  if (visits.length) {
+    const lastVisit = visits[visits.length - 1];
+    const lastStep = lastVisit.steps[lastVisit.steps.length - 1];
+    lastVisit.steps[lastVisit.steps.length - 1] = { ...lastStep, stopped: true };
+  }
+  return {
+    visits: visits.map((visit) => ({ ...visit, duration: visit.end - visit.start })).reverse(),
+    wins,
+    missing: FIRST_WINS.filter((key) => !seenWins.has(key)),
+    stoppedAt: last ? last.at : null,
+    pauses: steps.length ? visits.reduce((n, visit) => n + visit.steps.filter((step) => step.pause).length, 0) : 0,
+  };
+}
+
+// A length of time as { unit, count } for the words: "sec", "min", "hour" or "day".
+export function spanParts(ms) {
+  const sec = Math.max(0, Math.round(ms / 1000));
+  if (sec < 60) return { unit: "sec", count: sec };
+  const min = Math.round(sec / 60);
+  if (min < 60) return { unit: "min", count: min };
+  const hour = Math.round(min / 60);
+  if (hour < 48) return { unit: "hour", count: hour };
+  return { unit: "day", count: Math.round(hour / 24) };
 }

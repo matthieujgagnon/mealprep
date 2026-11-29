@@ -74,9 +74,10 @@ test("the admin's Stats page shows people, first steps and a timeline", async ({
   const user = await prisma.user.create({ data: { email: tester, name: "Stats Tester", passwordHash: "x", shareUsage: true, lastActiveAt: realNow() } });
   await prisma.usageEvent.createMany({
     data: [
-      { userId: user.id, name: "signup" },
-      { userId: user.id, name: "screen_view", detail: "planner" },
-      { userId: user.id, name: "recipe_import_failed", detail: "fetch" },
+      { userId: user.id, name: "signup", createdAt: realNow(-20 * 60_000) },
+      { userId: user.id, name: "screen_view", detail: "planner", createdAt: realNow(-19 * 60_000) },
+      { userId: user.id, name: "recipe_import_failed", detail: "fetch", createdAt: realNow(-10 * 60_000) },
+      { userId: user.id, name: "recipe_imported", createdAt: realNow(-9 * 60_000) },
     ],
   });
 
@@ -85,6 +86,14 @@ test("the admin's Stats page shows people, first steps and a timeline", async ({
   await page.fill('input[type="password"]', PASSWORD);
   await page.locator('input[type="password"]').press("Enter");
   await expect(page.locator(".riso-stats-tiles")).toBeVisible();
+  // What to work on: at least one plain-language insight, each with what it means and what to try.
+  const insights = page.locator(".riso-stats-insight");
+  await expect(insights.first()).toBeVisible();
+  await expect(insights.first()).toContainText("What it means");
+  await expect(insights.first()).toContainText("Try this");
+  // The guide opens.
+  await page.getByText("How to read your Stats").click();
+  await expect(page.locator(".riso-stats-guide li").first()).toBeVisible();
   await expect(page.locator(".riso-stats-funnel li")).toHaveCount(5);
   const row = page.locator(".riso-stats-table tbody tr", { hasText: tester });
   await expect(row).toBeVisible();
@@ -93,11 +102,17 @@ test("the admin's Stats page shows people, first steps and a timeline", async ({
   await page.getByRole("switch", { name: "Include admins" }).click();
   await expect(page.locator(".riso-stats-table tbody tr", { hasText: ADMIN })).toBeVisible();
 
-  await row.getByRole("button", { name: /Show Stats Tester's timeline/ }).click();
+  await row.getByRole("button", { name: /Show Stats Tester's journey/ }).click();
   const timeline = page.locator(".riso-stats-timeline");
   await expect(timeline).toContainText("Opened Planner");
   await expect(timeline).toContainText("Recipe import failed: the site couldn't be reached");
   await expect(timeline).toContainText("Signed up");
+  await expect(timeline).toContainText("Stats Tester's journey");
+  // The 9-minute wait before the failed import is a long pause, the import a first win, and the last step where they stopped.
+  await expect(timeline.locator(".riso-stats-event.pause")).toHaveCount(1);
+  await expect(timeline).toContainText("Paused 9 minutes");
+  await expect(timeline.locator(".riso-stats-wins")).toContainText("Imported a first recipe");
+  await expect(timeline).toContainText("Stopped here");
   await page.screenshot({ path: "test-results/stats-page.png", fullPage: true });
 
   await prisma.user.delete({ where: { id: user.id } });
