@@ -64,6 +64,7 @@ import { mealTitle } from "./lib/leftovers.js";
 import { isPreparedMeal } from "./lib/mealItem.js";
 import { StoreConfetti } from "./components/StoreModeParts.jsx";
 import { TRASH_ID } from "./components/TrashZone.jsx";
+import { PRIVACY_PATH } from "./components/PrivacyPage.jsx";
 
 // The planned meals in `rows` (as the server sent them) without those in `gone`. The meals
 // the handlers work from are read through the recipe store, so they are matched by id, not
@@ -816,6 +817,8 @@ export default function App({ user, onLogout }) {
         ]
       : []),
     { id: "shareUsage", label: t(sharingUsage ? "usage.menuOn" : "usage.menuOff"), onSelect: toggleShareUsage },
+    // The Privacy page is its own page (/privacy), open signed in or not.
+    { id: "privacy", label: t("privacy.menu"), onSelect: () => window.location.assign(PRIVACY_PATH) },
     { id: "logout", label: t("app.logOut"), onSelect: handleLogout },
   ];
 

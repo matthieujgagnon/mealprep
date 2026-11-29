@@ -229,8 +229,8 @@ describe.skipIf(!dbUp)("password reset", () => {
 
   describe("Forgot password", () => {
     const calm = {
-      en: "We can't send emails yet. Ask Matt for a reset link.",
-      fr: "Nous ne pouvons pas encore envoyer de courriels. Demandez un lien de réinitialisation à Matt.",
+      en: "We can't send emails yet. Ask the app's team for a reset link.",
+      fr: "Nous ne pouvons pas encore envoyer de courriels. Demandez un lien de réinitialisation à l'équipe de l'appli.",
     };
 
     describe("when email isn't set up", () => {

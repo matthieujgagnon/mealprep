@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { api } from "../api.js";
-import { getLang, setLang, t, useLang } from "../i18n/index.js";
+import { getLang, setLang, t, tx, useLang } from "../i18n/index.js";
 import { useIngredientOverridesVersion } from "../lib/ingredientDisplay.js";
 import { LanguageSwitch } from "./RisoControls.jsx";
 import { setUsageSharing } from "../lib/usage.js";
+import { PRIVACY_PATH, PrivacyPage, isPrivacyPath } from "./PrivacyPage.jsx";
 
 // The page around every auth card: a "MEAL PREP" pill and the title above
 // a cream card with a blue offset shadow (Riso Login handoff), and FR | EN
@@ -165,6 +166,17 @@ function AuthForm({ onAuthed }) {
             </span>
           </label>
         )}
+        {mode === "signup" && (
+          <p className="auth-hint riso-auth-privacy">
+            {tx("privacy.signupLink", {
+              link: (
+                <a href={PRIVACY_PATH} target="_blank" rel="noopener">
+                  {t("privacy.menu")}
+                </a>
+              ),
+            })}
+          </p>
+        )}
         {error && <p className="auth-error">{error}</p>}
         <div className="riso-auth-actions">
           <button type="submit" className="riso-auth-submit" disabled={loading}>
@@ -263,9 +275,11 @@ export function AuthGate({ children }) {
   useIngredientOverridesVersion();
   const [user, setUser] = useState(undefined); // undefined = still checking, null = logged out, object = logged in
   const [resetToken] = useState(() => new URLSearchParams(window.location.search).get("token"));
+  // The Privacy page is open to everyone, signed in or not.
+  const [onPrivacy] = useState(() => isPrivacyPath(window.location.pathname));
 
   useEffect(() => {
-    if (resetToken) return; // no need to check a session just to show the reset form
+    if (resetToken || onPrivacy) return; // no need to check a session just to show the reset form
     api.me().then((me) => {
       // The account's language wins; an account without one takes this
       // device's.
@@ -273,9 +287,10 @@ export function AuthGate({ children }) {
       else if (me) api.saveLocale(getLang()).catch(() => {});
       setUser(me);
     });
-  }, [resetToken]);
+  }, [resetToken, onPrivacy]);
 
   if (resetToken) return <ResetPasswordForm token={resetToken} />;
+  if (onPrivacy) return <PrivacyPage />;
 
   // Usage events (lib/usage.js) are sent only for an account that said yes.
   setUsageSharing(Boolean(user?.shareUsage));
