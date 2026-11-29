@@ -14,6 +14,10 @@ import {
   parseAiLimit,
   sortPeople,
   journey,
+  isAppStep,
+  timeByPage,
+  visitPath,
+  visitReading,
   spanParts,
   firstWinOf,
 } from "./admin.js";
@@ -204,7 +208,40 @@ describe("a person's journey on the Stats page", () => {
   });
 
   it("is empty for someone with no events", () => {
-    expect(journey([])).toEqual({ visits: [], wins: [], missing: ["imported", "recipeSaved", "planned", "cooked", "grocery"], stoppedAt: null, pauses: 0 });
+    expect(journey([])).toEqual({ visits: [], wins: [], missing: ["imported", "recipeSaved", "planned", "cooked", "grocery"], stoppedAt: null, pauses: 0, hidden: 0 });
+  });
+
+  const sec = (s, name, detail = null, props = null) => ({ id: `${s}-${name}-${detail}`, name, detail, props, createdAt: new Date(Date.UTC(2026, 10, 20, 12, 0) + s * 1000).toISOString() });
+
+  it("leaves out what the app does on its own, and puts signing up first", () => {
+    expect(isAppStep({ name: "app_opened" })).toBe(true);
+    expect(isAppStep({ name: "api", detail: "POST /api/deals/aisles" })).toBe(true);
+    expect(isAppStep({ name: "api", detail: "POST /api/pantry-inventory/leftovers/settle" })).toBe(true);
+    expect(isAppStep({ name: "api", detail: "POST /api/pantry-inventory" })).toBe(false);
+    const j = journey([sec(0, "screen_view", "home"), sec(0, "app_opened"), sec(1, "signup"), sec(2, "api", "POST /api/pantry-inventory/prepared-recipes/settle", { status: 200 })]);
+    expect(j.hidden).toBe(2);
+    expect(j.visits[0].steps.map((s) => s.event.name)).toEqual(["signup", "screen_view"]);
+  });
+
+  it("folds quick page-hopping into one group and marks the longest stop", () => {
+    const pages = ["collection", "planner", "makeable", "grocery", "flyers"];
+    const j = journey([sec(0, "signup"), sec(1, "screen_view", "home"), ...pages.map((page, i) => sec(46 + i, "screen_view", page)), sec(60, "screen_view", "inventory")]);
+    const items = visitPath(j.visits[0]);
+    expect(items.map((item) => item.kind)).toEqual(["stop", "stop", "group", "stop", "stop"]);
+    expect(items[1].longest).toBe(true);
+    expect(items[2].steps).toHaveLength(4);
+    expect(timeByPage(j.visits[0])[0]).toEqual({ page: "home", ms: 45_000 });
+    expect(visitReading(j.visits[0], items)).toBeNull();
+    const tour = journey([sec(0, "screen_view", "home"), ...pages.map((page, i) => sec(10 + i, "screen_view", page)), sec(15, "screen_view", "home")]);
+    expect(visitReading(tour.visits[0])).toEqual({ key: "tour", count: 5 });
+  });
+
+  it("keeps a first win and a pause out of a group, and reads the pause first", () => {
+    const j = journey([sec(0, "screen_view", "home"), sec(1, "screen_view", "collection"), sec(2, "recipe_imported"), sec(3, "screen_view", "planner"), sec(4, "screen_view", "home"), sec(600, "screen_view", "planner")]);
+    const items = visitPath(j.visits[0]);
+    expect(items.every((item) => item.kind === "stop")).toBe(true);
+    expect(items[items.length - 1].pauseBefore).toBe(true);
+    expect(visitReading(j.visits[0]).key).toBe("paused");
   });
 
   it("says a length of time in the unit that reads best", () => {

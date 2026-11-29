@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
 import { dict, t } from "../i18n/index.js";
-import { formatDate } from "../i18n/format.js";
-import { eventWords, journey, pageKey, sortPeople, spanParts } from "../lib/admin.js";
+import { eventWords, pageKey, sortPeople } from "../lib/admin.js";
 import { Heading, NotAllowed, dayText } from "./Admin.jsx";
 import { Switch } from "./RisoControls.jsx";
 import StatsGuide from "./StatsGuide.jsx";
+import Journey from "./StatsJourney.jsx";
 import { CountPill, Pill } from "./RisoPills.jsx";
 
 // The Stats page (address /admin/stats), for admins only: what people actually
@@ -14,8 +14,8 @@ import { CountPill, Pill } from "./RisoPills.jsx";
 // and one thing to try: insightSignals in server/src/lib/usage.js), "How to
 // read your Stats", four number tiles, the first-steps funnel (where new people
 // stop), the most-opened pages this week, one sortable row per person, and a
-// person's journey (visits, time between steps, long pauses, first wins and
-// where they stopped: journey in lib/admin.js). Built from the Admin page's pieces
+// person's journey drawn as a path (StatsJourney.jsx; journey and visitPath
+// in lib/admin.js). Built from the Admin page's pieces
 // (its heading, cards, table and denied card) and the shared switch and pills.
 // The numbers come from GET /api/admin/stats (server/src/lib/usage.js
 // statsSummary): counts of what each person has in the app for everyone, and
@@ -38,20 +38,6 @@ const COLUMNS = [
   "aiUses",
 ];
 const DATE_COLUMNS = new Set(["signedUpAt", "lastActiveAt"]);
-const clock = (date) => formatDate(date, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-
-// A value in plain words, its keys filled in: { key } is looked up too.
-function words({ key, vars }) {
-  const filled = Object.fromEntries(Object.entries(vars || {}).map(([k, v]) => [k, v && typeof v === "object" ? t(v.key) : v]));
-  return t(key, filled);
-}
-
-// "5 minutes", "2 days".
-export function spanText(ms) {
-  const { unit, count } = spanParts(ms);
-  return t(`admin.stats.span.${unit}`, { count });
-}
-
 // The words of one insight: its numbers filled in, a day number read as the
 // day's name and a list of pages as their names.
 function insightVars(vars) {
@@ -185,112 +171,6 @@ function Cell({ column, person }) {
   }
   if (value == null) return <span className="riso-stats-muted">–</span>;
   return value;
-}
-
-function Journey({ person, onClose }) {
-  const [data, setData] = useState(null);
-  const [error, setError] = useState(false);
-  const who = person.name || person.email;
-  useEffect(() => {
-    let live = true;
-    setData(null);
-    setError(false);
-    api
-      .adminTimeline(person.id)
-      .then((res) => live && setData(res))
-      .catch(() => live && setError(true));
-    return () => {
-      live = false;
-    };
-  }, [person.id]);
-  const path = data ? journey(data.events, data.signedUpAt) : null;
-  return (
-    <section className="riso-admin-card riso-stats-timeline" aria-labelledby="stats-timeline-title">
-      <div className="riso-admin-card-head">
-        <h2 id="stats-timeline-title" className="riso-admin-card-title">
-          {t("admin.stats.journeyTitle", { who })}
-        </h2>
-        <button type="button" className="riso-btn small" onClick={onClose}>
-          {t("common.close")}
-        </button>
-      </div>
-      {error ? (
-        <p className="riso-admin-status">{t("admin.stats.timelineError")}</p>
-      ) : !data ? (
-        <p className="riso-admin-status">{t("admin.stats.timelineLoading")}</p>
-      ) : data.events.length === 0 ? (
-        <p className="riso-admin-card-text">{t("admin.stats.timelineEmpty")}</p>
-      ) : (
-        <>
-          <p className="riso-admin-card-text">
-            {t("admin.stats.journeySummary", {
-              date: dayText(data.signedUpAt),
-              visits: t("admin.stats.visits", { count: path.visits.length }),
-              pauses: t("admin.stats.pauses", { count: path.pauses }),
-            })}
-          </p>
-          {path.wins.length > 0 && <h3 className="riso-admin-subtitle">{t("admin.stats.winsTitle")}</h3>}
-          <ul className="riso-stats-wins">
-            {path.wins.map((win) => (
-              <li key={win.key}>
-                <Pill size="tag" tone="green">
-                  {t(`admin.stats.win.${win.key}`)}
-                </Pill>
-                {win.afterSignup != null && <span className="riso-stats-muted">{t("admin.stats.winAfter", { span: spanText(win.afterSignup) })}</span>}
-              </li>
-            ))}
-          </ul>
-          {path.missing.length > 0 && (
-            <p className="riso-stats-muted">{t("admin.stats.notYet", { wins: path.missing.map((key) => t(`admin.stats.win.${key}`)).join(", ") })}</p>
-          )}
-          {path.visits.map((visit) => (
-            <div key={visit.start} className="riso-stats-visit">
-              <h3 className="riso-admin-subtitle">
-                {t("admin.stats.visit", { date: clock(visit.start) })}
-                <span className="riso-stats-muted">
-                  {" "}
-                  {t("admin.stats.visitLength", { span: spanText(visit.duration), steps: t("admin.stats.steps", { count: visit.steps.length }) })}
-                </span>
-              </h3>
-              <ol className="riso-stats-events">
-                {visit.steps.map((step) => {
-                  const said = eventWords(step.event);
-                  return (
-                    <li key={step.event.id} className={`riso-stats-event${step.pause ? " pause" : ""}`}>
-                      <span className="riso-stats-event-what">
-                        {words(said)}
-                        {said.failed && (
-                          <Pill size="tag" tone="pink">
-                            {t("admin.stats.failed")}
-                          </Pill>
-                        )}
-                        {step.firstWin && (
-                          <Pill size="tag" tone="green">
-                            {t(`admin.stats.win.${step.firstWin}`)}
-                          </Pill>
-                        )}
-                        {step.pause && (
-                          <Pill size="tag" tone="yellow">
-                            {t("admin.stats.pause", { span: spanText(step.gap) })}
-                          </Pill>
-                        )}
-                        {step.stopped && (
-                          <Pill size="tag" tone="ink">
-                            {t("admin.stats.stoppedHere")}
-                          </Pill>
-                        )}
-                      </span>
-                      <span className="riso-stats-event-when">{step.gap != null && !step.pause ? t("admin.stats.gap", { span: spanText(step.gap) }) : clock(step.at)}</span>
-                    </li>
-                  );
-                })}
-              </ol>
-            </div>
-          ))}
-        </>
-      )}
-    </section>
-  );
 }
 
 export function Stats({ user, onHome }) {

@@ -111,9 +111,14 @@ describe.skipIf(!dbUp)("open signup and usage events", () => {
     const on = await call("/api/auth/me", { method: "PATCH", cookie: res.cookie, body: { shareUsage: true } });
     expect(on.data.shareUsage).toBe(true);
     await call("/api/feedback", { method: "POST", cookie: res.cookie, body: { message: "hello", kind: "idea", page: "home" } });
+    // What the app does on its own (the aisle lookup, the daily tidy-up) is not the person's.
+    await call("/api/deals/aisles", { method: "POST", cookie: res.cookie, body: { names: ["milk"] } });
+    await call("/api/pantry-inventory/leftovers/settle", { method: "POST", cookie: res.cookie, body: { today: "2026-11-29" } });
     await settle();
     const api = await events(res.data.id, { name: "api" });
     expect(api.map((e) => e.detail)).toContain("POST /api/feedback");
+    expect(api.map((e) => e.detail)).not.toContain("POST /api/deals/aisles");
+    expect(api.map((e) => e.detail)).not.toContain("POST /api/pantry-inventory/leftovers/settle");
     expect(JSON.stringify(api)).not.toContain("hello");
 
     await call("/api/auth/me", { method: "PATCH", cookie: res.cookie, body: { shareUsage: false } });

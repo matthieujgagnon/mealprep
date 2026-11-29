@@ -174,11 +174,33 @@ export function firstWinOf(event) {
   return null;
 }
 
+// Steps the app takes on its own, not the person: opening, its daily tidy-ups
+// of leftovers and prepared meals, and the grocery list's aisle lookup. The
+// journey leaves them out and only counts them (`hidden`). The server no
+// longer records the API ones (APP_ROUTES in server/src/lib/usage.js); this
+// also hides the ones stored before.
+export const APP_ROUTES = [/^POST \/api\/deals\/aisles$/, /^POST \/api\/pantry-inventory\/leftovers\/settle$/, /^POST \/api\/pantry-inventory\/prepared-recipes\/settle$/];
+
+export function isAppStep(event) {
+  if (event.name === "app_opened") return true;
+  return event.name === "api" && APP_ROUTES.some((re) => re.test(event.detail || ""));
+}
+
 export function journey(events, signedUpAt = null) {
-  const steps = [...(events || [])]
+  const timed = [...(events || [])]
     .map((event) => ({ event, at: new Date(event.createdAt).getTime() }))
-    .filter((step) => Number.isFinite(step.at))
-    .sort((a, b) => a.at - b.at);
+    .filter((step) => Number.isFinite(step.at));
+  // Signing up comes first: a page the browser saw just before the account
+  // existed is sent a moment later, with its own (earlier) time.
+  const signup = timed.find((step) => step.event.name === "signup");
+  const steps = timed
+    .filter((step) => !isAppStep(step.event))
+    .map((step) => (signup && step !== signup && step.at < signup.at && signup.at - step.at < VISIT_GAP_MS ? { ...step, at: signup.at } : step))
+    .sort((a, b) => a.at - b.at || (b.event.name === "signup") - (a.event.name === "signup"));
+  const hidden = timed.length - steps.length;
+  // Time to a first win counts from the signup event when there is one, else
+  // from when the account was made.
+  const startAt = signup ? signup.at : signedUpAt ? new Date(signedUpAt).getTime() : null;
   const visits = [];
   const wins = [];
   const seenWins = new Set();
@@ -191,7 +213,7 @@ export function journey(events, signedUpAt = null) {
     const firstWin = win && !seenWins.has(win) ? win : null;
     if (firstWin) {
       seenWins.add(firstWin);
-      wins.push({ key: firstWin, at: step.at, afterSignup: signedUpAt ? step.at - new Date(signedUpAt).getTime() : null });
+      wins.push({ key: firstWin, at: step.at, afterSignup: startAt != null ? Math.max(0, step.at - startAt) : null });
     }
     visit.steps.push({ ...step, gap: visit.steps.length ? gap : null, pause: visit.steps.length > 0 && gap >= PAUSE_MS, firstWin });
     visit.end = step.at;
@@ -209,7 +231,68 @@ export function journey(events, signedUpAt = null) {
     missing: FIRST_WINS.filter((key) => !seenWins.has(key)),
     stoppedAt: last ? last.at : null,
     pauses: steps.length ? visits.reduce((n, visit) => n + visit.steps.filter((step) => step.pause).length, 0) : 0,
+    hidden,
   };
+}
+
+// One visit drawn as a path (components/StatsJourney.jsx). Each step becomes
+// a stop with how long they stayed (`stay`, the time until the next step; none
+// for the last). Three or more steps in a row each left within QUICK_MS, with
+// no first win, failure or pause among them, fold into one "looked around"
+// group. The stop they stayed on longest (10 seconds or more) is `longest`.
+export const QUICK_MS = 5000;
+const LONGEST_MIN_MS = 10_000;
+
+export function visitPath(visit) {
+  const steps = visit.steps.map((step, i) => ({ ...step, stay: i < visit.steps.length - 1 ? visit.steps[i + 1].at - step.at : null }));
+  const quick = (step) => step.stay != null && step.stay < QUICK_MS && !step.firstWin && !(Number(step.event.props?.status) >= 400) && step.event.name !== "signup";
+  const items = [];
+  let run = [];
+  const flush = () => {
+    if (run.length >= 3) items.push({ kind: "group", steps: run, at: run[0].at, pauseBefore: run[0].pause, gapBefore: run[0].gap, duration: run[run.length - 1].at + run[run.length - 1].stay - run[0].at });
+    else run.forEach((step) => items.push({ kind: "stop", step, at: step.at, pauseBefore: step.pause, gapBefore: step.gap }));
+    run = [];
+  };
+  for (const step of steps) {
+    if (quick(step) && !(run.length && step.pause)) run.push(step);
+    else {
+      flush();
+      items.push({ kind: "stop", step, at: step.at, pauseBefore: step.pause, gapBefore: step.gap });
+    }
+  }
+  flush();
+  const stops = items.filter((item) => item.kind === "stop" && item.step.stay != null);
+  const longest = stops.reduce((best, item) => (!best || item.step.stay > best.step.stay ? item : best), null);
+  if (longest && longest.step.stay >= LONGEST_MIN_MS) longest.longest = true;
+  return items;
+}
+
+// Where a visit's time went: each step's stay counted on the page they were
+// on (the last screen_view before it), most first. A visit before any page
+// was seen counts on "other".
+export function timeByPage(visit) {
+  const totals = new Map();
+  let page = "other";
+  visit.steps.forEach((step, i) => {
+    if (step.event.name === "screen_view" && step.event.detail) page = step.event.detail;
+    const next = visit.steps[i + 1];
+    if (!next) return;
+    totals.set(page, (totals.get(page) || 0) + (next.at - step.at));
+  });
+  return [...totals].map(([page, ms]) => ({ page, ms })).filter((row) => row.ms > 0).sort((a, b) => b.ms - a.ms);
+}
+
+// One line on what a visit says, or null: a long pause first (where they may
+// have been stuck), else a quick tour of 5 or more pages with no first win,
+// else the first win they reached.
+export function visitReading(visit, items = visitPath(visit)) {
+  const paused = visit.steps.find((step) => step.pause);
+  if (paused) return { key: "paused", step: paused };
+  const wins = visit.steps.filter((step) => step.firstWin);
+  const tour = items.find((item) => item.kind === "group" && item.steps.length >= 5);
+  if (tour && wins.length === 0) return { key: "tour", count: tour.steps.length };
+  if (wins.length) return { key: "win", win: wins[0].firstWin };
+  return null;
 }
 
 // A length of time as { unit, count } for the words: "sec", "min", "hour" or "day".
