@@ -3,18 +3,16 @@ import { t } from "../i18n/index.js";
 import {
   KIND_TONES,
   adminTabFor,
-  canSwitch,
   dayKind,
-  INVITE_DAYS,
-  INVITE_TONES,
-  INVITE_USES,
+  eventWords,
   isAdminPath,
+  isStatsAdminPath,
   isFeedbackAdminPath,
   limitReached,
   pageKey,
   pathForTab,
   parseAiLimit,
-  usableCount,
+  sortPeople,
 } from "./admin.js";
 
 describe("isAdminPath", () => {
@@ -73,22 +71,35 @@ describe("limitReached", () => {
   });
 });
 
-describe("invite codes in the list", () => {
-  it("offers single-use and limited-use codes, and a code that never expires", () => {
-    expect(INVITE_USES[0]).toBe(1);
-    expect(INVITE_USES.every((n) => Number.isInteger(n) && n >= 1 && n <= 100)).toBe(true);
-    expect(INVITE_DAYS).toContain(null);
-    expect(INVITE_DAYS.filter((d) => d !== null).every((d) => Number.isInteger(d) && d >= 1 && d <= 365)).toBe(true);
+describe("the Stats page", () => {
+  it("is /admin/stats, with or without a trailing slash", () => {
+    expect(isStatsAdminPath("/admin/stats")).toBe(true);
+    expect(isStatsAdminPath("/admin/stats/")).toBe(true);
+    expect(isStatsAdminPath("/admin")).toBe(false);
+    expect(adminTabFor("/admin/stats")).toBe("stats");
+    expect(pathForTab("stats")).toBe("/admin/stats");
   });
 
-  it("gives every state a pill tone", () => {
-    expect(Object.keys(INVITE_TONES).sort()).toEqual(["active", "expired", "off", "used"]);
+  it("reads an event in plain words, and a route it doesn't know as it was stored", () => {
+    expect(eventWords({ name: "api", detail: "POST /api/planner", props: { status: 201 } })).toEqual({ key: "admin.stats.event.mealPlanned", vars: {}, failed: false });
+    expect(eventWords({ name: "api", detail: "POST /api/odd", props: { status: 500 } })).toEqual({ key: "admin.stats.event.api", vars: { route: "POST /api/odd" }, failed: true });
+    expect(eventWords({ name: "screen_view", detail: "planner" }).vars.page).toEqual({ key: "app.nav.planner" });
+    expect(eventWords({ name: "recipe_import_failed", detail: "fetch" }).vars.reason).toEqual({ key: "admin.stats.reason.fetch" });
+    expect(eventWords({ name: "signup" }).key).toBe("admin.stats.event.signup");
+    for (const name of ["signup", "login", "recipe_imported", "recipe_opened", "language_switched", "store_mode_opened", "cook_mode_opened", "app_opened", "zzz"]) {
+      expect(t(eventWords({ name }).key, { name, page: "x", reason: "y", route: "z" })).not.toMatch(/^admin\.stats/);
+    }
   });
 
-  it("counts the codes that can still be used, and switches only those that are on or off", () => {
-    const invites = [{ state: "active" }, { state: "used" }, { state: "off" }, { state: "active" }, { state: "expired" }];
-    expect(usableCount(invites)).toBe(2);
-    expect(invites.map(canSwitch)).toEqual([true, false, true, true, false]);
+  it("sorts highest first, names A to Z, and never-active people last", () => {
+    const people = [
+      { name: "b", lastActiveAt: null, mealsPlanned: 2 },
+      { name: "a", lastActiveAt: "2026-11-20T00:00:00Z", mealsPlanned: 5 },
+      { name: "c", lastActiveAt: "2026-11-28T00:00:00Z", mealsPlanned: 0 },
+    ];
+    expect(sortPeople(people, "mealsPlanned").map((p) => p.name)).toEqual(["a", "b", "c"]);
+    expect(sortPeople(people, "lastActiveAt").map((p) => p.name)).toEqual(["c", "a", "b"]);
+    expect(sortPeople(people, "name").map((p) => p.name)).toEqual(["a", "b", "c"]);
   });
 });
 

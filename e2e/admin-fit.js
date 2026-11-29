@@ -3,21 +3,18 @@ import { aiDay } from "../server/src/lib/aiLimit.js";
 import { expect } from "./spec-clock.js";
 
 // "The Admin page fits a phone, whatever the accounts' emails are." The Admin page shows people's emails in
-// Members, AI usage, an invite code's "joined" line, the Ingredient names card ("Changed by <email>") and the
+// Members, AI usage, the Ingredient names card ("Changed by <email>") and the
 // Feedback inbox. A phone check of the Admin page used to pass or fail on whichever accounts the other specs had
 // made at that moment (they run in parallel against one database). These make the worst case themselves, so the
 // answer is the same every time:
 //   - seedLongAccounts: accounts of its own with very long emails (one with no place to break a line), their use
-//     of Gemini today (one at the limit), and their sign-up through an invite code when one is given;
+//     of Gemini today (one at the limit);
 //   - showLongChange / showLongFeedback: the page is handed a changed name and feedback from those emails by
 //     intercepting the answer, so nothing is written to the changes list or the inbox that every other spec counts;
 //   - expectAdminFits: the page, and every Admin card on it, is no wider than the screen, with every card loaded.
 
 // A different tag on every call, so two runs (or a retry) never meet. The clock is only a name here.
 export const newTag = () => `${Date.now()}-${Math.floor(Math.random() * 1e4)}`;
-
-// 80 letters, the longest an invite note can be, with nowhere to break a line.
-export const LONG_NOTE = "pourEmilieTremblayGagnonEtSesAmisDuClubDeCuisineDeLaRiveSudDeMontrealQuebecCanadaXY";
 
 export const longEmails = (tag) => [
   `${"abcdefghij".repeat(8)}-${tag}@example.com`, // 80 letters and no dot to break at
@@ -27,12 +24,12 @@ export const longEmails = (tag) => [
 
 // Makes the accounts and returns { emails, remove }. `remove` takes them away again with what hangs off them
 // (their use of Gemini today goes with the account).
-export async function seedLongAccounts(prisma, tag, { locale = "fr", inviteCodeId = null } = {}) {
+export async function seedLongAccounts(prisma, tag, { locale = "fr" } = {}) {
   const passwordHash = await bcrypt.hash("longmail-pass123", 4); // nobody logs in as these
   const emails = longEmails(tag);
   const day = aiDay();
   for (const [i, email] of emails.entries()) {
-    const user = await prisma.user.create({ data: { email, passwordHash, locale, inviteCodeId, name: "Nom ".repeat(30) } });
+    const user = await prisma.user.create({ data: { email, passwordHash, locale, name: "Nom ".repeat(30) } });
     // The last one is past any daily limit, so its "limit reached" pill is on its row too.
     await prisma.aiUsage.create({ data: { userId: user.id, day, count: i === emails.length - 1 ? 999 : i } });
   }
@@ -95,11 +92,11 @@ export async function showLongFeedback(page, emails) {
 export async function adminLoaded(page) {
   await expect(page.locator(".riso-admin-members .riso-admin-table tbody tr").first()).toBeVisible();
   await expect(page.locator(".riso-admin-ai .riso-admin-table tbody tr").first()).toBeVisible();
-  await expect(page.locator(".riso-admin-invites .riso-admin-code").first()).toBeVisible();
+  await expect(page.locator(".riso-admin-stats-link .riso-btn")).toBeVisible();
   await expect(page.locator(".riso-admin-names .riso-admin-namesearch")).toBeVisible();
 }
 
-// The page and every Admin card on it (Admin: Project HQ, Members, AI usage, Ingredient names, Invite codes; the
+// The page and every Admin card on it (Admin: Project HQ, Members, AI usage, Ingredient names, Stats; the
 // Feedback inbox: its one card) are no wider than the screen, and nothing inside a card sticks out of it.
 // `cards` is how many Admin cards the page must have (5 on Admin, 1 on the Feedback inbox), and `seen` are texts
 // that must be on the page, so a check can't pass on a page that lost a card or that the worst case never reached.

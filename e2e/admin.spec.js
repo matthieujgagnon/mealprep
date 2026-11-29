@@ -1,5 +1,4 @@
 import { expect, realNow, test } from "./spec-clock.js";
-import { E2E_INVITE } from "./invite.js";
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { accountButton } from "./account-menu.js";
@@ -41,7 +40,6 @@ async function signUp(page, email) {
   await page.getByRole("button", { name: "Sign up" }).click();
   await page.fill('input[type="email"]', email);
   await page.fill('input[type="password"]', "testpass123");
-  await page.fill('input[name="invite"]', E2E_INVITE);
   await page.getByRole("button", { name: "Create account" }).click();
 }
 
@@ -52,7 +50,7 @@ test.afterAll(async () => {
 test.describe("on a computer, in English", () => {
   test.use({ viewport: { width: 1280, height: 900 }, locale: "en-CA" });
 
-  test("an admin finds Admin in the avatar menu: HQ, Members, Invite codes and AI usage", async ({ page, context }) => {
+  test("an admin finds Admin in the avatar menu: HQ, Members, Stats and AI usage", async ({ page, context }) => {
     await adminAccount("en");
     // The server stamps the sign-up day, and "Today" is that day on the browser's clock: a browser frozen by E2E_NOW
     // on another day would read it as a date.
@@ -88,10 +86,9 @@ test.describe("on a computer, in English", () => {
     await expect(me.locator("td").nth(1)).toHaveText("Today");
     await expect(table.locator("tbody tr", { hasText: member }).locator("td")).toHaveText([/\d{4}|Today/, "Not yet", "Reset link"]);
 
-    // Invite codes and AI usage are working sections (e2e/invites.spec.js
-    // goes through them).
-    const invites = page.locator(".riso-admin-card", { has: page.getByRole("heading", { name: "Invite codes" }) });
-    await expect(invites.getByRole("button", { name: "Make a code" })).toBeVisible();
+    // The Stats card opens the Stats page (e2e/stats.spec.js goes through it), and AI usage is a working section.
+    const stats = page.locator(".riso-admin-card", { has: page.getByRole("heading", { name: "Stats" }) });
+    await expect(stats.getByRole("button", { name: "Open Stats" })).toBeVisible();
     const usage = page.locator(".riso-admin-card", { has: page.getByRole("heading", { name: "AI usage" }) });
     await expect(usage.getByLabel("Readings per account per day")).toBeVisible();
     await expect(usage.locator("tbody tr", { hasText: ADMIN })).toBeVisible();
@@ -115,8 +112,8 @@ test.describe("on a computer, in English", () => {
     // The server checks for itself: 403 for a member on any /admin route...
     expect((await page.request.get("/api/admin/members")).status()).toBe(403);
     expect((await page.request.get("/api/admin/anything")).status()).toBe(403);
-    expect((await page.request.get("/api/admin/invites")).status()).toBe(403);
-    expect((await page.request.post("/api/admin/invites", { data: {} })).status()).toBe(403);
+    expect((await page.request.get("/api/admin/stats")).status()).toBe(403);
+    expect((await page.request.get("/api/admin/stats/any-id/timeline")).status()).toBe(403);
     expect((await page.request.get("/api/admin/ai-usage")).status()).toBe(403);
     expect((await page.request.post("/api/admin/members/any-id/reset-link")).status()).toBe(403);
     expect((await page.request.put("/api/admin/ai-limit", { data: { limit: 9999 } })).status()).toBe(403);
@@ -151,7 +148,7 @@ test.describe("on a phone, in French", () => {
     await expect(page.getByRole("link", { name: /Ouvrir le QG/ })).toHaveAttribute("target", "_blank");
     await expect(page.getByRole("heading", { name: "Membres" })).toBeVisible();
     await expect(page.locator(".riso-admin-members .riso-admin-table tbody tr", { hasText: ADMIN }).getByText("Vous", { exact: true })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Codes d'invitation" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Statistiques" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Utilisation de l'IA" })).toBeVisible();
     await expect(page.getByText("Bientôt")).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);

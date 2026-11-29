@@ -8,7 +8,8 @@ import { createResetToken, resetUrlFor } from "../lib/resetLink.js";
 import { fail, langOf, msg, normalizeLang } from "../lib/i18n.js";
 import { cleanWeekendDays, cleanWeekendFlag, DEFAULT_WEEKEND_DAYS } from "../lib/weekendDays.js";
 import { checkAdmin, isAdminEmail } from "../lib/admin.js";
-import { INVITE_MESSAGE_KEYS, InviteError, inviteProblem, redeemInvite } from "../lib/invites.js";
+import { clientIp, limitsOn, makeLimiter } from "../lib/rateLimit.js";
+import { recordUsage, rememberConsent } from "../lib/usage.js";
 
 export const authRouter = Router();
 
@@ -27,6 +28,13 @@ function rememberResetEmail(userId, now = Date.now()) {
   lastResetEmailAt.set(userId, now);
 }
 
+// Limits on tries, now that anyone can sign up (lib/rateLimit.js): a few new
+// accounts per address per hour, and a few wrong passwords per email and per
+// address every 15 minutes (a right password clears that email's count).
+const signupLimit = makeLimiter({ max: 5, windowMs: 60 * 60 * 1000 });
+const loginEmailLimit = makeLimiter({ max: 10, windowMs: 15 * 60 * 1000 });
+const loginIpLimit = makeLimiter({ max: 50, windowMs: 15 * 60 * 1000 });
+
 // `isAdmin` only decides whether the app shows the Admin link: the server
 // checks ADMIN_EMAILS again on every /api/admin call (lib/admin.js).
 function serializeUser(user, isAdmin = false) {
@@ -38,36 +46,30 @@ function serializeUser(user, isAdmin = false) {
     weekendDays: user.weekendDays ?? DEFAULT_WEEKEND_DAYS,
     weekendOn: user.weekendOn ?? true,
     weekendEve: user.weekendEve ?? true,
+    shareUsage: Boolean(user.shareUsage),
     isAdmin,
   };
 }
 
-// POST /api/auth/signup { email, password, name?, inviteCode } - creates an
-// account. The app is invite-only: signup needs a code Matt made in Admin
-// (lib/invites.js) that is switched on, has uses left and hasn't expired, and
-// spends one of its uses. The one exception is the very first account on an
-// empty database (a new install, a local one): there is nobody yet to make a
-// code, and no admin until that account exists. Accounts that already exist
-// are not asked for anything: login doesn't use codes.
+// POST /api/auth/signup { email, password, name?, shareUsage?, locale? } -
+// creates an account. Anyone can sign up (invite codes ended in 2026-11; the
+// old InviteCode rows are kept for history). shareUsage is the "help improve
+// the app" box on the form (lib/usage.js), off unless ticked.
 // The very first account ever created automatically inherits every
 // pre-existing row (userId still null, from this app's single-user era,
 // before accounts existed) rather than leaving that data stranded and
 // invisible to everyone - see the backfill below. Every signup after that
 // just starts empty, same as any normal new account.
 authRouter.post("/signup", async (req, res) => {
-  const { email, password, name, inviteCode } = req.body;
+  const { email, password, name } = req.body;
   if (!email || !email.trim() || !password) {
     return res.status(400).json(fail(req, "emailPasswordRequired"));
   }
+  if (limitsOn() && !signupLimit.take(clientIp(req))) {
+    return res.status(429).json(fail(req, "tooManyTries"));
+  }
 
   const isFirstUser = (await prisma.user.count()) === 0;
-  // The code comes before anything that says something about the email (is it
-  // taken? is it an admin's?), so a visitor without a code learns nothing
-  // about who has an account.
-  if (!isFirstUser) {
-    const problem = await inviteProblem(prisma, inviteCode);
-    if (problem) return res.status(403).json(fail(req, INVITE_MESSAGE_KEYS[problem]));
-  }
 
   if (password.length < 8) {
     return res.status(400).json(fail(req, "passwordTooShort"));
@@ -87,25 +89,20 @@ authRouter.post("/signup", async (req, res) => {
   }
 
   const passwordHash = await hashPassword(password);
+  const shareUsage = req.body.shareUsage === true;
   let user;
   try {
-    // Spending the code and making the account are one step: if the account
-    // can't be made, the code keeps its use.
-    user = await prisma.$transaction(async (tx) => {
-      const invite = isFirstUser ? null : await redeemInvite(tx, inviteCode);
-      return tx.user.create({
-        data: {
-          email: normalizedEmail,
-          name: name?.trim() || null,
-          passwordHash,
-          locale: normalizeLang(req.body.locale) || langOf(req),
-          inviteCodeId: invite?.id ?? null,
-        },
-      });
+    user = await prisma.user.create({
+      data: {
+        email: normalizedEmail,
+        name: name?.trim() || null,
+        passwordHash,
+        locale: normalizeLang(req.body.locale) || langOf(req),
+        shareUsage,
+        shareUsageAt: shareUsage ? new Date() : null,
+      },
     });
   } catch (err) {
-    // Another signup took the code's last use a moment ago.
-    if (err instanceof InviteError) return res.status(403).json(fail(req, INVITE_MESSAGE_KEYS[err.reason]));
     // The same email signed up between the check above and now.
     if (err.code === "P2002") return res.status(409).json(fail(req, "emailTaken"));
     throw err;
@@ -131,7 +128,7 @@ authRouter.post("/signup", async (req, res) => {
 
   // Every new account starts with examples (lib/examples.js): recipes, a planned week and a
   // stocked Inventory, in the account's language, all tagged « Exemple ». They come after the
-  // account and its invite use are saved, in one transaction of their own that is all or nothing
+  // account is saved, in one transaction of their own that is all or nothing
   // and gives up after 10 seconds, so whatever goes wrong here, the person is signed up: they
   // only start without examples and « Ajouter des exemples » is in the account menu.
   if (examplesEnabled()) {
@@ -143,6 +140,8 @@ authRouter.post("/signup", async (req, res) => {
   }
 
   await createSession(res, user.id);
+  rememberConsent(user.id, user.shareUsage);
+  recordUsage(user.id, "signup", { detail: user.locale });
   res.status(201).json(serializeUser(user));
 });
 
@@ -152,11 +151,17 @@ authRouter.post("/login", async (req, res) => {
   if (!email || !password) {
     return res.status(400).json(fail(req, "emailPasswordRequired"));
   }
-  const user = await prisma.user.findUnique({ where: { email: email.trim().toLowerCase() } });
+  const normalizedEmail = email.trim().toLowerCase();
+  if (limitsOn() && (!loginEmailLimit.take(normalizedEmail) || !loginIpLimit.take(clientIp(req)))) {
+    return res.status(429).json(fail(req, "tooManyTries"));
+  }
+  const user = await prisma.user.findUnique({ where: { email: normalizedEmail } });
   if (!user || !(await verifyPassword(password, user.passwordHash))) {
     return res.status(401).json(fail(req, "wrongLogin"));
   }
+  loginEmailLimit.reset(normalizedEmail);
   await createSession(res, user.id);
+  recordUsage(user.id, "login");
   res.json(serializeUser(user, await checkAdmin(user)));
 });
 
@@ -175,7 +180,7 @@ authRouter.get("/me", requireAuth, async (req, res) => {
 });
 
 // PATCH /api/auth/me { locale?: "fr" | "en", weekendDays?: [0-6, ...],
-// weekendOn?: boolean, weekendEve?: boolean } - the account's language (for
+// weekendOn?: boolean, weekendEve?: boolean, shareUsage?: boolean } - the account's language (for
 // the app on every device and for the emails it sends) and the Planner's
 // weekend: its days, whether it is shown, and whether it takes in the supper
 // before its first day.
@@ -197,8 +202,15 @@ authRouter.patch("/me", requireAuth, async (req, res) => {
     if (flag === null) return res.status(400).json(fail(req, "badWeekendDays"));
     data[key] = flag;
   }
+  // "Help improve the app" in the account menu (lib/usage.js).
+  if (req.body?.shareUsage !== undefined) {
+    if (typeof req.body.shareUsage !== "boolean") return res.status(400).json(fail(req, "required", { fields: "shareUsage" }));
+    data.shareUsage = req.body.shareUsage;
+    data.shareUsageAt = new Date();
+  }
   if (Object.keys(data).length === 0) return res.status(400).json(fail(req, "badLocale"));
   const user = await prisma.user.update({ where: { id: req.userId }, data });
+  if (data.shareUsage !== undefined) rememberConsent(user.id, user.shareUsage);
   res.json(serializeUser(user, await checkAdmin(user)));
 });
 

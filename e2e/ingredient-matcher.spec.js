@@ -3,7 +3,6 @@ import path from "node:path";
 import { expect, test } from "./spec-clock.js";
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
-import { E2E_INVITE } from "./invite.js";
 
 // The ingredient names table (built-in file + Matt's changes) is the one source of French and
 // English names for the Inventory matcher and the recipe search, not just for what is shown:
@@ -59,7 +58,6 @@ async function signUp(page, { signUp: signUpLabel, create, home }) {
   await page.getByRole("button", { name: signUpLabel }).click();
   await page.fill('input[type="email"]', `matcher-search+${Date.now()}-${Math.floor(Math.random() * 1e4)}@example.com`);
   await page.fill('input[type="password"]', "testpass123");
-  await page.fill('input[name="invite"]', E2E_INVITE);
   await page.getByRole("button", { name: create }).click();
   await expect(page.locator(".tab.active")).toHaveText(home);
 }

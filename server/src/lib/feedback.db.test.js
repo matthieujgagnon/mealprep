@@ -4,7 +4,6 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { prisma } from "./prisma.js";
 import { requireAuth } from "./auth.js";
 import { requireAdmin } from "./admin.js";
-import { generateCode } from "./invites.js";
 import { FEEDBACK_BURST, FEEDBACK_LIST_LIMIT, FEEDBACK_MAX_LENGTH, FEEDBACK_PER_DAY } from "./feedback.js";
 import { authRouter } from "../routes/auth.js";
 import { adminRouter } from "../routes/admin.js";
@@ -28,7 +27,6 @@ describe.skipIf(!dbUp)("/api/feedback and /api/admin/feedback", () => {
   const otherEmail = `fb-other-${stamp}@example.com`;
   let server;
   let base;
-  let invite;
   let savedEnv;
   const created = [];
   const FF = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:127.0) Gecko/20100101 Firefox/127.0";
@@ -44,7 +42,7 @@ describe.skipIf(!dbUp)("/api/feedback and /api/admin/feedback", () => {
   }
 
   async function account(email) {
-    const res = await call("/api/auth/signup", { method: "POST", body: { email, password: "longenough1", inviteCode: invite.code } });
+    const res = await call("/api/auth/signup", { method: "POST", body: { email, password: "longenough1" } });
     expect(res.status).toBe(201);
     const user = await prisma.user.findUnique({ where: { email } });
     created.push(user.id);
@@ -58,7 +56,6 @@ describe.skipIf(!dbUp)("/api/feedback and /api/admin/feedback", () => {
   beforeAll(async () => {
     savedEnv = { ADMIN_EMAILS: process.env.ADMIN_EMAILS, FEEDBACK_EMAIL_TO: process.env.FEEDBACK_EMAIL_TO };
     delete process.env.FEEDBACK_EMAIL_TO; // no email in these tests
-    invite = await prisma.inviteCode.create({ data: { code: generateCode(), maxUses: 20 } });
     const app = express();
     app.use(cookieParser());
     app.use(express.json());
@@ -82,7 +79,6 @@ describe.skipIf(!dbUp)("/api/feedback and /api/admin/feedback", () => {
       else process.env[key] = savedEnv[key];
     }
     await prisma.user.deleteMany({ where: { id: { in: created } } });
-    await prisma.inviteCode.delete({ where: { id: invite.id } });
     await new Promise((resolve) => server.close(resolve));
     await prisma.$disconnect();
   });

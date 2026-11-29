@@ -1,5 +1,4 @@
 import { expect, realNow, test } from "./spec-clock.js";
-import { E2E_INVITE } from "./invite.js";
 import { accountButton } from "./account-menu.js";
 import { addDays, quebecDay } from "./quebec-day.js";
 
@@ -18,7 +17,6 @@ async function signUp(page, email) {
   await page.getByRole("button", { name: /^(Sign up|Créer un compte|S'inscrire)$/ }).click();
   await page.fill('input[type="email"]', email);
   await page.fill('input[type="password"]', "testpass123");
-  await page.fill('input[name="invite"]', E2E_INVITE);
   await page.getByRole("button", { name: /^(Create account|Créer le compte|Créer un compte)$/ }).click();
   await expect(page.locator(".tab.active")).toBeVisible();
 }

@@ -4,7 +4,6 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 
 const { prisma } = await import("./prisma.js");
 const { requireAuth } = await import("./auth.js");
-const { generateCode } = await import("./invites.js");
 const { addDays, quebecDay } = await import("./quebecDay.js");
 const { mondayKey } = await import("./plannedDates.js");
 const { undoRemoval, UNDO_KEEP_MS } = await import("./examples.js");
@@ -30,7 +29,6 @@ describe.skipIf(!dbUp)("examples", () => {
   let server;
   let base;
   const createdUsers = [];
-  const createdCodes = [];
   let savedSwitch;
 
   async function call(path, { cookie, method = "GET", body, lang } = {}) {
@@ -44,10 +42,8 @@ describe.skipIf(!dbUp)("examples", () => {
 
   // A new account, signed up the real way (with a code of its own), tracked for clean-up.
   async function member(name, { locale = "fr" } = {}) {
-    const invite = await prisma.inviteCode.create({ data: { code: generateCode(), maxUses: 5 } });
-    createdCodes.push(invite.id);
     const email = `${name}-${stamp}@example.com`;
-    const res = await call("/api/auth/signup", { method: "POST", body: { email, password: "longenough1", inviteCode: invite.code, locale } });
+    const res = await call("/api/auth/signup", { method: "POST", body: { email, password: "longenough1", locale } });
     expect(res.status).toBe(201);
     createdUsers.push(res.data.id);
     return { cookie: res.cookie, id: res.data.id };
@@ -90,7 +86,6 @@ describe.skipIf(!dbUp)("examples", () => {
     if (savedSwitch === undefined) delete process.env.NEW_ACCOUNT_EXAMPLES;
     else process.env.NEW_ACCOUNT_EXAMPLES = savedSwitch;
     await prisma.user.deleteMany({ where: { id: { in: createdUsers } } });
-    await prisma.inviteCode.deleteMany({ where: { id: { in: createdCodes } } });
     await new Promise((resolve) => server.close(resolve));
     await prisma.$disconnect();
   });
@@ -144,7 +139,7 @@ describe.skipIf(!dbUp)("examples", () => {
       expect(await tally(id)).toEqual({ recipes: 0, plannedMeals: 0, inventoryItems: 0 });
     });
 
-    it("still works when making the examples fails: the account, the session and the invite use are all there", async () => {
+    it("still works when making the examples fails: the account, and the session are both there", async () => {
       const original = prisma.$transaction.bind(prisma);
       // Only the examples' transaction (the one with a timeout) fails.
       vi.spyOn(prisma, "$transaction").mockImplementation((fn, options) => {
@@ -152,14 +147,11 @@ describe.skipIf(!dbUp)("examples", () => {
         return original(fn, options);
       });
       vi.spyOn(console, "error").mockImplementation(() => {});
-      const invite = await prisma.inviteCode.create({ data: { code: generateCode(), maxUses: 1 } });
-      createdCodes.push(invite.id);
       const email = `fails-${stamp}@example.com`;
-      const res = await call("/api/auth/signup", { method: "POST", body: { email, password: "longenough1", inviteCode: invite.code } });
+      const res = await call("/api/auth/signup", { method: "POST", body: { email, password: "longenough1" } });
       expect(res.status).toBe(201);
       createdUsers.push(res.data.id);
       expect(res.cookie).toMatch(/^session=/);
-      expect((await prisma.inviteCode.findUnique({ where: { id: invite.id } })).usedCount).toBe(1);
       expect(await tally(res.data.id)).toEqual({ recipes: 0, plannedMeals: 0, inventoryItems: 0 });
       vi.restoreAllMocks();
       // Nothing half-made, and the account menu's « Ajouter des exemples » is open to them.

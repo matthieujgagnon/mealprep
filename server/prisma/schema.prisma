@@ -24,8 +24,13 @@ model User {
   // own: only ADMIN_EMAILS does, checked on every /api/admin call (lib/admin.js).
   role         String      @default("member")
   lastActiveAt DateTime? // when the account last used the app, written at most every 15 minutes (lib/auth.js)
-  // The invite code the account signed up with (null for accounts made before
-  // invite codes, and for the very first account on an empty database).
+  // Whether the person agreed to share how they use the app (lib/usage.js). Off
+  // until they say yes: at signup, or later in the account menu. Nothing is
+  // recorded in UsageEvent while it is off.
+  shareUsage   Boolean     @default(false)
+  shareUsageAt DateTime? // when shareUsage was last switched on or off
+  // The invite code the account signed up with, from when signup needed one
+  // (until 2026-11). Kept for history; signup no longer asks for a code.
   inviteCodeId String?
   inviteCode   InviteCode? @relation(fields: [inviteCodeId], references: [id], onDelete: SetNull)
   createdAt    DateTime    @default(now())
@@ -56,6 +61,7 @@ model User {
   flyerSettings         FlyerSettings?
   aiUsage               AiUsage[]
   exampleRemoval        ExampleRemoval?
+  usageEvents           UsageEvent[]
 
   @@index([inviteCodeId])
 }
@@ -620,10 +626,9 @@ model PriceBaseline {
   updatedAt DateTime @updatedAt
 }
 
-// A code that lets one person (or a few) sign up while the app is invite-only.
-// Matt makes them in Admin (routes/admin.js); signup spends one use of one
-// (routes/auth.js, lib/invites.js). A code works while it is switched on, has
-// uses left and hasn't expired.
+// A code that let one person (or a few) sign up while the app was invite-only
+// (until 2026-11). Signup no longer asks for one; the rows are kept for
+// history (who joined with which code) and nothing reads or writes them now.
 model InviteCode {
   id        String    @id @default(cuid())
   code      String    @unique // "K7M2-QX9P": letters and digits without look-alikes, stored in capitals
@@ -666,4 +671,25 @@ model ExampleRemoval {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   snapshot  Json
   removedAt DateTime @default(now())
+}
+
+// One thing a person did in the app, recorded only while they share their usage
+// (User.shareUsage, lib/usage.js), to learn how the app is used and make it
+// better. `name` is what happened: "screen_view", "recipe_opened", "signup",
+// "login", or "api" for a change saved through the API. `detail` is a short
+// label (the screen, or "POST /api/planner/:id"); `props` holds a few small
+// extra facts (never free text the person typed). Deleted with the account,
+// and after 24 months (lib/usage.js).
+model UsageEvent {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  detail    String?
+  props     Json?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([userId, createdAt])
+  @@index([name, createdAt])
 }

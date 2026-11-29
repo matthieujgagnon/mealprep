@@ -2,30 +2,18 @@ import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api.js";
 import { t, useLang } from "../i18n/index.js";
 import { formatDate } from "../i18n/format.js";
-import {
-  DEFAULT_INVITE_DAYS,
-  DEFAULT_INVITE_USES,
-  INVITE_DAYS,
-  INVITE_TONES,
-  INVITE_USES,
-  canSwitch,
-  dayKind,
-  limitReached,
-  parseAiLimit,
-  usableCount,
-} from "../lib/admin.js";
+import { dayKind, limitReached, parseAiLimit } from "../lib/admin.js";
 import { gapLines, ingredientGaps } from "../lib/ingredientGaps.js";
 import { getIngredientOverrides, ingredientRows, useIngredientOverridesVersion } from "../lib/ingredientDisplay.js";
 import { cardRows, changedCards, rowName, searchCards } from "../lib/ingredientNameForm.js";
 import { cleanOverride, rowFromOverride } from "../lib/ingredientTable.js";
 import { useRecipeStore } from "../lib/recipeStore.js";
 import { CountPill, Pill } from "./RisoPills.jsx";
-import { Segmented } from "./RisoControls.jsx";
 import { IngredientNameForm } from "./IngredientNameForm.jsx";
 
 // The Admin page (address /admin), for running the beta: Project HQ, the
-// Members list, Invite codes (make, list and switch off the codes signup
-// needs), AI usage (the daily limit on reading flyers and receipts, and
+// Members list, a card that opens Stats (how people use the app, its own page
+// at /admin/stats, components/Stats.jsx), AI usage (the daily limit on reading flyers and receipts, and
 // what each account used today) and Ingredient names (give the names from the recipes
 // that have no translation theirs, and correct any row of the names table, for everyone). Only admins get here from the avatar menu;
 // anyone else who opens the address sees "Not allowed".
@@ -211,7 +199,7 @@ function CopyButton({ text, label }) {
 
   return (
     <button type="button" className="riso-btn small" aria-label={label} onClick={copy}>
-      {copied ? t("admin.invites.copied") : t("admin.invites.copy")}
+      {copied ? t("admin.copied") : t("admin.copy")}
     </button>
   );
 }
@@ -413,179 +401,6 @@ function IngredientNames({ me, names, onToast }) {
   );
 }
 
-function InviteRow({ invite, fresh, busy, onSwitch }) {
-  const { code, note, state, usedCount, maxUses, expiresAt, active, usedBy } = invite;
-  return (
-    <li className={`riso-admin-code${fresh ? " fresh" : ""}`} data-state={state}>
-      <div className="riso-admin-code-main">
-        <code className="riso-admin-code-text">{code}</code>
-        <Pill size="tag" tone={INVITE_TONES[state]}>
-          {t(`admin.invites.state.${state}`)}
-        </Pill>
-      </div>
-      <div className={`riso-admin-code-note${note ? "" : " empty"}`}>{note || t("admin.invites.noNote")}</div>
-      <div className="riso-admin-code-meta">
-        <span>{t("admin.invites.usedOf", { used: usedCount, max: maxUses })}</span>
-        <span>
-          {expiresAt
-            ? t(state === "expired" ? "admin.invites.expiredOn" : "admin.invites.expiresOn", {
-                date: formatDate(expiresAt, { year: "numeric", month: "short", day: "numeric" }),
-              })
-            : t("admin.invites.neverExpires")}
-        </span>
-      </div>
-      {usedBy.length > 0 && <div className="riso-admin-code-joined">{t("admin.invites.joined", { emails: usedBy.join(", ") })}</div>}
-      {canSwitch(invite) && (
-        <div className="riso-admin-code-actions">
-          {state === "active" && <CopyButton text={code} label={t("admin.invites.copyLabel", { code })} />}
-          <button
-            type="button"
-            className="riso-btn small"
-            disabled={busy}
-            aria-label={t(active ? "admin.invites.switchOffLabel" : "admin.invites.switchOnLabel", { code })}
-            onClick={() => onSwitch(invite)}
-          >
-            {t(active ? "admin.invites.switchOff" : "admin.invites.switchOn")}
-          </button>
-        </div>
-      )}
-    </li>
-  );
-}
-
-function Invites({ onForbidden }) {
-  const [invites, setInvites] = useState(null);
-  const [error, setError] = useState(false);
-  const [note, setNote] = useState("");
-  const [uses, setUses] = useState(DEFAULT_INVITE_USES);
-  const [days, setDays] = useState(DEFAULT_INVITE_DAYS);
-  const [making, setMaking] = useState(false);
-  const [makeError, setMakeError] = useState(null);
-  const [freshId, setFreshId] = useState(null);
-  const [busyId, setBusyId] = useState(null);
-
-  function load() {
-    setError(false);
-    api
-      .adminInvites()
-      .then((res) => setInvites(res.invites))
-      .catch((err) => {
-        if (err.status === 403) onForbidden();
-        else setError(true);
-      });
-  }
-  useEffect(load, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  async function make(e) {
-    e.preventDefault();
-    setMaking(true);
-    setMakeError(null);
-    try {
-      const invite = await api.adminCreateInvite({ note: note.trim(), maxUses: uses, expiresInDays: days });
-      setInvites((list) => [invite, ...(list ?? [])]);
-      setFreshId(invite.id);
-      setNote("");
-    } catch (err) {
-      if (err.status === 403) onForbidden();
-      else setMakeError(err.message || t("admin.invites.makeError"));
-    } finally {
-      setMaking(false);
-    }
-  }
-
-  async function switchCode(invite) {
-    setBusyId(invite.id);
-    setMakeError(null);
-    try {
-      const updated = await api.adminSetInviteActive(invite.id, !invite.active);
-      setInvites((list) => list.map((row) => (row.id === updated.id ? updated : row)));
-    } catch (err) {
-      if (err.status === 403) onForbidden();
-      else setMakeError(err.message || t("admin.invites.switchError"));
-    } finally {
-      setBusyId(null);
-    }
-  }
-
-  const usable = invites ? usableCount(invites) : 0;
-
-  return (
-    <section className="riso-admin-card riso-admin-invites" aria-labelledby="admin-invites-title">
-      <div className="riso-admin-card-head">
-        <h2 id="admin-invites-title" className="riso-admin-card-title">
-          {t("admin.invites.title")}
-        </h2>
-        {invites && <CountPill count={usable} tone="green" aria-label={t("admin.invites.count", { count: usable })} />}
-      </div>
-      <p className="riso-admin-card-text">{t("admin.invites.intro")}</p>
-
-      <form className="riso-admin-form" onSubmit={make}>
-        <label className="riso-import-field">
-          <span>{t("admin.invites.noteLabel")}</span>
-          <input
-            name="invite-note"
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            placeholder={t("admin.invites.notePlaceholder")}
-            maxLength={80}
-            autoComplete="off"
-          />
-        </label>
-        <div className="riso-import-field" role="group" aria-label={t("admin.invites.usesLabel")}>
-          <span>{t("admin.invites.usesLabel")}</span>
-          <div className="riso-admin-choices">
-            <Segmented
-              options={INVITE_USES.map((n) => ({ id: n, label: t("admin.invites.uses", { count: n }) }))}
-              value={uses}
-              onChange={setUses}
-            />
-          </div>
-        </div>
-        <div className="riso-import-field" role="group" aria-label={t("admin.invites.expiresLabel")}>
-          <span>{t("admin.invites.expiresLabel")}</span>
-          <div className="riso-admin-choices">
-            <Segmented
-              options={INVITE_DAYS.map((n) => ({
-                id: n ?? "never",
-                label: n === null ? t("admin.invites.never") : t("admin.invites.days", { count: n }),
-              }))}
-              value={days ?? "never"}
-              onChange={(id) => setDays(id === "never" ? null : id)}
-            />
-          </div>
-        </div>
-        <button type="submit" className="riso-btn primary riso-admin-make" disabled={making}>
-          {making ? t("admin.invites.making") : t("admin.invites.make")}
-        </button>
-        {makeError && (
-          <p className="riso-admin-status" role="alert">
-            {makeError}
-          </p>
-        )}
-      </form>
-
-      {error ? (
-        <p className="riso-admin-status">
-          {t("admin.invites.error")}{" "}
-          <button type="button" className="riso-btn small" onClick={load}>
-            {t("app.tryAgain")}
-          </button>
-        </p>
-      ) : !invites ? (
-        <p className="riso-admin-status">{t("admin.invites.loading")}</p>
-      ) : invites.length === 0 ? (
-        <p className="riso-admin-status">{t("admin.invites.empty")}</p>
-      ) : (
-        <ul className="riso-admin-codes" aria-label={t("admin.invites.listLabel")}>
-          {invites.map((invite) => (
-            <InviteRow key={invite.id} invite={invite} fresh={invite.id === freshId} busy={busyId === invite.id} onSwitch={switchCode} />
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-}
-
 function AiUsage({ me, onForbidden }) {
   const [usage, setUsage] = useState(null);
   const [error, setError] = useState(false);
@@ -729,7 +544,7 @@ function AiUsage({ me, onForbidden }) {
   );
 }
 
-export function Admin({ user, onHome, names, onToast }) {
+export function Admin({ user, onHome, onOpenStats, names, onToast }) {
   // Turns to "Not allowed" if the server refuses, whatever this page was told.
   const [forbidden, setForbidden] = useState(false);
   if (!user.isAdmin || forbidden) return <NotAllowed onHome={onHome} />;
@@ -756,7 +571,15 @@ export function Admin({ user, onHome, names, onToast }) {
               <span aria-hidden="true">↗</span>
             </a>
           </section>
-          <Invites onForbidden={() => setForbidden(true)} />
+          <section className="riso-admin-card riso-admin-stats-link" aria-labelledby="admin-stats-title">
+            <h2 id="admin-stats-title" className="riso-admin-card-title">
+              {t("admin.stats.title")}
+            </h2>
+            <p className="riso-admin-card-text">{t("admin.stats.cardText")}</p>
+            <button type="button" className="riso-btn primary" onClick={onOpenStats}>
+              {t("admin.stats.open")}
+            </button>
+          </section>
         </div>
       </div>
     </div>

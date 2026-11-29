@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { track } from "../lib/usage.js";
 import { GroceryItem } from "./GroceryItem.jsx";
 import { useDndMonitor } from "@dnd-kit/core";
 import { AddedSheet, ColoursSheet, DraggableRow, DropTray, LeaveSheet, StoreConfetti, StoreDropZone, StoreSticker } from "./StoreModeParts.jsx";
@@ -51,6 +52,8 @@ export function StoreMode({
   flights = {}, // key -> chips still on their way to the count: those rows aren't counted yet
   pulse = null, // { n }: n changes when the count has just changed
 }) {
+  // Counts that Store mode was opened, for people who share their usage (lib/usage.js).
+  useEffect(() => track("store_mode_opened"), []);
   const { theme, dark, toggle: pickTheme } = useTheme();
   const [colors, setColors] = useState(readStoreColors);
   const [flat, setFlat] = useState(false);

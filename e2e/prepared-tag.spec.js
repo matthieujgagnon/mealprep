@@ -1,4 +1,3 @@
-import { E2E_INVITE } from "./invite.js";
 import { quebecDayIn } from "./quebec-day.js";
 import { expect, specNow, test, thisMonday, todayIndex } from "./spec-clock.js";
 
@@ -17,7 +16,6 @@ async function signUp(page, { french = false } = {}) {
   await page.getByRole("button", { name: "Sign up" }).click();
   await page.fill('input[type="email"]', `ptag+${Date.now()}-${Math.floor(Math.random() * 1e4)}@example.com`);
   await page.fill('input[type="password"]', "testpass123");
-  await page.fill('input[name="invite"]', E2E_INVITE);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.locator(".tab.active")).toHaveText("Home");
   if (french) await page.request.patch("/api/auth/me", { data: { locale: "fr" } });

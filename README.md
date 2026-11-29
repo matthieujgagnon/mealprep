@@ -87,11 +87,11 @@ running app on Render — all free tiers.
     sends feedback from the app. Leave it out and no email is sent: everything still shows in
     **Admin menu → Feedback inbox**. It also needs `RESEND_API_KEY` and `EMAIL_FROM`; see
     [Feedback](#feedback) for what to set while Resend is still in testing mode.
-- **Inviting people:** signup needs an invite code. Open **Admin → Invite codes** in the app to
-  make one (with a note like "for Emilie", how many times it can be used and when it expires),
-  send it to the person, and switch it off when you're done. **AI usage** on the same page sets
-  how many flyer and receipt readings each account can do per day (10 to start) and shows
-  today's use. Nothing to add in Render's settings for either.
+- **Signing up:** anyone can make an account with an email and a password (no invite code since
+  2026-11). Signup and login have a small limit on tries per address (too many get "Too many
+  tries"). **AI usage** in Admin sets how many flyer and receipt readings each account can do per
+  day (10 to start) and shows today's use. **Admin menu → Stats** shows how people use the app
+  (see "Usage events" in `docs/how-it-works.md`). Nothing to add in Render's settings for these.
 - Click **Create Web Service**
 
 Every table that needs "no duplicates per account" enforces it with a real database
@@ -225,8 +225,8 @@ Render automatically redeploys on every push to `main`.
   npm test
   ```
 - **End-to-end tests** (a handful of real browser smoke tests — signup, add a recipe, use the
-  inventory and grocery list — against a real Postgres; signup needs an invite code, so
-  `e2e/global-setup.js` makes the tests' own code first, see `e2e/invite.js`). Every new account
+  inventory and grocery list — against a real Postgres; their server runs with `AUTH_RATE_LIMIT=off`, since they sign up
+  hundreds of accounts from one address). Every new account
   starts with example recipes, a planned week and an Inventory (see `docs/components.md`, Examples), so
   the tests' server runs with `NEW_ACCOUNT_EXAMPLES=off` (their accounts start empty) and a second
   server on port 4001, with examples on, runs the one spec about them (`e2e/examples.spec.js`):

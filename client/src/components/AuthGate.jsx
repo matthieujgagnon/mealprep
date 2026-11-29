@@ -3,6 +3,7 @@ import { api } from "../api.js";
 import { getLang, setLang, t, useLang } from "../i18n/index.js";
 import { useIngredientOverridesVersion } from "../lib/ingredientDisplay.js";
 import { LanguageSwitch } from "./RisoControls.jsx";
+import { setUsageSharing } from "../lib/usage.js";
 
 // The page around every auth card: a "MEAL PREP" pill and the title above
 // a cream card with a blue offset shadow (Riso Login handoff), and FR | EN
@@ -41,7 +42,7 @@ function AuthForm({ onAuthed }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
-  const [invite, setInvite] = useState("");
+  const [shareUsage, setShareUsage] = useState(false); // "help improve the app", off unless ticked
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   // After asking for a reset link: "sent" (an email went out, or would have for
@@ -61,7 +62,7 @@ function AuthForm({ onAuthed }) {
       const user =
         mode === "login"
           ? await api.login(email.trim(), password)
-          : await api.signup(email.trim(), password, name.trim(), invite.trim());
+          : await api.signup(email.trim(), password, name.trim(), shareUsage);
       // The language on screen while signing in becomes the account's.
       api.saveLocale(getLang()).catch(() => {});
       onAuthed({ ...user, locale: getLang() });
@@ -129,25 +130,6 @@ function AuthForm({ onAuthed }) {
 
       <form className="auth-form" onSubmit={handleSubmit}>
         {mode === "signup" && (
-          <>
-            <Field
-              label={t("auth.inviteCode")}
-              className="riso-auth-code"
-              type="text"
-              name="invite"
-              value={invite}
-              onChange={(e) => setInvite(e.target.value)}
-              placeholder={t("same.inviteExample")}
-              required
-              autoComplete="off"
-              autoCapitalize="characters"
-              spellCheck={false}
-              maxLength={24}
-            />
-            <p className="auth-hint">{t("auth.inviteHint")}</p>
-          </>
-        )}
-        {mode === "signup" && (
           <Field
             label={t("auth.name")}
             type="text"
@@ -174,6 +156,15 @@ function AuthForm({ onAuthed }) {
           autoComplete={mode === "login" ? "current-password" : "new-password"}
         />
         {mode === "signup" && <p className="auth-hint">{t("auth.passwordHint")}</p>}
+        {mode === "signup" && (
+          <label className="riso-auth-consent">
+            <input type="checkbox" name="shareUsage" checked={shareUsage} onChange={(e) => setShareUsage(e.target.checked)} />
+            <span>
+              {t("auth.shareUsage")}
+              <small className="auth-hint">{t("auth.shareUsageHint")}</small>
+            </span>
+          </label>
+        )}
         {error && <p className="auth-error">{error}</p>}
         <div className="riso-auth-actions">
           <button type="submit" className="riso-auth-submit" disabled={loading}>
@@ -285,6 +276,9 @@ export function AuthGate({ children }) {
   }, [resetToken]);
 
   if (resetToken) return <ResetPasswordForm token={resetToken} />;
+
+  // Usage events (lib/usage.js) are sent only for an account that said yes.
+  setUsageSharing(Boolean(user?.shareUsage));
 
   if (user === undefined) return null;
   if (user === null) return <AuthForm onAuthed={setUser} />;

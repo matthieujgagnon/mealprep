@@ -1,6 +1,5 @@
 import { expect, test } from "./spec-clock.js";
 import { PrismaClient } from "@prisma/client";
-import { E2E_INVITE } from "./invite.js";
 
 // Fix batch 7: every page opens at its top. Opening a page from the header (a tab, the
 // app name, Back and Forward) starts it at the top, and Home on its first screen;
@@ -22,7 +21,6 @@ async function signUp(page) {
   await page.getByRole("button", { name: "Sign up" }).click();
   await page.fill('input[type="email"]', email);
   await page.fill('input[type="password"]', "testpass123");
-  await page.fill('input[name="invite"]', E2E_INVITE);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.locator(".tab.active")).toHaveText(/Home|Accueil/);
   return email;

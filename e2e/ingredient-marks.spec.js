@@ -1,5 +1,4 @@
 import { expect, specNow, test, thisMonday, todayIndex } from "./spec-clock.js";
-import { E2E_INVITE } from "./invite.js";
 import { quebecDayIn } from "./quebec-day.js";
 
 // Fix batch 3: the round ✓ on an ingredient (blue = in Inventory, green = on the grocery
@@ -19,7 +18,6 @@ async function setup(page, recipes) {
   await page.getByRole("button", { name: "Sign up" }).click();
   await page.fill('input[type="email"]', `marks+${Date.now()}-${Math.floor(Math.random() * 1e4)}@example.com`);
   await page.fill('input[type="password"]', "testpass123");
-  await page.fill('input[name="invite"]', E2E_INVITE);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.locator(".tab.active")).toHaveText("Home");
   const created = [];

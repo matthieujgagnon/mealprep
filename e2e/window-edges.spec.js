@@ -1,5 +1,4 @@
 import { expect, test, thisMonday } from "./spec-clock.js";
-import { E2E_INVITE } from "./invite.js";
 
 // Fix batch 7: the Planner's week calendar and its day pop-up stay inside the window on
 // every side, at every computer width (1280 down to 768), in English and French; and the
@@ -31,7 +30,6 @@ async function setUp(page, { at, french = false } = {}) {
   await page.getByRole("button", { name: "Sign up" }).click();
   await page.fill('input[type="email"]', `edges+${Date.now()}-${Math.floor(Math.random() * 1e4)}@example.com`);
   await page.fill('input[type="password"]', "testpass123");
-  await page.fill('input[name="invite"]', E2E_INVITE);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.locator(".tab.active")).toHaveText("Home");
   // A recipe with a long name, planned on a few days, so the day card has photos and long text.

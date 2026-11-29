@@ -391,18 +391,6 @@ select {
   box-shadow: 3px 3px 0 var(--riso-accent);
 }
 
-/* The invite code: capitals, spaced out, like the code it is. */
-.riso-auth-field input.riso-auth-code {
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  font-family: var(--riso-font-mono);
-  font-weight: 700;
-}
-
-.riso-auth-field input.riso-auth-code::placeholder {
-  text-transform: none;
-}
-
 .auth-hint {
   margin: -10px 0 0;
   font-size: 13px;
@@ -17700,7 +17688,7 @@ body.no-select {
 }
 
 /* Two stacks on a computer: Members and AI usage on the left, Project HQ and
-   Invite codes on the right. On a phone the stacks dissolve and the four cards
+   the Stats card on the right. On a phone the stacks dissolve and the four cards
    follow each other in one column (see the phone rules below). */
 .riso-admin-col {
   min-width: 0;
@@ -17717,8 +17705,8 @@ body.no-select {
   grid-area: members;
 }
 
-.riso-admin-invites {
-  grid-area: invites;
+.riso-admin-stats-link {
+  grid-area: stats;
 }
 
 .riso-admin-ai {
@@ -17781,117 +17769,15 @@ body.no-select {
   text-decoration: none;
 }
 
-/* Invite codes: the make-a-code form, then the codes. The labelled fields are
-   Flyers' import settings fields (riso-import-field), made full width. */
+/* A labelled field in an Admin card (Flyers' import settings field), full width. */
 .riso-admin-card .riso-import-field input {
   width: 100%;
 }
 
-.riso-admin-form {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  margin-top: 6px;
-  padding-bottom: 16px;
-  border-bottom: var(--riso-border) solid var(--riso-ink);
-}
-
-.riso-admin-choices .riso-segmented {
-  display: flex;
-  width: 100%;
-}
-
-.riso-admin-choices .riso-segmented button {
-  flex: 1 1 0;
-  min-width: 0;
-  padding: 0 6px;
-}
-
-.riso-admin-make {
+/* The card that opens Stats. */
+.riso-admin-stats-link .riso-btn {
   align-self: flex-start;
-}
-
-.riso-admin-codes {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.riso-admin-code {
-  padding: 14px 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.riso-admin-code + .riso-admin-code {
-  border-top: 1px dashed var(--riso-dash-strong);
-}
-
-/* The code just made: a blue outline for as long as the page is open. */
-.riso-admin-code.fresh {
-  margin: 0 -10px;
-  padding: 14px 8px;
-  border: 2px solid var(--riso-accent);
-  border-radius: 14px;
-}
-
-.riso-admin-code.fresh + .riso-admin-code {
-  border-top: none;
-}
-
-.riso-admin-code-main {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.riso-admin-code-text {
-  font: 700 21px var(--riso-font-mono);
-  letter-spacing: 0.08em;
-  user-select: all;
-}
-
-.riso-admin-code[data-state="used"] .riso-admin-code-text,
-.riso-admin-code[data-state="expired"] .riso-admin-code-text,
-.riso-admin-code[data-state="off"] .riso-admin-code-text {
-  color: var(--riso-muted);
-  text-decoration: line-through;
-  text-decoration-thickness: 1.5px;
-}
-
-.riso-admin-code-note {
-  font-size: 15px;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.riso-admin-code-note.empty {
-  font-weight: 400;
-  color: var(--riso-muted);
-}
-
-.riso-admin-code-meta {
-  display: flex;
-  gap: 4px 14px;
-  flex-wrap: wrap;
-  font: 400 12.5px var(--riso-font-mono);
-  color: var(--riso-soft);
-}
-
-.riso-admin-code-joined {
-  font-size: 13px;
-  color: var(--riso-soft);
-  overflow-wrap: anywhere;
-}
-
-.riso-admin-code-actions {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-top: 4px;
+  margin-top: 6px;
 }
 
 /* AI usage: the daily limit, then each account's use today. */
@@ -18179,7 +18065,7 @@ body.no-select {
 
   .riso-admin-grid {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "hq" "members" "invites" "ai";
+    grid-template-areas: "hq" "members" "stats" "ai";
     gap: 16px;
   }
 
@@ -26561,4 +26447,228 @@ body.no-select {
   margin: -8px 0 0;
   font: 500 13.5px/1.35 var(--riso-font-body);
   color: var(--riso-muted);
+}
+
+/* The Stats page (components/Stats.jsx): the Admin page's cards and table,
+   with number tiles, bars (the first-steps funnel, the most-used pages), a
+   person's timeline and a table that scrolls sideways when it is wider than
+   the card. */
+.riso-stats-bar-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.riso-stats-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+}
+
+.riso-stats-muted {
+  color: var(--riso-muted);
+  font-size: 13px;
+}
+
+.riso-stats-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.riso-stats-tile {
+  background: var(--riso-surface);
+  border: var(--riso-border) solid var(--riso-ink);
+  border-radius: 18px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.riso-stats-tile-value {
+  font-family: var(--riso-font-display);
+  font-weight: 800;
+  font-size: 34px;
+  line-height: 1;
+}
+
+.riso-stats-tile-label {
+  font: 500 11px var(--riso-font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--riso-muted);
+}
+
+.riso-stats-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.riso-stats-bars {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.riso-stats-bar-row {
+  display: grid;
+  grid-template-columns: minmax(0, 11em) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+
+.riso-stats-bar-label {
+  overflow-wrap: anywhere;
+}
+
+.riso-stats-bar {
+  height: 14px;
+  border: var(--riso-border) solid var(--riso-ink);
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--riso-canvas);
+}
+
+.riso-stats-bar-fill {
+  display: block;
+  height: 100%;
+  background: var(--riso-hot, var(--riso-accent));
+}
+
+.riso-stats-bar-fill.blue {
+  background: var(--riso-accent);
+}
+
+.riso-stats-bar-value {
+  font: 500 12px var(--riso-font-mono);
+  color: var(--riso-soft);
+  white-space: nowrap;
+}
+
+.riso-stats-scroll {
+  overflow-x: auto;
+}
+
+.riso-stats-sort {
+  all: unset;
+  cursor: pointer;
+}
+
+.riso-stats-sort:focus-visible,
+.riso-stats-person:focus-visible {
+  outline: 2px solid var(--riso-accent);
+  outline-offset: 2px;
+}
+
+.riso-stats-person {
+  all: unset;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  margin-right: 6px;
+}
+
+.riso-stats-table tr.open {
+  background: var(--riso-canvas);
+}
+
+.riso-stats-dots {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.riso-stats-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1px solid var(--riso-ink);
+}
+
+.riso-stats-dot.on {
+  background: var(--riso-accent);
+  border-color: var(--riso-accent);
+}
+
+.riso-stats-events {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.riso-stats-event {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  font-size: 14px;
+}
+
+.riso-stats-event + .riso-stats-event {
+  border-top: 1px dashed var(--riso-dash-strong);
+}
+
+.riso-stats-event-what {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+
+.riso-stats-event-when {
+  font: 400 12px var(--riso-font-mono);
+  color: var(--riso-muted);
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .riso-stats-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .riso-stats-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .riso-stats-bar-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .riso-stats-bar {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+/* Signup's "help improve the app" box (lib/usage.js): a real checkbox, off
+   until ticked, its explanation under it. */
+.riso-auth-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.riso-auth-consent input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 1px 0 0;
+  accent-color: var(--riso-accent);
+}
+
+.riso-auth-consent small {
+  display: block;
+  margin-top: 4px;
 }

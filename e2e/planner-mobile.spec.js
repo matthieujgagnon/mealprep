@@ -1,4 +1,3 @@
-import { E2E_INVITE } from "./invite.js";
 import { waitForClicksAfterDrop } from "./after-drop.js";
 import { WHEN_FAILS, holdAndDragWhilePictureFails, holdPictures } from "./picture-fails.js";
 import { addDays } from "./quebec-day.js";
@@ -24,7 +23,6 @@ async function setup(page) {
   await page.getByRole("button", { name: "Sign up" }).click();
   await page.fill('input[type="email"]', `pm+${Date.now()}-${Math.floor(Math.random() * 1e4)}@example.com`);
   await page.fill('input[type="password"]', "testpass123");
-  await page.fill('input[name="invite"]', E2E_INVITE);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.locator(".tab.active")).toHaveText("Home");
   const res = await page.request.post("/api/recipes", {
@@ -643,7 +641,6 @@ test.describe("in French", () => {
     await page.getByRole("button", { name: "S'inscrire" }).click();
     await page.fill('input[type="email"]', `fr+${Date.now()}-${Math.floor(Math.random() * 1e4)}@example.com`);
     await page.fill('input[type="password"]', "testpass123");
-    await page.fill('input[name="invite"]', E2E_INVITE);
     await page.getByRole("button", { name: "Créer un compte" }).click();
     await expect(page.locator(".tab.active")).toHaveText("Accueil");
     await page.request.post("/api/recipes", { data: { title: "Poulet rôti", baseServings: 2, ingredients: [{ name: "poulet", quantity: 500, unit: "g" }] } });

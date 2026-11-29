@@ -1,5 +1,4 @@
 import { expect, mondayAfter, specNow, test, thisMonday, todayAt, todayIndex } from "./spec-clock.js";
-import { E2E_INVITE } from "./invite.js";
 import { addDays, asSavedDay, quebecDay, quebecDayIn } from "./quebec-day.js";
 import { langSwitch } from "./account-menu.js";
 import { pickCompact } from "./inventory-form.js";
@@ -14,7 +13,6 @@ async function signUp(page) {
   await page.getByRole("button", { name: "Sign up" }).click();
   await page.fill('input[type="email"]', `cooked+${Date.now()}-${Math.floor(Math.random() * 1e4)}@example.com`);
   await page.fill('input[type="password"]', "testpass123");
-  await page.fill('input[name="invite"]', E2E_INVITE);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.locator(".tab.active")).toHaveText("Home");
 }
