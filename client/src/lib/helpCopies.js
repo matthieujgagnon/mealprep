@@ -194,6 +194,10 @@ export const HELP_COPIES = {
   removeExamplesBanner: { kind: "pill", cls: "examples-banner-btn", label: "examples.remove" },
   removeExamplesButton: { kind: "pill", cls: "btn subtle btn-sm", label: "examples.remove" },
   addExamplesButton: { kind: "pill", cls: "btn subtle btn-sm", label: "examples.add" },
+  // The first open's two choices and the account menu's "Fill my kitchen" (components/FirstOpen.jsx).
+  fillKitchenChoice: { kind: "pill", cls: "riso-btn", label: "firstOpen.kitchen" },
+  lookAroundChoice: { kind: "pill", cls: "riso-btn", label: "firstOpen.examples" },
+  fillKitchenButton: { kind: "pill", cls: "btn subtle btn-sm", label: "firstOpen.menu" },
 
   // FAQ
   reimport: { kind: "pill", cls: "riso-btn", label: "editor.reimport" },

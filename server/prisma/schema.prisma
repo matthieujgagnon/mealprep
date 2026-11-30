@@ -29,6 +29,9 @@ model User {
   // recorded in UsageEvent while it is off.
   shareUsage   Boolean     @default(false)
   shareUsageAt DateTime? // when shareUsage was last switched on or off
+  // On from signup until the person picks how to start on the welcome screen (fill my kitchen,
+  // look around with examples, or start empty): POST /api/auth/welcome. Off for older accounts.
+  welcomePending Boolean  @default(false)
   // The invite code the account signed up with, from when signup needed one
   // (until 2026-11). Kept for history; signup no longer asks for a code.
   inviteCodeId String?

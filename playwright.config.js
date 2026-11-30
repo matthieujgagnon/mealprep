@@ -44,11 +44,12 @@ export default defineConfig({
   },
   // The browser tests sign up their own accounts and expect them empty, so their server runs with
   // NEW_ACCOUNT_EXAMPLES=off (every new account starting with examples is the product's default, see
-  // server/src/lib/examples.js). The one spec about examples, e2e/examples.spec.js, runs on a second
-  // server with them on.
+  // server/src/lib/examples.js). The specs about examples and the first open, e2e/examples.spec.js
+  // and e2e/first-open.spec.js, run on a second server with them on (that server is also the one
+  // that asks a new account how it wants to start).
   projects: [
-    { name: "app", testIgnore: /examples\.spec\.js/ },
-    { name: "examples", testMatch: /examples\.spec\.js/, use: { baseURL: "http://localhost:4001" } },
+    { name: "app", testIgnore: /(examples|first-open)\.spec\.js/ },
+    { name: "examples", testMatch: /(examples|first-open)\.spec\.js/, use: { baseURL: "http://localhost:4001" } },
   ],
   webServer: [
     { ...server(4000), env: { ...serverEnv, PORT: "4000", NEW_ACCOUNT_EXAMPLES: "off" } },

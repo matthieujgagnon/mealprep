@@ -35,11 +35,22 @@ The exceptions, which count as Matt confirming:
   which restores the row exactly as it was when it left (same id, shelf, where it is kept, amount and
   use-by date). It only undoes a removal from the last 7 days; it is never a way of adding something new.
 
+- **Fill my kitchen** (« Remplir ma cuisine », `components/FirstOpen.jsx`, the lists in
+  `lib/kitchenStart.js`): the first open's "Fill my kitchen" and the account menu's entry of the same
+  name. Matt taps the foods he has (each ticked tile is one item, and each place's tab counts its
+  own), and the screen's one button, "Add N to my kitchen" (« Ajouter N à ma cuisine »), is the
+  confirm: nothing is in Inventory before it, and "Do this later" or leaving adds nothing. It adds
+  through `handleAddPantryItem` (the `addItem` that `App.jsx` gives `FirstOpen`), with no extra
+  sheet, only the ticked foods, each where its tab keeps it, with the app's own use-by guess and no
+  amount. It asks nothing about dates (Matt, Nov 30 2026): asking is for later, when a guess gets close.
 - **Examples** (« Exemple », `server/src/lib/examples.js`, content in `server/src/lib/exampleContent.js`):
-  - **Signup's starting content.** A new account starts with example recipes, a planned week and 12
-    Inventory items. The app makes them as part of making the account (the person has added nothing),
-    on the server, in `createExamples`, never through `handleAddPantryItem` or
-    `api.addPantryInventoryItem`. Every row is tagged « Exemple » (`isExample`).
+  - **The first open's "Look around first"** (« Jeter un coup d'œil », `components/FirstOpen.jsx`,
+    `POST /api/auth/welcome`). A new account is asked once how it wants to start
+    (`User.welcomePending`). "Look around first" says it starts the account with example recipes and
+    food, and pressing it is the confirm: the server makes the example recipes, a planned week and 12
+    Inventory items in `createExamples`, never through `handleAddPantryItem` or
+    `api.addPantryInventoryItem`. Every row is tagged « Exemple » (`isExample`). "Start empty" and
+    "Fill my kitchen" make no examples. Signup itself adds nothing.
   - **« Ajouter des exemples » / "Add examples"** (account menu, only for an account with none) is the
     person adding, so it has its own confirm sheet (`ConfirmDialog`, opened in `App.jsx`): it lists
     exactly what will be added (the counts and the Inventory names) and warns that they count as real

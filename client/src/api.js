@@ -327,6 +327,8 @@ export const api = {
   // exemples » (the person confirmed it in the sheet that lists exactly what it adds, CLAUDE.md),
   // « Retirer les exemples », and its Undo, which only puts back what that removal took.
   getExamples: () => request("/examples"),
+  // The first open's answer: "kitchen", "examples" (the server adds them then) or "empty".
+  welcome: (choice) => request("/auth/welcome", { method: "POST", body: JSON.stringify({ choice }) }),
   addExamples: () => request("/examples", { method: "POST" }),
   removeExamples: () => request("/examples", { method: "DELETE" }),
   undoExamples: () => request("/examples/undo", { method: "POST" }),

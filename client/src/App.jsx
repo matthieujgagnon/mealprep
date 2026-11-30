@@ -65,6 +65,7 @@ import { isPreparedMeal } from "./lib/mealItem.js";
 import { StoreConfetti } from "./components/StoreModeParts.jsx";
 import { TRASH_ID } from "./components/TrashZone.jsx";
 import { PRIVACY_PATH } from "./components/PrivacyPage.jsx";
+import { FirstOpen } from "./components/FirstOpen.jsx";
 
 // The planned meals in `rows` (as the server sent them) without those in `gone`. The meals
 // the handlers work from are read through the recipe store, so they are matched by id, not
@@ -800,6 +801,28 @@ export default function App({ user, onLogout }) {
       : { message: t("examples.addAsk"), lines, note: t("examples.addWarning"), leaveLabel: t("examples.addConfirm"), onLeave: confirmAddExamples };
   })();
 
+  // ---- First open, and "Fill my kitchen" -------------------------------------------------------
+  // A new account is asked once how it wants to start (components/FirstOpen.jsx); the answer is
+  // saved on the account, so the question never comes back. "Fill my kitchen" in the account menu
+  // opens the same picker again, any time.
+  const [firstOpen, setFirstOpen] = useState(() => (user.welcomePending ? "welcome" : null));
+  async function chooseFirstOpen(choice) {
+    try {
+      await api.welcome(choice);
+    } catch {
+      showToast(t("firstOpen.failed"));
+      return;
+    }
+    if (choice === "examples") await reloadAfterExamples();
+  }
+  function closeFirstOpen({ added }) {
+    setFirstOpen(null);
+    if (added > 0) {
+      goToTab("inventory");
+      showToast(t("firstOpen.added", { count: added }));
+    }
+  }
+
   // What the account area offers besides the language switch and the name.
   // Shown in the avatar menu. A new entry shows up there by being added here.
   // Send feedback opens the Feedback form over the page you are on (it is not a page).
@@ -808,6 +831,7 @@ export default function App({ user, onLogout }) {
   const accountActions = [
     { id: "help", label: t("app.help"), current: tab === "help", onSelect: () => goToTab("help") },
     { id: "feedback", label: t("feedback.menu"), onSelect: () => openFeedback() },
+    { id: "fillKitchen", label: t("firstOpen.menu"), onSelect: () => setFirstOpen("pick") },
     ...(examplesAction ? [examplesAction] : []),
     ...(user.isAdmin
       ? [
@@ -1941,6 +1965,15 @@ export default function App({ user, onLogout }) {
             leaveLabel={examplesSheet.leaveLabel}
             onStay={() => setExamplesAsk(null)}
             onLeave={examplesSheet.onLeave}
+          />
+        )}
+        {firstOpen && (
+          <FirstOpen
+            start={firstOpen}
+            name={user.name}
+            onChoose={firstOpen === "welcome" ? chooseFirstOpen : undefined}
+            addItem={handleAddPantryItem}
+            onClose={closeFirstOpen}
           />
         )}
         <CookedViewHost
