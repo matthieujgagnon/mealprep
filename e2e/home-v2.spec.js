@@ -70,7 +70,7 @@ test("the all-meals strip: shadow on today's column and the meal on now only, no
   await expect(page.locator(".riso-home-week-strip.all-meals")).toBeVisible();
   await expect(page.getByRole("button", { name: "Suppers only" })).toBeVisible();
 
-  await page.getByRole("button", { name: "Next week" }).click();
+  await page.getByRole("button", { name: "Next week", exact: true }).click();
   await expect(page.locator(".riso-home-week-col.today")).toHaveCount(0);
   await expect(page.locator(".riso-home-week-meal.current")).toHaveCount(0);
   const cols = page.locator(".riso-home-week-col");

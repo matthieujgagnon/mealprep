@@ -90,3 +90,14 @@ export function toUseItems(items, daysUntil) {
     .sort((a, b) => first(b) - first(a) || new Date(a.expiresAt) - new Date(b.expiresAt));
   return { shown, soonest: shown.filter((i) => !isMealItem(i)).slice(0, TO_USE_COOK) };
 }
+
+// "Next week: 5 planned →", on Home's week strip and the Planner: when nothing is planned
+// for the rest of this week after today but next week has meals (signing up on a Sunday puts
+// most of the example week there, and anyone planning on a Sunday ends up the same way), so
+// the planned week is one tap away instead of looking empty. `thisWeek` is this week's
+// meals, `todayIndex` today (Monday = 0), `nextWeekCount` how many next week has. Resolves
+// with the count to show, or 0 for no pill.
+export function nextWeekNudge(thisWeek, todayIndex, nextWeekCount) {
+  if (!(nextWeekCount > 0)) return 0;
+  return (thisWeek || []).some((e) => e.dayOfWeek > todayIndex) ? 0 : nextWeekCount;
+}

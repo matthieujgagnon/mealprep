@@ -268,7 +268,7 @@ export const EXAMPLE_ITEMS = [
   { name: { fr: "Œufs", en: "Eggs" }, quantity: 12, unit: null, kept: "fridge", category: "Dairy Products & Eggs", days: 14 },
   { name: { fr: "Cheddar", en: "Cheddar" }, quantity: 250, unit: "g", kept: "fridge", category: "Dairy Products & Eggs", days: 30 },
   { name: { fr: "Carottes", en: "Carrots" }, quantity: 1, unit: "kg", kept: "fridge", category: "Produce", days: 20 },
-  { name: { fr: "Bœuf haché", en: "Ground beef" }, quantity: 500, unit: "g", kept: "freezer", category: "Meat", days: 75 },
+  { name: { fr: "Bœuf haché", en: "Ground beef" }, quantity: 1, unit: "kg", kept: "freezer", category: "Meat", days: 75 },
   { name: { fr: "Bleuets surgelés", en: "Frozen blueberries" }, quantity: 300, unit: "g", kept: "freezer", category: "Food Purchased Frozen", days: 150 },
   { name: { fr: "Lasagne surgelée", en: "Frozen lasagna" }, quantity: 1, unit: "box", kept: "freezer", category: "Food Purchased Frozen", days: 60, prepared: true },
   { name: { fr: "Pommes de terre", en: "Potatoes" }, quantity: 2, unit: "kg", kept: "pantry", category: "Produce", days: 21 },

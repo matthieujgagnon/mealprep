@@ -3,7 +3,7 @@ import { formatNumber } from "../i18n/format.js";
 import { getLang } from "../i18n/index.js";
 import { canonicalUnit, canonicalize, capitalize, singularize } from "./ingredientNames.js";
 import { foodsOnLine } from "./inventoryMatch.js";
-import { ingredientName } from "./ingredientDisplay.js";
+import { ingredientName, isKnownIngredient } from "./ingredientDisplay.js";
 import { isPreparedRecipe } from "./mealSlots.js";
 
 export { canonicalUnit, canonicalize, capitalize, singularize };
@@ -89,7 +89,10 @@ export function buildGroceryList(plannerEntries, extraItems = [], overrides = []
       // mangle French words (« gousses » -> "gouss"), so a French name the table knows is translated
       // from the way it was written; any other name is translated from what is shown.
       const translated = written ? capitalize(ingredientName(written)) : "";
-      const shownLabel = getLang() === "en" && translated && translated.toLowerCase() !== written.toLowerCase() ? translated : ingredientName(shownName);
+      const fromCore = getLang() === "en" && translated && translated.toLowerCase() !== written.toLowerCase() ? translated : ingredientName(shownName);
+      // The core drops words it reads as a measure ("bay leaf" -> "bay"): when the table knows the
+      // name as the recipe wrote it but not what is left, show the recipe's name instead.
+      const shownLabel = !isKnownIngredient(fromCore) && isKnownIngredient(ing.name) ? capitalize(ingredientName(ing.name)) : fromCore;
       const qty = ing.quantity != null ? ing.quantity * scale : null;
 
       if (!map.has(resolvedCore)) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TO_USE_DAYS, currentMealType, toUseItems, useBarPct, useTone } from "./homeWeek.js";
+import { TO_USE_DAYS, currentMealType, nextWeekNudge, toUseItems, useBarPct, useTone } from "./homeWeek.js";
 
 describe("currentMealType", () => {
   it("is breakfast in the morning, lunch around noon and supper after", () => {
@@ -70,5 +70,17 @@ describe("toUseItems", () => {
     const { shown, soonest } = toUseItems(items, daysUntil);
     expect(shown.map((i) => i.id)).toEqual(["chili", "milk", "eggs", "soup"]);
     expect(soonest.map((i) => i.id)).toEqual(["milk", "eggs"]);
+  });
+});
+
+describe("nextWeekNudge", () => {
+  it("points to next week only when the rest of this week is empty and next week is not", () => {
+    // Sunday (6): only tonight is planned this week, 5 meals next week.
+    expect(nextWeekNudge([{ dayOfWeek: 6 }], 6, 5)).toBe(5);
+    expect(nextWeekNudge([], 4, 2)).toBe(2);
+    // Something later this week: no pill.
+    expect(nextWeekNudge([{ dayOfWeek: 5 }], 4, 3)).toBe(0);
+    // Next week empty: no pill.
+    expect(nextWeekNudge([], 6, 0)).toBe(0);
   });
 });

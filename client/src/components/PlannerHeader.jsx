@@ -22,9 +22,12 @@ import { WeekCalendar } from "./WeekCalendar.jsx";
 //   lastWeekCount   how many meals last week has; "Copy last week" is off at 0
 //   onCopyLastWeek  fills this week's empty slots from last week (never replaces)
 //                   and resolves with how many it copied
+//   nextWeekPlanned how many meals next week has when the rest of this week is empty
+//                   (lib/homeWeek.js nextWeekNudge): a pink "Next week: 5 planned →" pill, under
+//                   the controls, that goes there. 0: no pill.
 //   page, onPage    a phone: which three days the board shows, and how to change it
 //   weekend, onWeekendChange   a phone: the weekend setting, shown in the calendar
-export function PlannerHeader({ weekStart, onChangeWeek, lastWeekCount, onCopyLastWeek, page = 0, onPage, weekend, onWeekendChange }) {
+export function PlannerHeader({ weekStart, onChangeWeek, lastWeekCount, onCopyLastWeek, nextWeekPlanned = 0, page = 0, onPage, weekend, onWeekendChange }) {
   const phone = useIsPhone();
   const [calendarOpen, setCalendarOpen] = useState(false);
   const stickers = pageStickers(page);
@@ -97,6 +100,13 @@ export function PlannerHeader({ weekStart, onChangeWeek, lastWeekCount, onCopyLa
           </Pill>
         )}
       </div>
+      {nextWeekPlanned > 0 && (
+        <div className="phd-next">
+          <Pill size="tag" tone="pink" sticker onClick={() => onChangeWeek(shiftWeek(weekStart, 1))}>
+            {t("planner.nextWeekPlanned", { count: nextWeekPlanned })}
+          </Pill>
+        </div>
+      )}
     </header>
   );
 }

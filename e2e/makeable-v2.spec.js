@@ -275,7 +275,7 @@ test("tapping the photo or the title opens the recipe card; Cook opens it too; P
   // Plan on the card: the shared slot picker.
   await card(page, "Riso Plan Dish").getByRole("button", { name: "Plan", exact: true }).click();
   const picker = page.getByRole("dialog", { name: "Pick a slot" });
-  await picker.getByRole("button", { name: "Next week" }).click();
+  await picker.getByRole("button", { name: "Next week", exact: true }).click();
   await picker.getByRole("button", { name: /^Add to .*Supper$/ }).click();
   const nextWeek = mondayAfter(1);
   await expect

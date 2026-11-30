@@ -14,6 +14,7 @@ import { useLiveEntries } from "../lib/recipeStore.js";
 import { currentWeekStart, formatDayLabel, isCurrentWeek, shiftWeek } from "../lib/dates.js";
 import { MEAL_LABEL, DAY_SHORT, isCustomNote, pageOfDay, slotLabel, todayIndex } from "../lib/plannerSlots.js";
 import { clampPage } from "../lib/plannerPhone.js";
+import { nextWeekNudge } from "../lib/homeWeek.js";
 import { weekendSummary } from "../lib/weekend.js";
 import { t } from "../i18n/index.js";
 
@@ -135,6 +136,26 @@ export function Planner({
       cancelled = true;
     };
   }, [weekStart, entries]);
+
+  // How many meals next week has, for "Next week: 5 planned →" when the rest of this week is
+  // empty (lib/homeWeek.js nextWeekNudge). Only looked up on this week.
+  const [nextWeekRows, setNextWeekRows] = useState([]);
+  const nextWeekCount = useLiveEntries(nextWeekRows).length;
+  useEffect(() => {
+    if (!isCurrentWeek(weekStart)) {
+      setNextWeekRows([]);
+      return undefined;
+    }
+    let cancelled = false;
+    api
+      .listPlanner(shiftWeek(weekStart, 1))
+      .then((rows) => !cancelled && setNextWeekRows(rows))
+      .catch(() => !cancelled && setNextWeekRows([]));
+    return () => {
+      cancelled = true;
+    };
+  }, [weekStart, entries]);
+  const nextWeekPlanned = isCurrentWeek(weekStart) ? nextWeekNudge(entries, todayIndex(), nextWeekCount) : 0;
 
   // Leftovers only make sense while there is a Main meal.
   useEffect(() => {
@@ -352,6 +373,7 @@ export function Planner({
           close();
         }}
         lastWeekCount={lastWeekCount}
+        nextWeekPlanned={nextWeekPlanned}
         onCopyLastWeek={actions.copyLastWeek}
         page={page}
         onPage={(p) => setPage(clampPage(p))}
