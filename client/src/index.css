@@ -9589,6 +9589,12 @@ button.riso-table-group-head:disabled {
   margin-bottom: 12px;
 }
 
+/* "Next week: 5 planned →" (Home.jsx nextWeekPlanned): right after the title. */
+.riso-home-week-next {
+  margin-right: auto;
+  white-space: nowrap;
+}
+
 .riso-home-week-header h3 {
   margin: 0;
   font-family: var(--riso-font-display);
@@ -20744,6 +20750,17 @@ body.no-select {
   white-space: nowrap;
 }
 
+/* "Next week: 5 planned →" (PlannerHeader's nextWeekPlanned): its own line under the week
+   controls, so it never crowds the phone's page stickers. */
+.phd-next {
+  display: flex;
+  margin-top: 10px;
+}
+
+.phd-next .riso-pill {
+  white-space: nowrap;
+}
+
 /* The week calendar: opens under the date pill. */
 .wcal-backdrop {
   position: fixed;
@@ -26348,6 +26365,12 @@ body.no-select {
   left: 12px;
 }
 
+/* A Recipes card's caption has a second line, the protein, under the meal word: the tag goes
+   under that line too instead of covering it. */
+.rpc:has(.rpc-cap-protein) .rpc-example {
+  top: 50px;
+}
+
 @media (max-width: 767px) {
   .rpc-grid .rpc-example,
   .rpc-panel .rpc-example,
@@ -26359,6 +26382,10 @@ body.no-select {
   .rpc-finder .rpc-example {
     top: 34px;
     left: 10px;
+  }
+
+  .rpc:has(.rpc-cap-protein) .rpc-example {
+    top: 46px;
   }
 }
 

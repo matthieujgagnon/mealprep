@@ -11,7 +11,7 @@ import { useHomeFlickStop } from "../hooks/useHomeFlickStop.js";
 import { useMediaQuery } from "../hooks/useMediaQuery.js";
 import { daysUntil } from "../lib/pantryInventory.js";
 import { RecipePhoto } from "./RecipePhoto.jsx";
-import { currentMealType, makeableNow, toUseItems, useBarPct, useTone, useUpRecipeCounts } from "../lib/homeWeek.js";
+import { currentMealType, makeableNow, nextWeekNudge, toUseItems, useBarPct, useTone, useUpRecipeCounts } from "../lib/homeWeek.js";
 import { TOUCH_SCREEN, activeScreen, screensFit, scrollMode } from "../lib/homeScreens.js";
 import { refreshDeals, useDeals } from "../lib/dealsStore.js";
 import { useLiveEntries } from "../lib/recipeStore.js";
@@ -20,7 +20,7 @@ import { formatFractionQuantity, unitLabel } from "../lib/units.js";
 import { ProteinsOnSale } from "./ProteinsOnSale.jsx";
 import { ItemPhoto } from "./Inventory.jsx";
 import { MealTag } from "./InventoryItems.jsx";
-import { PreparedTag } from "./RisoPills.jsx";
+import { Pill, PreparedTag } from "./RisoPills.jsx";
 import { linkedMeal } from "../lib/linkedMeal.js";
 import { dict, t } from "../i18n/index.js";
 import { formatList } from "../i18n/format.js";
@@ -255,6 +255,16 @@ export function Home({
     }
     api.listPlanner(stripWeekStart).then(setStripRows).catch(() => setStripRows([]));
   }, [stripWeekOffset, stripWeekStart, plannerRows]);
+
+  // "Next week: 5 planned →" next to the strip's title when the rest of this week is empty but
+  // next week is not (lib/homeWeek.js nextWeekNudge), counting what the strip shows: suppers,
+  // or every meal in All meals.
+  const stripMeal = (e) => !isBlankMarker(e) && (allMeals || e.mealType === "dinner");
+  const nextWeekKey = shiftWeek(weekStart, 1);
+  const nextWeekPlanned =
+    stripWeekOffset === 0
+      ? nextWeekNudge(plannerEntries.filter(stripMeal), todayIndex, upcomingEntries.filter((e) => e.weekStart === nextWeekKey && stripMeal(e)).length)
+      : 0;
 
   const restaurantRecipe = recipes.find((r) => r.isPlaceholder && r.title === RESTAURANT_TITLE);
 
@@ -503,6 +513,11 @@ export function Home({
                     : t("home.plannedOf", { planned: DAY_INDICES.filter((d) => dinnerFor(d)).length, total: 7 })}
                 </span>
               </h3>
+              {nextWeekPlanned > 0 && (
+                <Pill size="tag" tone="pink" sticker className="riso-home-week-next" onClick={() => setStripWeekOffset(1)}>
+                  {t("planner.nextWeekPlanned", { count: nextWeekPlanned })}
+                </Pill>
+              )}
               <div className="riso-chip-row">
                 <button
                   type="button"

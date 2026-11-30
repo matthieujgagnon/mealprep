@@ -141,3 +141,12 @@ describe("newGroceryItemCount", () => {
     expect(newGroceryItemCount({ ...dish, alreadyHave: true }, new Set(), none)).toBe(0);
   });
 });
+
+describe("names the core shortens", () => {
+  it("shows the recipe's name when the core loses a word the names table needs ('bay leaf', not 'Bay')", () => {
+    const items = buildGroceryList([entry([{ name: "bay leaf", quantity: 1 }, { name: "carrots", quantity: 3 }])]);
+    expect(items.find((i) => i.key === "bay").label).toBe("Bay leaf");
+    // A core the table knows keeps the list's usual singular.
+    expect(items.find((i) => i.key === "carrot").label).toBe("Carrot");
+  });
+});

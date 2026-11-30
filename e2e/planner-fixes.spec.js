@@ -38,7 +38,7 @@ test("on Recipes a card opens the recipe card; its Plan opens the slot picker, w
   await pop.getByRole("button", { name: "Plan", exact: true }).click();
   const picker = page.getByRole("dialog", { name: "Pick a slot" });
   await expect(picker).toBeVisible();
-  await picker.getByRole("button", { name: "Next week" }).click();
+  await picker.getByRole("button", { name: "Next week", exact: true }).click();
   await picker.getByRole("button", { name: /^Add to .*Supper$/ }).click();
 
   const nextWeek = mondayAfter(1);

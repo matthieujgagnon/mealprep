@@ -131,6 +131,7 @@ Used by: Planner (add, replace, remove, copy, leftovers, a card dropped on the p
 
 - **Computer:** the row ends with the yellow sticker, "this week" on the current week and "↩ this week" on another (it goes back). The pill always reads the range, `formatWeekLabel(weekStart)` (`lib/dates.js`): "Oct 5 – 11" / "5 – 11 oct.".
 - **Phone:** a small date line sits above the title (`formatWeekRangeLong`: `5 – 11 OCTOBRE`). The pill is smaller and tilted, and says « cette semaine » on the current week and the range on another (the calendar's "Go to this week" goes back). The row ends with the **page stickers** (`pageStickers(page)` in `lib/plannerPhone.js`: « jeu–sam → » on page 1, « ← lun–mer » and « ven–dim → » on page 2, « ← jeu–sam » on page 3), which move the board three days at a time. ‹ › change the week.
+- **Next week planned:** on the current week, when nothing is planned after today but next week has meals (`nextWeekNudge` in `lib/homeWeek.js`: signing up on a Sunday puts most of the example week there), a pink "Next week: 5 planned →" / « Semaine prochaine : 5 repas prévus → » sticker sits on its own line under the controls and goes to next week. Home's week strip shows the same sticker after its title (counting suppers, or every meal in All meals) and switches the strip to next week.
 
 Use the one `formatWeekLabel` wherever a week is named.
 

@@ -81,7 +81,7 @@ test("the board shows three days at a time; the meal names stay pinned; stickers
   await freezeToday(page);
   await setup(page);
   await openPlanner(page);
-  await page.getByRole("button", { name: "Next week" }).click(); // a week with no "today": it opens on Mon–Wed
+  await page.getByRole("button", { name: "Next week", exact: true }).click(); // a week with no "today": it opens on Mon–Wed
 
   await expect(page.locator(".pmb-day")).toHaveCount(7);
   await expect(page.locator(".pmb-cell")).toHaveCount(21);
@@ -119,7 +119,7 @@ test("the board shows three days at a time; the meal names stay pinned; stickers
 
   // ‹ › change the week (always one week), and a new week starts on the first page.
   await stickers(page).click();
-  await page.getByRole("button", { name: "Next week" }).click();
+  await page.getByRole("button", { name: "Next week", exact: true }).click();
   await expect(stickers(page)).toHaveText(["Thu–Sat →"]);
   await expect(page.locator(".phd-date")).toHaveText(/^\w+ \d+ – (?:\w+ )?\d+/);
   await page.getByRole("button", { name: "Previous week" }).click();
@@ -140,7 +140,7 @@ test("cards: leftover = yellow border and tag, already have = blue border only, 
   await page.request.post("/api/planner/blank", { data: { weekStart: week, dayOfWeek: 2, mealType: "lunch", note: "Eating out" } });
   await page.request.post("/api/planner/blank", { data: { weekStart: week, dayOfWeek: 2, mealType: "dinner" } });
   await openPlanner(page);
-  await page.getByRole("button", { name: "Next week" }).click();
+  await page.getByRole("button", { name: "Next week", exact: true }).click();
 
   const leftover = page.locator(".pmb-cell .riso-planner-card.leftover");
   await expect(leftover).toHaveCount(1);
@@ -185,7 +185,7 @@ test("cards: leftover = yellow border and tag, already have = blue border only, 
 test("an empty slot's card opens under its row and pushes the rows down; Nothing planned asks twice (ink, pink shadow); a note saves; tapping the slot again closes it", async ({ page }) => {
   await setup(page);
   await openPlanner(page);
-  await page.getByRole("button", { name: "Next week" }).click();
+  await page.getByRole("button", { name: "Next week", exact: true }).click();
 
   const lunchName = () => page.locator(".pmb-meal").nth(1).evaluate((el) => el.getBoundingClientRect().top);
   const before = await lunchName();
@@ -239,7 +239,7 @@ test("an empty slot's card opens under its row and pushes the rows down; Nothing
 test("Recipe makes the slot the search panel's target (a chip in the pill); + fills that slot; Browse and Close open and close the panel", async ({ page }) => {
   await setup(page);
   await openPlanner(page);
-  await page.getByRole("button", { name: "Next week" }).click();
+  await page.getByRole("button", { name: "Next week", exact: true }).click();
 
   const board = await page.locator(".pmb").boundingBox();
   const panel = await page.locator(".riso-planner-finder").boundingBox();
@@ -277,7 +277,7 @@ test("a planned meal's card: the status steps plain -> leftovers -> already have
   const recipe = await setup(page);
   await plan(page, recipe, mondayAfter(1), 0, "dinner");
   await openPlanner(page);
-  await page.getByRole("button", { name: "Next week" }).click();
+  await page.getByRole("button", { name: "Next week", exact: true }).click();
 
   await page.locator(".pmb-cell .riso-planner-card").click();
   const card = page.getByRole("dialog", { name: "Roast chicken" });
@@ -323,7 +323,7 @@ test("a status tap that cannot be saved puts the card back as it was and says so
   const recipe = await setup(page);
   await plan(page, recipe, mondayAfter(1), 0, "dinner");
   await openPlanner(page);
-  await page.getByRole("button", { name: "Next week" }).click();
+  await page.getByRole("button", { name: "Next week", exact: true }).click();
   await page.route("**/api/planner/*", (route) => (route.request().method() === "PUT" ? route.fulfill({ status: 500, json: { error: "nope" } }) : route.continue()));
 
   await page.locator(".pmb-cell .riso-planner-card").click();
@@ -339,7 +339,7 @@ test("a status tap that cannot be saved puts the card back as it was and says so
 test("the weekend's settings are in the calendar and match the desktop after a reload; the band is a dotted outline with an L for the evening before", async ({ page }) => {
   await setup(page);
   await openPlanner(page);
-  await page.getByRole("button", { name: "Next week" }).click();
+  await page.getByRole("button", { name: "Next week", exact: true }).click();
   await stickers(page).click();
   await page.locator(".phd-sticker.forward").click();
 
@@ -380,7 +380,7 @@ test("a long press picks a planned card up and drops it on a slot (two swap); a 
   const week = mondayAfter(1);
   await plan(page, recipe, week, 0, "dinner");
   await openPlanner(page);
-  await page.getByRole("button", { name: "Next week" }).click();
+  await page.getByRole("button", { name: "Next week", exact: true }).click();
   await page.waitForTimeout(400);
   const cells = page.locator(".pmb-cell");
   // cells are in day order, three meals each: index = day * 3 + meal (0 breakfast, 1 lunch, 2 supper)
@@ -465,7 +465,7 @@ test("« Clear » is a small link under each future day that has something plann
   const week = mondayAfter(1);
   await plan(page, recipe, week, 1, "dinner");
   await openPlanner(page);
-  await page.getByRole("button", { name: "Next week" }).click();
+  await page.getByRole("button", { name: "Next week", exact: true }).click();
   await expect(page.locator(".pmb-clear")).toHaveCount(1);
   await expect(page.locator(".pmb-clear")).toHaveText("Clear");
   const clear = await page.locator(".pmb-clear").boundingBox();
@@ -481,7 +481,7 @@ test("leftovers can be placed from a Main meal, on the board; the banner is stac
   const recipe = await setup(page);
   await plan(page, recipe, mondayAfter(1), 0, "dinner");
   await openPlanner(page);
-  await page.getByRole("button", { name: "Next week" }).click();
+  await page.getByRole("button", { name: "Next week", exact: true }).click();
 
   await page.locator(".pmb-cell .riso-planner-card").click();
   await page.getByRole("dialog", { name: "Roast chicken" }).getByRole("button", { name: "Use as a base" }).click();
@@ -558,7 +558,7 @@ test("the date pill opens the calendar panel: three dashes a day, a tapped day s
   await expect(calendar).toHaveCount(0);
 
   // Another week: the title does not change; the pill reads the dates; "Go to this week" is in the calendar.
-  await page.getByRole("button", { name: "Next week" }).click();
+  await page.getByRole("button", { name: "Next week", exact: true }).click();
   await expect(header.locator(".riso-planner-title")).toHaveText("This week's menu.");
   await expect(pill).not.toHaveText(/this week/);
   await pill.click();
@@ -590,7 +590,7 @@ test("a photo that fails to load does not hide the next photo shown in the same 
 
   const card = page.locator(".riso-planner-card");
   await expect(card.locator("img")).toHaveCSS("visibility", "hidden");
-  await page.getByRole("button", { name: "Next week" }).click();
+  await page.getByRole("button", { name: "Next week", exact: true }).click();
   await expect(card).toContainText("Good photo");
   await expect(card.locator("img")).toHaveCSS("visibility", "visible");
 });
@@ -610,7 +610,7 @@ for (const when of WHEN_FAILS) {
     const week = mondayAfter(1);
     await plan(page, recipe, week, 0, "dinner");
     await openPlanner(page);
-    await page.getByRole("button", { name: "Next week" }).click();
+    await page.getByRole("button", { name: "Next week", exact: true }).click();
     await page.waitForTimeout(400);
 
     const card = page.locator(".pmb-cell .riso-planner-card");
