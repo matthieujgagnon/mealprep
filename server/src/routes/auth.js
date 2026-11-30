@@ -47,6 +47,7 @@ function serializeUser(user, isAdmin = false) {
     weekendOn: user.weekendOn ?? true,
     weekendEve: user.weekendEve ?? true,
     shareUsage: Boolean(user.shareUsage),
+    welcomePending: Boolean(user.welcomePending),
     isAdmin,
   };
 }
@@ -100,6 +101,10 @@ authRouter.post("/signup", async (req, res) => {
         locale: normalizeLang(req.body.locale) || langOf(req),
         shareUsage,
         shareUsageAt: shareUsage ? new Date() : null,
+        // A new account opens on the welcome screen, where the person picks how to start
+        // (POST /api/auth/welcome). With NEW_ACCOUNT_EXAMPLES=off there is no welcome screen and
+        // the account starts empty (the browser tests' server runs that way, except two specs).
+        welcomePending: examplesEnabled(),
       },
     });
   } catch (err) {
@@ -125,19 +130,6 @@ authRouter.post("/signup", async (req, res) => {
   // fresh set for every other case (first user with no legacy data at all,
   // or any later signup).
   await seedPlaceholderRecipesForUser(user.id);
-
-  // Every new account starts with examples (lib/examples.js): recipes, a planned week and a
-  // stocked Inventory, in the account's language, all tagged « Exemple ». They come after the
-  // account is saved, in one transaction of their own that is all or nothing
-  // and gives up after 10 seconds, so whatever goes wrong here, the person is signed up: they
-  // only start without examples and « Ajouter des exemples » is in the account menu.
-  if (examplesEnabled()) {
-    try {
-      await createExamples(user.id, { lang: user.locale });
-    } catch (err) {
-      console.error("The example content could not be made for a new account; signup went ahead without it:", err);
-    }
-  }
 
   await createSession(res, user.id);
   rememberConsent(user.id, user.shareUsage);
@@ -169,6 +161,32 @@ authRouter.post("/login", async (req, res) => {
 authRouter.post("/logout", async (req, res) => {
   await destroySession(req, res);
   res.status(204).send();
+});
+
+// POST /api/auth/welcome { choice: "kitchen" | "examples" | "empty" } - the welcome screen's
+// answer, once per account. "examples" makes the example recipes, planned week and Inventory
+// (lib/examples.js, tagged « Exemple », removable in one tap): the person asked for them by
+// pressing "Look around first", which says what it adds. "kitchen" and "empty" make nothing here
+// (the kitchen picker adds its foods through its own confirmation, in the browser). If the
+// examples cannot be made the answer is still saved: the person starts without them, and
+// « Ajouter des exemples » is in the account menu.
+authRouter.post("/welcome", requireAuth, async (req, res) => {
+  const choice = req.body?.choice;
+  if (!["kitchen", "examples", "empty"].includes(choice)) {
+    return res.status(400).json(fail(req, "mustBeOneOf", { field: "choice", options: "kitchen, examples, empty" }));
+  }
+  const user = await prisma.user.findUnique({ where: { id: req.userId } });
+  let examples = false;
+  if (user.welcomePending && choice === "examples" && examplesEnabled()) {
+    try {
+      examples = Boolean(await createExamples(user.id, { lang: user.locale }));
+    } catch (err) {
+      console.error("The example content could not be made from the welcome screen; the account starts without it:", err);
+    }
+  }
+  const saved = user.welcomePending ? await prisma.user.update({ where: { id: user.id }, data: { welcomePending: false } }) : user;
+  if (user.welcomePending) recordUsage(user.id, "welcome", { detail: choice });
+  res.json({ ...serializeUser(saved, await checkAdmin(saved)), examples });
 });
 
 // GET /api/auth/me - the logged-in user, or 401 if not logged in. Used on

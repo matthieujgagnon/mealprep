@@ -20,8 +20,8 @@ New to the code? [docs/how-it-works.md](docs/how-it-works.md) maps the stack, fo
    APP_URL="http://localhost:5173"
    FEEDBACK_EMAIL_TO="...the address that should get an email for each feedback..."
    ```
-   Optional: `NEW_ACCOUNT_EXAMPLES=off` stops every new account starting with example recipes, a planned
-   week and an Inventory (on by default; set it on Render to turn them off without a deploy).
+   Optional: `NEW_ACCOUNT_EXAMPLES=off` stops a new account being asked how it wants to start (fill its
+   kitchen, look around with example recipes, a planned week and an Inventory, or start empty; on by default; set it on Render to turn them off without a deploy).
    `GEMINI_API_KEY` is only needed for flyer-deal extraction (uploading a flyer PDF/photo on the
    Flyers tab) and receipt import (the Inventory tab) — everything else works without it. `RESEND_API_KEY` (from
    [resend.com](https://resend.com), free tier is enough for a handful of accounts) and `EMAIL_FROM`

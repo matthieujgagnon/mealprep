@@ -40,13 +40,16 @@ describe.skipIf(!dbUp)("examples", () => {
     return { status: res.status, cookie: res.headers.get("set-cookie")?.split(";")[0], data: await res.json().catch(() => null) };
   }
 
-  // A new account, signed up the real way (with a code of its own), tracked for clean-up.
-  async function member(name, { locale = "fr" } = {}) {
+  // A new account, signed up the real way (with a code of its own), tracked for clean-up. It then
+  // answers the first open's question: "examples" ("Look around first") unless told otherwise
+  // (null: not answered yet).
+  async function member(name, { locale = "fr", welcome = "examples" } = {}) {
     const email = `${name}-${stamp}@example.com`;
     const res = await call("/api/auth/signup", { method: "POST", body: { email, password: "longenough1", locale } });
     expect(res.status).toBe(201);
     createdUsers.push(res.data.id);
-    return { cookie: res.cookie, id: res.data.id };
+    if (welcome) expect((await call("/api/auth/welcome", { method: "POST", cookie: res.cookie, body: { choice: welcome } })).status).toBe(200);
+    return { cookie: res.cookie, id: res.data.id, data: res.data };
   }
 
   const marked = (userId) => ({ userId, isExample: true });
@@ -90,8 +93,29 @@ describe.skipIf(!dbUp)("examples", () => {
     await prisma.$disconnect();
   });
 
-  describe("signup", () => {
-    it("starts the account with the examples, all marked, in the account's language", async () => {
+  describe("the first open", () => {
+    it("signup adds nothing and leaves the question open; the answer is saved once", async () => {
+      const { cookie, id, data } = await member("ask", { welcome: null });
+      expect(data.welcomePending).toBe(true);
+      expect(await tally(id)).toEqual({ recipes: 0, plannedMeals: 0, inventoryItems: 0 });
+      expect((await call("/api/auth/welcome", { method: "POST", cookie, body: { choice: "maybe" } })).status).toBe(400);
+      expect((await call("/api/auth/welcome", { method: "POST", body: { choice: "empty" } })).status).toBe(401);
+
+      const answered = await call("/api/auth/welcome", { method: "POST", cookie, body: { choice: "kitchen" } });
+      expect([answered.data.welcomePending, answered.data.examples]).toEqual([false, false]);
+      expect((await call("/api/auth/me", { cookie })).data.welcomePending).toBe(false);
+      // Answered: "examples" afterwards makes nothing (the account menu's « Ajouter des exemples » is the way then).
+      const again = await call("/api/auth/welcome", { method: "POST", cookie, body: { choice: "examples" } });
+      expect(again.data.examples).toBe(false);
+      expect(await tally(id)).toEqual({ recipes: 0, plannedMeals: 0, inventoryItems: 0 });
+    });
+
+    it("« Commencer à vide » makes no examples", async () => {
+      const { id } = await member("empty", { welcome: "empty" });
+      expect(await tally(id)).toEqual({ recipes: 0, plannedMeals: 0, inventoryItems: 0 });
+    });
+
+    it("« Jeter un coup d'œil » starts the account with the examples, all marked, in the account's language", async () => {
       const fr = await member("fr", { locale: "fr" });
       expect(await tally(fr.id)).toEqual(FULL);
       const recipes = await prisma.recipe.findMany({ where: marked(fr.id), include: { ingredients: true } });
@@ -133,13 +157,14 @@ describe.skipIf(!dbUp)("examples", () => {
       expect(cards.some((c) => c.isExample)).toBe(false);
     });
 
-    it("makes no examples when the switch is off", async () => {
+    it("asks nothing and makes no examples when the switch is off", async () => {
       process.env.NEW_ACCOUNT_EXAMPLES = "off";
-      const { id } = await member("off");
+      const { id, data } = await member("off");
+      expect(data.welcomePending).toBe(false);
       expect(await tally(id)).toEqual({ recipes: 0, plannedMeals: 0, inventoryItems: 0 });
     });
 
-    it("still works when making the examples fails: the account, and the session are both there", async () => {
+    it("still works when making the examples fails: the account and the session are there, and the question is answered", async () => {
       const original = prisma.$transaction.bind(prisma);
       // Only the examples' transaction (the one with a timeout) fails.
       vi.spyOn(prisma, "$transaction").mockImplementation((fn, options) => {
@@ -152,6 +177,8 @@ describe.skipIf(!dbUp)("examples", () => {
       expect(res.status).toBe(201);
       createdUsers.push(res.data.id);
       expect(res.cookie).toMatch(/^session=/);
+      const answered = await call("/api/auth/welcome", { method: "POST", cookie: res.cookie, body: { choice: "examples" } });
+      expect([answered.status, answered.data.welcomePending, answered.data.examples]).toEqual([200, false, false]);
       expect(await tally(res.data.id)).toEqual({ recipes: 0, plannedMeals: 0, inventoryItems: 0 });
       vi.restoreAllMocks();
       // Nothing half-made, and the account menu's « Ajouter des exemples » is open to them.

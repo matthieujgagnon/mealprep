@@ -27583,3 +27583,487 @@ body.no-select {
     font-size: 40px;
   }
 }
+
+/* ---- First open, and "Fill my kitchen" (components/FirstOpen.jsx) ------------------------------
+   One full-screen flow over the app: cream paper, thin ink lines, soft tints; blue only on the
+   one main button of each screen. */
+.fo {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  overflow-y: auto;
+  background: var(--riso-canvas);
+  color: var(--riso-ink);
+  font-family: var(--riso-font-body);
+}
+
+.fo-page {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 460px;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: 14px 16px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fo-welcome .fo-page {
+  padding-bottom: 24px;
+  justify-content: center;
+  gap: 22px;
+}
+
+.fo-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+}
+
+.fo-pick .fo-bar {
+  justify-content: flex-end;
+}
+
+.fo-eyebrow {
+  margin: 0 0 10px;
+  font: 500 11px var(--riso-font-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--riso-soft);
+}
+
+.fo-title {
+  margin: 0;
+  font: 800 44px/0.98 var(--riso-font-display);
+  letter-spacing: -0.025em;
+  outline: none;
+}
+
+.fo-title.small {
+  font-size: 34px;
+  line-height: 1;
+}
+
+.fo-title .accent {
+  color: var(--riso-accent);
+}
+
+.fo-lede {
+  margin: 12px 0 0;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--riso-soft);
+}
+
+.fo-fresh .fo-lede {
+  margin: 0;
+  font-size: 14px;
+}
+
+.fo-stickers {
+  display: flex;
+  gap: 12px;
+}
+
+.fo-sticker {
+  width: 76px;
+  height: 76px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid var(--riso-ink);
+  border-radius: 20px;
+  background: #fff3b0;
+  transform: rotate(-4deg);
+}
+
+.fo-sticker:nth-child(2) {
+  background: #ffd9ea;
+  transform: rotate(3deg) translateY(8px);
+}
+
+.fo-sticker:nth-child(3) {
+  background: #cdf3da;
+  transform: rotate(-2deg);
+}
+
+.fo .inv-card-photo {
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  object-fit: contain;
+  padding: 0;
+}
+
+.fo .inv-card-photo.placeholder {
+  font-size: 28px;
+}
+
+.fo .inv-card-photo.letter {
+  font: 800 22px var(--riso-font-display);
+}
+
+.fo-sticker .inv-card-photo {
+  width: 52px;
+  height: 52px;
+}
+
+.fo-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fo-choice {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 76px;
+  padding: 14px 18px;
+  text-align: left;
+  background: var(--riso-surface);
+  color: var(--riso-ink);
+  border: 2px solid var(--riso-ink);
+  border-radius: 20px;
+  font-family: inherit;
+}
+
+.fo-choice.primary {
+  background: var(--riso-accent);
+  color: var(--riso-surface);
+  box-shadow: var(--riso-shadow);
+}
+
+.fo-choice-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.fo-choice-text strong {
+  font: 800 21px/1.1 var(--riso-font-display);
+}
+
+.fo-choice-text span {
+  font-size: 13.5px;
+  font-weight: 500;
+  opacity: 0.9;
+}
+
+.fo-choice svg {
+  flex: none;
+}
+
+.fo-link {
+  cursor: pointer;
+  align-self: center;
+  min-height: 44px;
+  padding: 0 10px;
+  background: none;
+  border: none;
+  color: var(--riso-ink);
+  font: 600 14px var(--riso-font-body);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.fo-round {
+  cursor: pointer;
+  width: 44px;
+  height: 44px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--riso-surface);
+  color: var(--riso-ink);
+  border: 2px solid var(--riso-ink);
+  border-radius: 50%;
+}
+
+.fo-tabs {
+  display: flex;
+  gap: 8px;
+}
+
+.fo-tab {
+  cursor: pointer;
+  flex: 1;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 6px;
+  background: var(--riso-surface);
+  color: var(--riso-ink);
+  border: 1.5px solid var(--riso-ink);
+  border-radius: 99px;
+  font: 600 14px var(--riso-font-body);
+}
+
+.fo-tab.on {
+  background: var(--riso-ink);
+  color: var(--riso-surface);
+}
+
+.fo-tab-count {
+  min-width: 20px;
+  height: 20px;
+  box-sizing: border-box;
+  padding: 0 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 99px;
+  background: #fff3b0;
+  color: var(--riso-ink);
+  font: 500 11px var(--riso-font-mono);
+}
+
+.fo-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fo-search {
+  box-sizing: border-box;
+  width: 100%;
+  height: 46px;
+  padding: 0 16px;
+  background: var(--riso-surface);
+  color: var(--riso-ink);
+  border: 1.5px solid var(--riso-ink);
+  border-radius: 99px;
+  font: 500 16px var(--riso-font-body);
+}
+
+.fo-search::placeholder {
+  color: var(--riso-placeholder);
+}
+
+.fo-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.fo-tile,
+.fo-chip {
+  cursor: pointer;
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 6px 3px;
+  background: var(--riso-surface);
+  color: var(--riso-ink);
+  border: 1.5px solid var(--riso-ink);
+  border-radius: 14px;
+  font: 600 11px/1.15 var(--riso-font-body);
+}
+
+.fo-tile {
+  min-height: 84px;
+}
+
+.fo-tile.on {
+  background: #fff3b0;
+}
+
+.fo-chip {
+  width: 68px;
+  min-height: 74px;
+}
+
+.fo-tile-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-align: center;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+}
+
+.fo-check {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--riso-ink);
+  color: var(--riso-surface);
+}
+
+.fo-more {
+  cursor: pointer;
+  align-self: center;
+  min-height: 44px;
+  padding: 0 18px;
+  background: none;
+  color: var(--riso-ink);
+  border: 1.5px dashed var(--riso-ink);
+  border-radius: 99px;
+  font: 600 14px var(--riso-font-body);
+}
+
+.fo-foot {
+  position: sticky;
+  bottom: 0;
+  margin: 0 -16px;
+  padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 2px solid var(--riso-ink);
+  background: var(--riso-canvas);
+}
+
+.fo-foot.stacked {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.fo-count {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--riso-soft);
+}
+
+.fo-count strong {
+  font: 800 26px/1 var(--riso-font-display);
+  color: var(--riso-ink);
+}
+
+.fo-next {
+  cursor: pointer;
+  height: 54px;
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: var(--riso-accent);
+  color: var(--riso-surface);
+  border: 2px solid var(--riso-ink);
+  border-radius: 99px;
+  box-shadow: var(--riso-shadow);
+  font: 800 19px var(--riso-font-display);
+}
+
+.fo-next.wide {
+  width: 100%;
+}
+
+.fo-next:disabled,
+.fo-choice:disabled {
+  cursor: default;
+  opacity: 0.45;
+  box-shadow: none;
+}
+
+.fo-bands {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fo-band {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 2px solid var(--riso-ink);
+  border-radius: 20px;
+}
+
+.fo-band.first {
+  background: #ffd9ea;
+}
+
+.fo-band.week {
+  background: #fff3b0;
+}
+
+.fo-band.keeps {
+  background: #cdf3da;
+}
+
+.fo-band header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fo-band h2 {
+  margin: 0;
+  font: 800 21px/1 var(--riso-font-display);
+}
+
+.fo-band header span {
+  font: 500 11px var(--riso-font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.fo-band-foods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 30px;
+}
+
+.fo-band-empty {
+  align-self: center;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--riso-soft);
+}
+
+.fo-error {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--riso-danger);
+}
+
+.fo button:focus-visible,
+.fo-search:focus-visible {
+  outline: 3px solid var(--riso-accent);
+  outline-offset: 2px;
+}
+
+@media (min-width: 700px) {
+  .fo-page {
+    max-width: 560px;
+    padding-top: 32px;
+  }
+
+  .fo-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}

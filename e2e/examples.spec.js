@@ -18,6 +18,9 @@ async function signUp(page, email) {
   await page.fill('input[type="email"]', email);
   await page.fill('input[type="password"]', "testpass123");
   await page.getByRole("button", { name: /^(Create account|Créer le compte|Créer un compte)$/ }).click();
+  // The first open asks how to start (components/FirstOpen.jsx): "Look around first" is the examples.
+  await page.getByRole("button", { name: /Look around first|Jeter un coup d'œil/ }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.locator(".tab.active")).toBeVisible();
 }
 
