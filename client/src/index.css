@@ -27658,11 +27658,6 @@ body.no-select {
   color: var(--riso-soft);
 }
 
-.fo-fresh .fo-lede {
-  margin: 0;
-  font-size: 14px;
-}
-
 .fo-stickers {
   display: flex;
   gap: 12px;
@@ -27776,20 +27771,6 @@ body.no-select {
   text-underline-offset: 3px;
 }
 
-.fo-round {
-  cursor: pointer;
-  width: 44px;
-  height: 44px;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--riso-surface);
-  color: var(--riso-ink);
-  border: 2px solid var(--riso-ink);
-  border-radius: 50%;
-}
-
 .fo-tabs {
   display: flex;
   gap: 8px;
@@ -27859,8 +27840,7 @@ body.no-select {
   gap: 8px;
 }
 
-.fo-tile,
-.fo-chip {
+.fo-tile {
   cursor: pointer;
   position: relative;
   box-sizing: border-box;
@@ -27884,11 +27864,6 @@ body.no-select {
 
 .fo-tile.on {
   background: #fff3b0;
-}
-
-.fo-chip {
-  width: 68px;
-  min-height: 74px;
 }
 
 .fo-tile-name {
@@ -27945,18 +27920,6 @@ body.no-select {
   align-items: stretch;
 }
 
-.fo-count {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--riso-soft);
-}
-
-.fo-count strong {
-  font: 800 26px/1 var(--riso-font-display);
-  color: var(--riso-ink);
-}
-
 .fo-next {
   cursor: pointer;
   height: 54px;
@@ -27982,66 +27945,6 @@ body.no-select {
   cursor: default;
   opacity: 0.45;
   box-shadow: none;
-}
-
-.fo-bands {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.fo-band {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 14px;
-  border: 2px solid var(--riso-ink);
-  border-radius: 20px;
-}
-
-.fo-band.first {
-  background: #ffd9ea;
-}
-
-.fo-band.week {
-  background: #fff3b0;
-}
-
-.fo-band.keeps {
-  background: #cdf3da;
-}
-
-.fo-band header {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.fo-band h2 {
-  margin: 0;
-  font: 800 21px/1 var(--riso-font-display);
-}
-
-.fo-band header span {
-  font: 500 11px var(--riso-font-mono);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-.fo-band-foods {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  min-height: 30px;
-}
-
-.fo-band-empty {
-  align-self: center;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--riso-soft);
 }
 
 .fo-error {

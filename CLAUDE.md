@@ -37,11 +37,12 @@ The exceptions, which count as Matt confirming:
 
 - **Fill my kitchen** (« Remplir ma cuisine », `components/FirstOpen.jsx`, the lists in
   `lib/kitchenStart.js`): the first open's "Fill my kitchen" and the account menu's entry of the same
-  name. Matt taps the foods he has, then the "How fresh is it?" screen shows every one of them in its
-  band (Eat first, This week, Keeps), where a tap moves it. That screen is the confirmation: its
-  button "Add N to my kitchen" (« Ajouter N à ma cuisine ») is the confirm, and Back, "Do this
-  later" or leaving adds nothing. It adds through `handleAddPantryItem` (the `addItem` that `App.jsx`
-  gives `FirstOpen`), with no extra sheet, and only the foods shown on that screen.
+  name. Matt taps the foods he has (each ticked tile is one item, and each place's tab counts its
+  own), and the screen's one button, "Add N to my kitchen" (« Ajouter N à ma cuisine »), is the
+  confirm: nothing is in Inventory before it, and "Do this later" or leaving adds nothing. It adds
+  through `handleAddPantryItem` (the `addItem` that `App.jsx` gives `FirstOpen`), with no extra
+  sheet, only the ticked foods, each where its tab keeps it, with the app's own use-by guess and no
+  amount. It asks nothing about dates (Matt, Nov 30 2026): asking is for later, when a guess gets close.
 - **Examples** (« Exemple », `server/src/lib/examples.js`, content in `server/src/lib/exampleContent.js`):
   - **The first open's "Look around first"** (« Jeter un coup d'œil », `components/FirstOpen.jsx`,
     `POST /api/auth/welcome`). A new account is asked once how it wants to start

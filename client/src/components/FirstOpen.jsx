@@ -4,21 +4,23 @@ import { t } from "../i18n/index.js";
 import { capitalize } from "../lib/ingredientNames.js";
 import { ingredientName } from "../lib/ingredientDisplay.js";
 import { dateFromDays, daysFromDate, fallbackDays } from "../lib/inventoryForm.js";
-import { FRESH_BANDS, KITCHEN_FIRST, KITCHEN_FOODS, KITCHEN_PLACES, daysToSave, kitchenKey, nextBand, startBand } from "../lib/kitchenStart.js";
+import { KITCHEN_FIRST, KITCHEN_FOODS, KITCHEN_PLACES, kitchenKey } from "../lib/kitchenStart.js";
 import { ItemPhoto } from "./ItemPhoto.jsx";
 
 // The first open, and "Fill my kitchen" (design: the "Cookbook | First open" canvas, the calm
-// version). One full-screen flow of three screens, over the app:
+// version). One full-screen flow of two screens, over the app:
 //
 //   welcome  "What's in your kitchen?": Fill my kitchen, Look around first (the examples), or
 //            Start empty. Shown once, to an account that has just signed up (`user.welcomePending`).
 //   pick     "Tap what you have.": Fridge, Freezer and Pantry tabs, a grid of food tiles (the
 //            picture is the shared <ItemPhoto>, the name comes from the ingredient names table), a
-//            search that also takes a food that is not listed, and a counter beside Next.
-//   fresh    "How fresh is it?": the picked foods in three bands (Eat first, This week, Keeps), each
-//            where the app's use-by guess puts it; a tap moves a food to the next band.
-//            "Add N to my kitchen" is the confirmation that adds them (CLAUDE.md): until it is
-//            pressed nothing is in Inventory, and Back or closing adds nothing.
+//            search that also takes a food that is not listed, and a counter beside the button.
+//            "Add N to my kitchen" is the confirmation that adds the ticked foods (CLAUDE.md): until
+//            it is pressed nothing is in Inventory, and "Do this later" adds nothing.
+//
+// Setup asks nothing about dates (Matt, Nov 30 2026: a date asked at setup is a guess anyway). Each
+// food goes in with the app's own use-by guess for where it is kept, the same suggestion the Add
+// item form shows; asking "still good?" when a guess gets close belongs to the expired check-in.
 //
 //   start      "welcome" (the first open) or "pick" (Fill my kitchen from the account menu)
 //   onChoose   the welcome's answer ("kitchen" | "examples" | "empty"), saved on the account
@@ -31,8 +33,6 @@ export function FirstOpen({ start = "welcome", name, onChoose, addItem, onClose 
   const [picked, setPicked] = useState({}); // kitchenKey -> { place, name }
   const [more, setMore] = useState({});
   const [search, setSearch] = useState("");
-  const [guess, setGuess] = useState({}); // kitchenKey -> days until the guessed use-by (null: none)
-  const [band, setBand] = useState({}); // kitchenKey -> band id
   const [failed, setFailed] = useState(false);
   const top = useRef(null);
 
@@ -75,41 +75,18 @@ export function FirstOpen({ start = "welcome", name, onChoose, addItem, onClose 
   const own = pickedList.filter((food) => food.place === place && !listed.includes(food.name)).map((food) => food.name);
   const canAddTyped = typed.length > 1 && !found.some((food) => shown(food).toLowerCase() === typed.toLowerCase()) && !own.includes(typed);
 
-  // The use-by guesses for the last screen: asked once per picked food, the same suggestion the
-  // Add item form shows. A food with no answer simply keeps.
-  async function goToFresh() {
-    if (count === 0 || busy) return;
-    setBusy(true);
-    const guesses = { ...guess };
-    await Promise.all(
-      pickedList
-        .filter((food) => !(food.key in guesses))
-        .map(async (food) => {
-          try {
-            const res = await api.suggestPantryExpiration(food.name, food.place);
-            guesses[food.key] = daysFromDate(res?.expiresAt);
-          } catch {
-            guesses[food.key] = null;
-          }
-        })
-    );
-    setGuess(guesses);
-    setBand((prev) => Object.fromEntries(pickedList.map((food) => [food.key, prev[food.key] || startBand(guesses[food.key], food.place)])));
-    setFailed(false);
-    setBusy(false);
-    setScreen("fresh");
-  }
-
-  // The confirmation: every food shown goes in, where it is kept, with the use-by of its band.
-  // A food that would not save stays on the screen (the rest are in), so a retry adds it once.
+  // The confirmation: every ticked food goes in, where it is kept, with the app's use-by guess
+  // (what its place keeps by default when there is none). A food that would not save stays ticked
+  // (the rest are in), so a retry adds it once.
   async function addAll() {
-    if (busy) return;
+    if (count === 0 || busy) return;
     setBusy(true);
     let added = 0;
     const left = {};
     for (const food of pickedList) {
-      const days = daysToSave({ band: band[food.key], guessDays: guess[food.key], fallback: fallbackDays(food.place) });
       try {
+        const guess = await api.suggestPantryExpiration(food.name, food.place).catch(() => null);
+        const days = daysFromDate(guess?.expiresAt) ?? fallbackDays(food.place);
         // Saved under the name shown (French in French), like anything typed into Inventory.
         await addItem({ name: shown(food.name), location: food.place, expiresAt: dateFromDays(days) });
         added += 1;
@@ -126,14 +103,6 @@ export function FirstOpen({ start = "welcome", name, onChoose, addItem, onClose 
     onClose({ added, choice: "kitchen" });
   }
 
-  const back = (to) => (
-    <button type="button" className="fo-round" aria-label={t("firstOpen.back")} onClick={() => setScreen(to)}>
-      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M20 12H5" />
-        <path d="M11 5l-7 7 7 7" />
-      </svg>
-    </button>
-  );
   const arrow = (
     <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
       <path d="M4 12h15" />
@@ -241,58 +210,10 @@ export function FirstOpen({ start = "welcome", name, onChoose, addItem, onClose 
                 </button>
               )}
             </div>
-            <div className="fo-foot">
-              <p className="fo-count">
-                <strong>{count}</strong> {t("firstOpen.picked", { count })}
-              </p>
-              <button type="button" className="fo-next" disabled={count === 0 || busy} onClick={goToFresh}>
-                {t("firstOpen.next")}
-                {arrow}
-              </button>
-            </div>
-          </>
-        )}
-
-        {screen === "fresh" && (
-          <>
-            <div className="fo-bar">{back("pick")}</div>
-            <h1 id="fo-title" className="fo-title small" tabIndex={-1} ref={top}>
-              {t("firstOpen.freshTitle")} <span className="accent">{t("firstOpen.freshTitleAccent")}</span>
-              {t("firstOpen.freshTitleEnd")}
-            </h1>
-            <p className="fo-lede">{t("firstOpen.freshLede")}</p>
-            <div className="fo-bands">
-              {FRESH_BANDS.map(({ id }) => {
-                const foods = pickedList.filter((food) => band[food.key] === id);
-                return (
-                  <section key={id} className={`fo-band ${id}`} aria-label={t(`firstOpen.band.${id}`)}>
-                    <header>
-                      <h2>{t(`firstOpen.band.${id}`)}</h2>
-                      <span>{t(`firstOpen.bandWhen.${id}`)}</span>
-                    </header>
-                    <div className="fo-band-foods">
-                      {foods.map((food) => (
-                        <button
-                          key={food.key}
-                          type="button"
-                          className="fo-chip"
-                          aria-label={t("firstOpen.move", { name: shown(food.name), band: t(`firstOpen.band.${nextBand(id)}`) })}
-                          onClick={() => setBand((prev) => ({ ...prev, [food.key]: nextBand(id) }))}
-                        >
-                          <ItemPhoto item={{ name: food.name }} />
-                          <span className="fo-tile-name">{shown(food.name)}</span>
-                        </button>
-                      ))}
-                      {foods.length === 0 && <span className="fo-band-empty">{t("firstOpen.bandEmpty")}</span>}
-                    </div>
-                  </section>
-                );
-              })}
-            </div>
             <div className="fo-foot stacked">
               {failed && <p className="fo-error" role="alert">{t("firstOpen.failed")}</p>}
-              <button type="button" className="fo-next wide" disabled={busy || count === 0} onClick={addAll}>
-                {t("firstOpen.add", { count })}
+              <button type="button" className="fo-next wide" disabled={count === 0 || busy} onClick={addAll}>
+                {count === 0 ? t("firstOpen.addNone") : t("firstOpen.add", { count })}
               </button>
             </div>
           </>

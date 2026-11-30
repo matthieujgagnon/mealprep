@@ -1,10 +1,9 @@
-import { expect, realNow, specNow, test } from "./spec-clock.js";
-import { asSavedDay, quebecDayIn } from "./quebec-day.js";
+import { expect, realNow, test } from "./spec-clock.js";
 import { accountButton } from "./account-menu.js";
 
 // The first open, and "Fill my kitchen" (client/src/components/FirstOpen.jsx). A new account is
-// asked once how it wants to start; "Fill my kitchen" is the tap-what-you-have picker, whose "How
-// fresh is it?" screen is the Inventory confirmation (CLAUDE.md). Runs on the second server, the
+// asked once how it wants to start; "Fill my kitchen" is the tap-what-you-have picker, whose
+// "Add N to my kitchen" button is the Inventory confirmation (CLAUDE.md). Runs on the second server, the
 // one with examples on, because that is the one that asks (playwright.config.js).
 
 test.use({ viewport: { width: 390, height: 844 } });
@@ -38,11 +37,11 @@ test("the welcome asks once; Start empty adds nothing and never asks again", asy
   await expect(flow(page)).toHaveCount(0);
 });
 
-test("Fill my kitchen: nothing is added until the last screen's button, then every food is, where it is kept and dated by its band", async ({ page }) => {
+test("Fill my kitchen: nothing is added until the button, then every ticked food is, where it is kept, with a guessed use-by", async ({ page }) => {
   await signUp(page, uniqueEmail("fo-kitchen"));
   await flow(page).getByRole("button", { name: /Fill my kitchen/ }).click();
   await expect(flow(page).getByRole("heading", { name: "Tap what you have." })).toBeVisible();
-  await expect(flow(page).getByRole("button", { name: "Next" })).toBeDisabled();
+  await expect(flow(page).getByRole("button", { name: "Tap a food to start" })).toBeDisabled();
 
   await tile(page, "Milk").click();
   await tile(page, "Eggs").click();
@@ -54,22 +53,8 @@ test("Fill my kitchen: nothing is added until the last screen's button, then eve
   await flow(page).getByRole("searchbox").fill("Kimchi");
   await flow(page).getByRole("button", { name: "+ Add “Kimchi”" }).click();
   await expect(tile(page, "Kimchi")).toHaveAttribute("aria-pressed", "true");
-  await expect(flow(page).locator(".fo-count")).toHaveText("4 foods");
+  await expect(flow(page).getByRole("tab", { name: "Fridge 2" })).toBeVisible();
   expect(await json(page, "/api/pantry-inventory")).toEqual([]);
-
-  await flow(page).getByRole("button", { name: "Next" }).click();
-  await expect(flow(page).getByRole("heading", { name: "How fresh is it?" })).toBeVisible();
-  await expect(flow(page).locator(".fo-chip")).toHaveCount(4);
-  // Rice keeps; a tap moves it to Eat first (the next band round).
-  const keeps = flow(page).getByRole("region", { name: "Keeps" });
-  await expect(keeps.locator(".fo-chip", { hasText: "Rice" })).toBeVisible();
-  await keeps.locator(".fo-chip", { hasText: "Rice" }).click();
-  await expect(flow(page).getByRole("region", { name: "Eat first" }).locator(".fo-chip", { hasText: "Rice" })).toBeVisible();
-  // Back adds nothing, and the picks are still there.
-  await flow(page).getByRole("button", { name: "Back" }).click();
-  await expect(flow(page).locator(".fo-count")).toHaveText("4 foods");
-  expect(await json(page, "/api/pantry-inventory")).toEqual([]);
-  await flow(page).getByRole("button", { name: "Next" }).click();
 
   await flow(page).getByRole("button", { name: "Add 4 to my kitchen" }).click();
   await expect(flow(page)).toHaveCount(0);
@@ -82,8 +67,6 @@ test("Fill my kitchen: nothing is added until the last screen's button, then eve
     ["Rice", "pantry"],
   ]);
   expect(items.every((i) => i.isExample === false && i.expiresAt)).toBe(true);
-  // Rice was moved to Eat first: 2 days from today, whatever the guess was.
-  expect(items.find((i) => i.name === "Rice").expiresAt).toBe(asSavedDay(quebecDayIn(2, specNow())));
   expect((await json(page, "/api/examples")).counts.total).toBe(0);
 });
 
@@ -101,7 +84,6 @@ test("Do this later adds nothing; the account menu's Fill my kitchen opens the p
   await expect(flow(page).getByRole("heading", { name: "Touchez ce que vous avez." })).toBeVisible();
   await expect(tile(page, "Lait")).toBeVisible();
   await tile(page, "Lait").click();
-  await flow(page).getByRole("button", { name: "Suivant" }).click();
   await flow(page).getByRole("button", { name: "Ajouter 1 à ma cuisine" }).click();
   await expect(flow(page)).toHaveCount(0);
   expect((await json(page, "/api/pantry-inventory")).map((i) => i.name)).toEqual(["Lait"]);
