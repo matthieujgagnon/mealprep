@@ -33,7 +33,8 @@ const RULES = [
   ["household", /\b(paper towels?|essuie-tout|toilet paper|papier hygi[eé]nique|tissues?|mouchoirs?|detergent|d[eé]tersif|dish soap|savon|soap|shampo+ing|shampoo|conditioner|revitalisant|toothpaste|dentifrice|deodorant|d[eé]odorant|diapers?|couches?|wipes|lingettes|garbage bags?|sacs? (à|a) ordures|aluminum foil|papier d'aluminium|plastic wrap|batter(y|ies)|piles|bleach|javel|cleaner|nettoyant|razors?|rasoirs?|lotion|cosmetics?|vitamins?|pet food|nourriture pour (chats?|chiens?)|cat food|dog food|litter|liti[eè]re|light bulbs?|ampoules?)\b/i],
   // Fish named after something else: Blue Water's breaded fillets aren't
   // water, High Liner's fish & chips aren't snacks.
-  ["seafood", /\b(fish sticks?|fish fillets?|fish & chips|fish and chips|filets? de poissons?|b[aâ]tonnets de poissons?|poissons? pan[eé]s?|blue water|high liner)\b/i],
+  // A shrimp ring comes with its sauce, but it isn't a sauce.
+  ["seafood", /\b(fish sticks?|fish fillets?|fish & chips|fish and chips|filets? de poissons?|b[aâ]tonnets de poissons?|poissons? pan[eé]s?|blue water|high liner|shrimp rings?|anneaux? de crevettes|shrimp cocktail|cocktail de crevettes|shrimp platters?|plateaux? de crevettes)\b/i],
   // "Drumstick" is also a Nestlé ice-cream cone.
   ["frozen", /\b(friandises glac[eé]es|frozen treats|ice cream cones?|drumstick ou friandises|drumstick cones?)\b/i],
   ["frozen", /\b(frozen|surgel[eé]e?s?|congel[eé]e?s?|ice cream|cr[eè]me glac[eé]e|gelato|sorbet|popsicles?|frozen pizza|frites surgel[eé]es|superfries|waffles? frozen)\b/i],

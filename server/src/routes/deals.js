@@ -5,7 +5,9 @@ import { loadBaselines } from "../lib/baselines.js";
 import { compareToBaseline, findBaseline } from "../lib/statcan.js";
 import { tidyDealTitle } from "../lib/dealTitle.js";
 import { AISLES, aisleFor } from "../lib/dealAisle.js";
-import { buildHistoryIndex, comparablePrice, findHistory, monthlySeries } from "../lib/priceCompare.js";
+import { buildHistoryIndex, comparablePrice, findHistory, monthlySeries, usualPrice, weekOf } from "../lib/priceCompare.js";
+import { groupWithFixes, plateKindOf } from "../lib/productGroups.js";
+import { loadProductFixes } from "../lib/productMatches.js";
 import { checkDealPhoto, loadDealPhoto } from "../lib/dealPhoto.js";
 import { fail } from "../lib/i18n.js";
 
@@ -51,14 +53,22 @@ export function lastSixMonths(now = new Date()) {
 //                 monthly Quebec average) - the first one that exists
 //   history     - one bar per month for the detail chart; for "quebec",
 //                 StatCan's last six published months
+//   usualPrice  - the middle of the past weeks' prices, this week left out:
+//                 what "save $X" is measured from when the flyer prints no
+//                 regular price (never the 6-month high)
+//   pastLow     - the lowest price before this week, so "lowest in 6
+//                 months" means lower than every earlier week
+//   pastWeeks   - how many earlier weeks those two rest on
 //   isNew       - true when none of the three exists yet.
-export function withPriceHistory(deals, history, now = new Date(), baselines = []) {
+// `fixes` are a person's corrections from the product database.
+export function withPriceHistory(deals, history, now = new Date(), baselines = [], fixes = null) {
   const cutoff = now.getTime() - SIX_MONTHS_MS;
   const months = lastSixMonths(now);
   const recent = history.filter(
     (row) => row.unitPrice != null && row.unitBasis && (!row.createdAt || new Date(row.createdAt).getTime() >= cutoff)
   );
-  const index = buildHistoryIndex(recent, now);
+  const index = buildHistoryIndex(recent, now, fixes);
+  const thisWeek = weekOf(now);
 
   return deals.map((deal) => {
     const compare = comparablePrice(deal);
@@ -71,8 +81,12 @@ export function withPriceHistory(deals, history, now = new Date(), baselines = [
       const last = series[series.length - 1];
       last.price = last.price == null ? compare.price : Math.min(last.price, compare.price);
       const prices = [...found.entries.map((e) => e.price), compare.price];
+      const past = found.entries.filter((e) => e.week !== thisWeek);
       return {
         ...base,
+        usualPrice: usualPrice(found.entries, thisWeek),
+        pastLow: past.length ? Math.min(...past.map((e) => e.price)) : null,
+        pastWeeks: new Set(past.map((e) => e.week)).size,
         isNew: false,
         rangeSource: found.source,
         // How many different weeks of flyer prices the range rests on (this
@@ -105,7 +119,7 @@ export function withPriceHistory(deals, history, now = new Date(), baselines = [
   });
 }
 
-async function attachPriceHistory(userId, deals, baselines) {
+async function attachPriceHistory(userId, deals, baselines, fixes) {
   const eligible = deals.filter((d) => d.unitPrice != null && d.unitBasis);
   if (eligible.length === 0) return deals;
 
@@ -114,7 +128,7 @@ async function attachPriceHistory(userId, deals, baselines) {
     where: { userId, unitPrice: { not: null }, unitBasis: { not: null }, createdAt: { gte: cutoff } },
     select: { matchName: true, item: true, store: true, unitBasis: true, unitPrice: true, createdAt: true },
   });
-  return withPriceHistory(deals, history, new Date(), baselines);
+  return withPriceHistory(deals, history, new Date(), baselines, fixes);
 }
 
 // Attaches Quebec's average price for the same product (Statistics Canada,
@@ -183,16 +197,19 @@ const dealsCache = new Map(); // userId -> { sig, full, lite }
 const MAX_CACHED_USERS = 50;
 
 async function dealsSignature(userId) {
-  const [groups, base] = await Promise.all([
+  const [groups, base, fixes] = await Promise.all([
     prisma.flyerDeal.groupBy({ by: ["isCurrent"], where: { userId }, _count: { _all: true }, _max: { createdAt: true } }),
     prisma.priceBaseline.aggregate({ _count: { _all: true }, _max: { updatedAt: true } }),
+    // A fix in the product database changes which prices compare.
+    prisma.productMatch.aggregate({ where: { source: { not: "rule" } }, _count: { _all: true }, _max: { updatedAt: true } }),
   ]);
   const deals = groups
     .map((g) => `${g.isCurrent}:${g._count._all}:${g._max.createdAt?.getTime() ?? 0}`)
     .sort()
     .join("|");
   // The date matters too: "ends in 2 days" and the 6 months shift daily.
-  return `${deals}#${base._count._all}:${base._max.updatedAt?.getTime() ?? 0}#${new Date().toISOString().slice(0, 10)}`;
+  const fixSig = `${fixes._count._all}:${fixes._max.updatedAt?.getTime() ?? 0}`;
+  return `${deals}#${base._count._all}:${base._max.updatedAt?.getTime() ?? 0}#${fixSig}#${new Date().toISOString().slice(0, 10)}`;
 }
 
 // The other tabs only need each deal's price and how it compares, not the
@@ -210,7 +227,14 @@ async function buildDeals(userId, timer) {
     orderBy: { createdAt: "desc" },
   });
   timer.mark("query");
-  const rows = found.map((row) => ({ ...row, item: tidyDealTitle(row.item), aisle: aisleFor(row) })); // stored as printed; shown tidy
+  const fixes = await loadProductFixes();
+  // Stored as printed; shown tidy. The product group is read from the name
+  // as printed, the same way the product database keeps it.
+  const rows = found.map((row) => {
+    const aisle = aisleFor(row);
+    const productGroup = groupWithFixes({ ...row, aisle }, fixes);
+    return { ...row, item: tidyDealTitle(row.item), aisle, productGroup, plateKind: plateKindOf(productGroup) };
+  });
   timer.mark("tidy");
 
   if (rows.length === 0) {
@@ -228,7 +252,7 @@ async function buildDeals(userId, timer) {
   const stores = [...new Set(rows.map((r) => r.store))];
   const baselines = await loadBaselines();
   timer.mark("baselines");
-  const withHistory = await attachPriceHistory(userId, rows, baselines);
+  const withHistory = await attachPriceHistory(userId, rows, baselines, fixes);
   timer.mark("history");
   const withTips = attachFreezeTips(withHistory);
   timer.mark("freeze");

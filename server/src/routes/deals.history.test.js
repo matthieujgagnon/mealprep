@@ -24,7 +24,7 @@ describe("withPriceHistory", () => {
       row(6.49, "2026-05-20"),
       row(7.99, "2026-07-10"),
       row(4.49, "2026-09-25"),
-      row(2.0, "2026-07-10", { store: "Super C" }), // another store: not the same deal
+      row(2.0, "2026-07-10", { matchName: "rotisserie chicken breast", item: "Poitrine de poulet rôtie" }), // cooked: another product
       row(1.0, "2026-07-10", { unitBasis: "each" }), // another unit: not comparable
       row(0.5, "2025-12-01"), // older than six months
     ];
@@ -38,6 +38,25 @@ describe("withPriceHistory", () => {
       { month: "2026-09", price: 4.49 },
     ]);
     expect(deal).toMatchObject({ sixMonthLow: 4.49, sixMonthHigh: 7.99, isNew: false });
+    // The usual price is the middle of the past weeks, this week left out;
+    // the past low is the lowest before this week.
+    expect(deal).toMatchObject({ usualPrice: 6.49, pastLow: 5.99, pastWeeks: 3 });
+  });
+
+  it("keeps one history per product across stores, never mixing groups", () => {
+    const shrimp = (store, unitPrice, createdAt, item) => ({ store, unitPrice, unitBasis: "each", createdAt: new Date(createdAt), item, matchName: undefined });
+    const raw = "Crevettes crues décortiquées 31/40, 340 g";
+    const ring = "Anneau de crevettes cuites avec sauce, 340 g";
+    const current = shrimp("IGA", 7.99, "2026-09-29", raw);
+    const history = [
+      shrimp("Metro", 9.99, "2026-08-05", raw),
+      shrimp("Maxi", 10.99, "2026-08-26", raw),
+      shrimp("Super C", 12.99, "2026-09-02", ring), // a shrimp ring: its own product
+      shrimp("Metro", 13.99, "2026-07-15", ring),
+      current,
+    ];
+    const [deal] = withPriceHistory([current], history, NOW);
+    expect(deal).toMatchObject({ rangeSource: "stores", pastLow: 13.33, sixMonthHigh: 14.66, usualPrice: 14, pastWeeks: 2 });
   });
 
   it("marks a first-time price as new, with only this month filled in", () => {

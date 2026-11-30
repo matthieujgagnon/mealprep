@@ -626,6 +626,22 @@ model PriceBaseline {
   updatedAt DateTime @updatedAt
 }
 
+// The product database: every flyer item name seen, and the small product
+// group it belongs to ("shrimp-raw", "shrimp-ring", "chicken-parts", "rice",
+// "veg"...; see lib/productGroups.js). The same for every account, so no
+// userId. Prices are only compared inside one group. Kept so each name is
+// sorted once, and so a person's fix ("admin") always wins over the rules.
+model ProductMatch {
+  id        String   @id @default(cuid())
+  name      String   @unique // the flyer item name, lowercase, no accents, spaces squeezed
+  groupId   String // a PRODUCT_GROUPS id, or an aisle id when no finer group fits
+  source    String   @default("rule") // "rule" (the fixed rules, kept up to date) | "admin" (a person's fix, never overwritten)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([groupId])
+}
+
 // A code that let one person (or a few) sign up while the app was invite-only
 // (until 2026-11). Signup no longer asks for one; the rows are kept for
 // history (who joined with which code) and nothing reads or writes them now.

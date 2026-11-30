@@ -4,6 +4,7 @@ import { GoogleGenAI, Type, ApiError } from "@google/genai";
 import { prisma } from "../lib/prisma.js";
 import { buildImportReport, HISTORY_WINDOW_MS } from "../lib/importReport.js";
 import { currentDeals, forgetDeals } from "./deals.js";
+import { keepProductMatches } from "../lib/productMatches.js";
 import { listFlippStores, isValidPostalCode } from "../lib/flipp.js";
 import {
   getOrCreateSettings,
@@ -199,6 +200,7 @@ flyersRouter.post("/upload", upload.single("file"), async (req, res) => {
         update: { mimeType: req.file.mimetype, data: req.file.buffer },
       }),
     ]);
+    await keepProductMatches(deals);
 
     res.status(201).json({ store: source, count: deals.length });
   } catch (err) {

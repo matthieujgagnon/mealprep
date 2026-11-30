@@ -1717,7 +1717,7 @@ export const en = {
   deals: {
     whyRegular: "off the regular price",
     whyQuebec: "under Quebec's average",
-    whySixMonth: "under its 6-month high",
+    whyUsual: "under its usual price",
     savingPct: "{pct}% {why}",
     verdictNotPrice: "Not a price",
     verdictStockUp: "Stock up",

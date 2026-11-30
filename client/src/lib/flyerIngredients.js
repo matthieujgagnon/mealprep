@@ -218,8 +218,9 @@ export function tilePrice(deal) {
 
 // How much a deal saves, from the best evidence it has: the flyer's own
 // regular price ("Reg. $6.99", "save $1"), a price at least 10% under
-// Quebec's average (Statistics Canada), or this week's price against the
-// highest of its last 6 months. { pct: 0-1, why } or null; an amount-off
+// Quebec's average (Statistics Canada), or this week's price against its
+// usual price (the middle of its past weeks, GET /api/deals usualPrice) -
+// never against the highest week, which made every sale look bigger. { pct: 0-1, why } or null; an amount-off
 // tile with no price ("$3.00 off") still counts as on sale, with no pct.
 export function dealSavings(deal) {
   if (!deal) return null;
@@ -231,10 +232,9 @@ export function dealSavings(deal) {
   if (deal.baseline?.pct != null && deal.baseline.pct <= -10) {
     options.push({ pct: -deal.baseline.pct / 100, why: t("deals.whyQuebec") });
   }
-  const pos = rangePosition(deal);
   const cur = deal.comparePrice ?? deal.unitPrice;
-  if (pos != null && pos <= 0.25 && deal.sixMonthHigh > cur) {
-    options.push({ pct: (deal.sixMonthHigh - cur) / deal.sixMonthHigh, why: t("deals.whySixMonth") });
+  if (deal.rangeSource !== "quebec" && deal.usualPrice > cur && cur != null) {
+    options.push({ pct: (deal.usualPrice - cur) / deal.usualPrice, why: t("deals.whyUsual") });
   }
   const best = options.sort((a, b) => b.pct - a.pct)[0];
   return best && best.pct >= 0.05 ? { pct: Math.min(best.pct, 0.95), why: best.why } : null;
@@ -273,8 +273,9 @@ export function dealVerdict(deal) {
   const vsQuebec = deal.baseline?.pct;
   const pctText = savingText(saving);
   const freezes = deal.freezeTip ? t("deals.andFreezes") : "";
-  if (saving && ((pos != null && pos <= 0.05) || (saving.pct != null && saving.pct >= 0.25))) {
-    const why = pos != null && pos <= 0.05 ? t("deals.lowest6") : upperFirst(pctText);
+  const low = isSixMonthLow(deal);
+  if (saving && (low || (saving.pct != null && saving.pct >= 0.25))) {
+    const why = low ? t("deals.lowest6") : upperFirst(pctText);
     return { key: "stock-up", label: t("deals.verdictStockUp"), reason: `${why}${freezes}.` };
   }
   if (saving) return { key: "buy", label: t("deals.verdictBuy"), reason: `${upperFirst(pctText)}.` };
@@ -296,6 +297,16 @@ export function unitLabel(basis) {
   if (basis === "L") return t("deals.perL");
   if (basis === "kg") return t("deals.perKg");
   return t("deals.perEach");
+}
+
+// "Lowest in 6 months": at or under every earlier week's price, with at
+// least 6 earlier weeks to go on. With fewer weeks it's only "still
+// learning", however low it is.
+export const MIN_WEEKS_FOR_LOW = 6;
+export function isSixMonthLow(deal) {
+  if (!deal || deal.isNew || deal.rangeSource === "quebec" || deal.pastLow == null) return false;
+  const cur = deal.comparePrice ?? deal.unitPrice;
+  return cur != null && (deal.pastWeeks ?? 0) >= MIN_WEEKS_FOR_LOW && cur <= deal.pastLow;
 }
 
 // Where a deal sits in its own 6-month range: 0 = the low, 1 = the high.
@@ -419,6 +430,7 @@ export function buildIngredients(deals, { store = null, storeOrder = [], today =
       gap,
       best,
       t: pos,
+      low: isSixMonthLow(best),
       saving,
       onSale: !!saving,
       // "Best deal": the biggest real saving first, then a low spot in its

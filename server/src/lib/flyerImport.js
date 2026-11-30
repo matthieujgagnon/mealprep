@@ -5,6 +5,7 @@
 import { prisma } from "./prisma.js";
 import { fetchFlippDeals, isValidPostalCode, normalizePostalCode, toMatchName } from "./flipp.js";
 import { refreshBaselinesIfDue } from "./baselines.js";
+import { keepProductMatches } from "./productMatches.js";
 import { findAmountOffSavedAsPrice, findPerLbSavedEach, HISTORY_WINDOW_MS } from "./importReport.js";
 
 export const FLIPP_SOURCE = "Flipp";
@@ -108,6 +109,7 @@ async function saveCurrentDeals(userId, deals) {
     prisma.flyerDeal.updateMany({ where: retire, data: { isCurrent: false } }),
     ...(deals.length ? [prisma.flyerDeal.createMany({ data: deals.map((d) => ({ ...d, userId, source: FLIPP_SOURCE })) })] : []),
   ]);
+  await keepProductMatches(deals);
   return stores;
 }
 
