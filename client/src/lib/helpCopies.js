@@ -119,7 +119,7 @@ export const HELP_COPIES = {
   viewTabs: {
     kind: "group",
     cls: "riso-segmented",
-    items: [{ label: "grocery.viewStore", active: true }, { label: "grocery.viewAisle" }, { label: "grocery.viewRecipe" }],
+    items: [{ label: "grocery.viewStore", active: true }, { label: "grocery.viewAisle" }, { label: "grocery.viewRecipe" }, { label: "grocery.viewCompare" }],
   },
   dealTag: { kind: "deal" },
   grip: { kind: "icon", cls: "riso-group-grip", glyph: "⠿" },

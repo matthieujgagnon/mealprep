@@ -146,6 +146,8 @@ export const api = {
   removeFromPlanner: (id) => request(`/planner/${id}`, { method: "DELETE" }),
 
   getDeals: () => request("/deals"),
+  // Compare stores (grocery list): the last flyer price at each store, and Quebec's averages.
+  getComparePrices: () => request("/deals/compare-prices"),
   // Deals to treat as real prices. Without an uploaded flyer the server sends
   // sample deals (isMockData) so the Flyers page has something to show -
   // those must never show up as "on sale" anywhere else.

@@ -32,6 +32,7 @@ import { parseDateKey, toDateKey } from "../lib/dates.js";
 import { brandOf, dealSavings } from "../lib/flyerIngredients.js";
 import { Segmented, HintStrip } from "./RisoControls.jsx";
 import { StoreMode } from "./StoreMode.jsx";
+import { StoreCompare } from "./StoreCompare.jsx";
 import { GroceryItem } from "./GroceryItem.jsx";
 import { useInventoryLinks } from "./InventoryLinkPopup.jsx";
 import { GroceryCart, GroceryHowItWorks, GroupFooter } from "./GroceryParts.jsx";
@@ -98,6 +99,8 @@ const VIEWS = [
   { id: "store", get label() { return t("grocery.viewStore"); } },
   { id: "aisle", get label() { return t("grocery.viewAisle"); } },
   { id: "recipe", get label() { return t("grocery.viewRecipe"); } },
+  // The list priced at every store, side by side (StoreCompare).
+  { id: "compare", get label() { return t("grocery.viewCompare"); } },
 ];
 
 // One item in a list: the shared GroceryItem, with the brand worked out from
@@ -1083,6 +1086,8 @@ export function GroceryList({
             <p className="riso-empty">{t("grocery.nothingPlanned")}</p>
           ) : groups.length === 0 ? (
             <p className="riso-empty">{allBought ? t("grocery.groceriesDone") : t("grocery.nothingToBuy")}</p>
+          ) : view === "compare" ? (
+            <StoreCompare items={shoppingItems.filter((i) => !checked[i.key])} deals={deals} />
           ) : view === "store" ? (
             <DndContext
               sensors={sensors}

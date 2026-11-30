@@ -13418,11 +13418,12 @@ button.account-menu-row:hover {
 
   .riso-grocery-header .riso-segmented {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(4, 1fr);
   }
 
   .riso-grocery-header .riso-segmented button {
     height: 40px;
+    padding-inline: 4px;
   }
 
   .riso-grocery-share {
@@ -28086,4 +28087,213 @@ body.no-select {
   .fo-grid {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
+}
+
+/* Grocery: Compare stores (components/StoreCompare.jsx). One card per store,
+   the same fixed-height rows in each, so an item lines up across stores;
+   the cards swipe sideways on a phone. */
+.riso-compare {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.riso-compare-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  font-size: 13px;
+  color: var(--riso-muted);
+  align-items: center;
+}
+.riso-compare-key i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 6px;
+  vertical-align: 1px;
+}
+.riso-compare-key i.sale {
+  background: var(--riso-green);
+}
+.riso-compare-key i.est {
+  border: 1.5px dashed var(--riso-muted);
+  width: 9px;
+  height: 9px;
+}
+.riso-compare-key .low {
+  color: var(--riso-green-text);
+  font-weight: 600;
+}
+.riso-compare-scroller {
+  overflow-x: auto;
+  padding: 4px 8px 16px 4px;
+  margin: 0 -4px;
+  scroll-snap-type: x mandatory;
+}
+.riso-compare-stores {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 280px;
+  gap: 14px;
+  width: max-content;
+}
+.riso-compare-store {
+  background: var(--riso-surface);
+  border: 1.5px solid var(--riso-ink);
+  border-radius: 18px;
+  overflow: hidden;
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+}
+.riso-compare-store.best {
+  box-shadow: 5px 5px 0 var(--riso-green-text);
+}
+.riso-compare-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  height: 64px;
+  border-bottom: 1px solid var(--riso-dash);
+}
+.riso-compare-logo {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 15px;
+  flex: none;
+  border: 1.5px solid var(--riso-ink);
+}
+.riso-compare-name {
+  font-family: var(--riso-font-display);
+  flex: 1;
+  min-width: 0;
+  font-size: 17px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.riso-compare-pill {
+  font-family: var(--riso-font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.05em;
+  border-radius: 999px;
+  padding: 3px 8px;
+  background: var(--riso-green-tint);
+  color: var(--riso-green-text);
+  white-space: nowrap;
+}
+.riso-compare-pill.more {
+  background: var(--riso-track);
+  color: var(--riso-muted);
+}
+.riso-compare-row {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  height: 68px;
+  padding: 0 14px;
+  border-top: 1px solid var(--riso-dash);
+}
+.riso-compare-head + .riso-compare-row {
+  border-top: 0;
+}
+.riso-compare-row .riso-deal-photo {
+  border-radius: 12px;
+}
+.riso-compare-text {
+  min-width: 0;
+}
+.riso-compare-text b {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 1.2;
+}
+.riso-compare-text span {
+  font-size: 12px;
+  color: var(--riso-muted);
+}
+.riso-compare-price {
+  text-align: right;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  min-width: 78px;
+  max-width: 110px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.riso-compare-price.none {
+  cursor: default;
+  color: var(--riso-muted);
+}
+.riso-compare-price b {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+}
+.riso-compare-price b::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: transparent;
+}
+.riso-compare-price.none b::before {
+  display: none;
+}
+.riso-compare-price.sale b::before {
+  background: var(--riso-green);
+}
+.riso-compare-price.est b {
+  border-bottom: 1.5px dashed var(--riso-muted);
+}
+.riso-compare-price.low b {
+  color: var(--riso-green-text);
+}
+.riso-compare-price small {
+  display: block;
+  font-size: 11.5px;
+  color: var(--riso-muted);
+  line-height: 1.25;
+}
+.riso-compare-foot {
+  margin-top: auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 14px;
+  height: 64px;
+  border-top: 1px solid var(--riso-ink);
+}
+.riso-compare-foot span {
+  font-size: 12.5px;
+  color: var(--riso-muted);
+}
+.riso-compare-foot b {
+  font-family: var(--riso-font-display);
+  font-size: 22px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.riso-compare-store.best .riso-compare-foot b {
+  color: var(--riso-green-text);
+}
+.riso-compare-note {
+  font-size: 13px;
+  color: var(--riso-muted);
+  margin: 0;
 }
