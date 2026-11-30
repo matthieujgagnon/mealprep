@@ -17517,6 +17517,7 @@ body.no-select {
 .riso-help-source-link-label {
   flex: 1;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .riso-help-source-link-arrow {
@@ -18055,6 +18056,7 @@ body.no-select {
 .riso-admin-namecard-meta .riso-admin-name-uses {
   flex: 1 1 12em;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .riso-admin-status {
@@ -25997,6 +25999,7 @@ body.no-select {
 .riso-fbi-detail dd {
   margin: 0;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .riso-fbi-actions {
@@ -26154,6 +26157,7 @@ body.no-select {
 
 .riso-linkpop-name {
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .riso-linkpop-shelf {

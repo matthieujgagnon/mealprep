@@ -349,11 +349,14 @@ test.describe("the Feedback inbox", () => {
     await page.locator(".app-header").getByRole("button", { name: "Account" }).click();
     // An account with no examples (these test accounts start without) is offered "Add examples" too,
     // once the app has read that it has none: the list is checked until it shows.
-    await expect(page.locator(".app-header-avatar-menu button")).toHaveText(["Help", "Send feedback", "Fill my kitchen", "Add examples", "Admin", "Feedback inbox", "Stats", "Sharing usage: off", "Privacy", "Log out"]);
-    await page.getByRole("button", { name: "Feedback inbox" }).click();
+    // The rows in their groups, then the admin box's three tiles, then Log out.
+    await expect(page.locator(".app-header-avatar-menu :is(.account-menu-row, .account-menu-tile)")).toHaveText(["Fill my kitchen", "Add examples", "Help", "Send feedback", "Privacy", "Sharing usage", "Tools", "Inbox", "Stats", "Log out"]);
+    await expect(page.locator(".account-menu-admin")).toBeVisible();
+    await page.getByRole("button", { name: "Inbox", exact: true }).click();
     await expect(page).toHaveURL(/\/admin\/feedback$/);
     await page.locator(".app-header").getByRole("button", { name: "Account" }).click();
-    await page.getByRole("button", { name: "Admin", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Inbox", exact: true })).toHaveAttribute("aria-current", "page");
+    await page.getByRole("button", { name: "Tools", exact: true }).click();
     await expect(page).toHaveURL(/\/admin$/);
     await page.goBack();
     await expect(page).toHaveURL(/\/admin\/feedback$/);
@@ -363,7 +366,8 @@ test.describe("the Feedback inbox", () => {
   test("a tester doesn't see the inbox, is refused on its address, and the routes answer 401 and 403", async ({ page, browser }) => {
     await signUp(page, uniqueEmail("fb-member"));
     await page.locator(".app-header").getByRole("button", { name: "Account" }).click();
-    await expect(page.locator(".app-header-avatar-menu button")).toHaveText(["Help", "Send feedback", "Fill my kitchen", "Add examples", "Sharing usage: off", "Privacy", "Log out"]);
+    await expect(page.locator(".app-header-avatar-menu :is(.account-menu-row, .account-menu-tile)")).toHaveText(["Fill my kitchen", "Add examples", "Help", "Send feedback", "Privacy", "Sharing usage", "Log out"]);
+    await expect(page.locator(".account-menu-admin")).toHaveCount(0);
 
     await page.goto("/admin/feedback");
     await expect(page.getByRole("alert")).toContainText("Not allowed.");

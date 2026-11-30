@@ -1,7 +1,6 @@
 import { expect, realNow, test } from "./spec-clock.js";
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
-import { accountButton } from "./account-menu.js";
 
 // Open signup and the Stats page. Anyone signs up with no code; the "help improve
 // the app" box is off unless ticked, and only a person who ticked it has their
@@ -61,7 +60,12 @@ test("signup needs no code, and only a person who ticked the box is logged", asy
   expect(await prisma.usageEvent.count({ where: { userId: quietUser.id } })).toBe(0);
 
   // The account menu switches it on, and says so.
-  await (await accountButton(other, "Sharing usage: off")).click();
+  // It is a switch, off for now, and the menu stays open while it flips.
+  await other.locator(".app-header").getByRole("button", { name: "Account" }).click();
+  const sharing = other.getByRole("switch", { name: "Sharing usage" });
+  await expect(sharing).toHaveAttribute("aria-checked", "false");
+  await sharing.click();
+  await expect(sharing).toHaveAttribute("aria-checked", "true");
   await expect(other.getByText(/The app now keeps a private log/)).toBeVisible();
   expect((await prisma.user.findUnique({ where: { email: quiet } })).shareUsage).toBe(true);
   await context.close();
