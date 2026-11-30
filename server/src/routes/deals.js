@@ -312,6 +312,55 @@ dealsRouter.get("/", async (req, res) => {
   res.type("json").send(req.query.lite ? built.lite : built.full);
 });
 
+// The last flyer price seen for each product at each store, for the grocery
+// list's "Compare stores" view: when a store doesn't have an item on sale
+// this week, its most recent earlier flyer price stands in (marked as such).
+// Only rows that aren't current (this week's are in GET /api/deals), one per
+// store and product name, newest first, from the last 26 weeks.
+export function latestPerStore(rows) {
+  const seen = new Set();
+  const out = [];
+  for (const row of rows) {
+    const key = `${row.store}|${(row.matchName || row.item || "").toLowerCase()}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const compare = comparablePrice(row);
+    out.push({
+      id: row.id,
+      store: row.store,
+      item: tidyDealTitle(row.item),
+      matchName: row.matchName,
+      price: row.price,
+      unitPrice: row.unitPrice,
+      unitBasis: row.unitBasis,
+      ...(compare ? { comparePrice: compare.price, compareBasis: compare.basis } : {}),
+      imageUrl: row.imageUrl || null,
+      seenOn: new Date(row.createdAt).toISOString().slice(0, 10),
+    });
+  }
+  return out;
+}
+
+// GET /api/deals/compare-prices - { lastSeen, quebec } for "Compare stores":
+// lastSeen as above; quebec is Statistics Canada's Quebec average for each
+// kind of product (lib/statcan.js), the estimate when a store has never had
+// the item in a flyer.
+dealsRouter.get("/compare-prices", async (req, res) => {
+  const cutoff = new Date(Date.now() - SIX_MONTHS_MS);
+  const [rows, baselines] = await Promise.all([
+    prisma.flyerDeal.findMany({
+      where: { userId: req.userId, isCurrent: false, unitPrice: { not: null }, unitBasis: { not: null }, createdAt: { gte: cutoff } },
+      orderBy: { createdAt: "desc" },
+      select: { id: true, store: true, item: true, matchName: true, price: true, unitPrice: true, unitBasis: true, imageUrl: true, createdAt: true },
+    }),
+    loadBaselines(),
+  ]);
+  res.json({
+    lastSeen: latestPerStore(rows),
+    quebec: baselines.map((b) => ({ product: b.product, productFr: b.productFr || null, item: b.item, unitBasis: b.unitBasis, price: b.price, month: b.month })),
+  });
+});
+
 // GET /api/deals/:id - one current deal with its full history, for a
 // detail view opened from a tab that loaded the lite list.
 dealsRouter.get("/:id([^/]+)", async (req, res, next) => {
