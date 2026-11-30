@@ -51,7 +51,7 @@ describe("buildIngredients", () => {
     deal(2, "Super C", "Bananas", 0.79, "lb", { imageUrl: "https://x/b.jpg" }),
     deal(3, "Maxi", "Bananas", 0.84, "lb"),
     deal(4, "Metro", "Maple Leaf bacon, 375 g", 5.99, "each", { aisle: "meat" }),
-    deal(5, "Super C", "Bacon", 4.99, "each", { aisle: "meat", sixMonthLow: 4.99, sixMonthHigh: 7.99 }),
+    deal(5, "Super C", "Bacon", 4.99, "each", { aisle: "meat", sixMonthLow: 4.99, sixMonthHigh: 7.99, usualPrice: 6.99, pastLow: 5.49, pastWeeks: 8 }),
     deal(6, "Metro", "Peanut butter", 3.99, "each", { aisle: "pantry" }),
     deal(7, "Metro", "Butter", 4.49, "each", { aisle: "dairy" }),
   ];
@@ -78,8 +78,9 @@ describe("buildIngredients", () => {
 
   it("scores by the saving, then range position and store gap", () => {
     expect(byKey.bacon.t).toBe(0);
-    // At its 6-month low: the saving under its 6-month high, plus range and gap.
-    expect(byKey.bacon.saving).toMatchObject({ why: "under its 6-month high" });
+    // At its 6-month low: the saving under its usual price, plus range and gap.
+    expect(byKey.bacon.low).toBe(true);
+    expect(byKey.bacon.saving).toMatchObject({ why: "under its usual price" });
     expect(byKey.bacon.score).toBeGreaterThan(byKey.bacon.saving.pct);
     expect(byKey.butter.score).toBe(0);
     expect([...list].sort(RANKS.best.sort)[0].key).toBe("bacon");
@@ -187,10 +188,15 @@ describe("store gaps", () => {
 describe("what's really on sale", () => {
   const base = { store: "Metro", unitBasis: "lb" };
 
-  it("reads the saving from the flyer's regular price, Quebec's average or the 6-month high", () => {
+  it("reads the saving from the flyer's regular price, Quebec's average or the usual price", () => {
     expect(dealSavings({ ...base, unitPrice: 0.99, regularPrice: 1.69 })).toEqual({ pct: expect.closeTo(0.414, 2), why: "off the regular price" });
     expect(dealSavings({ ...base, unitPrice: 0.99, baseline: { pct: -64 } })).toEqual({ pct: 0.64, why: "under Quebec's average" });
-    expect(dealSavings({ ...base, unitPrice: 4.49, sixMonthLow: 4.49, sixMonthHigh: 6.99, rangeSource: "store" })).toMatchObject({ why: "under its 6-month high" });
+    // Measured from the usual (middle) price, never from the highest week.
+    expect(dealSavings({ ...base, unitPrice: 4.49, sixMonthLow: 4.49, sixMonthHigh: 6.99, usualPrice: 5.49, rangeSource: "store" })).toEqual({
+      pct: expect.closeTo(0.182, 2),
+      why: "under its usual price",
+    });
+    expect(dealSavings({ ...base, unitPrice: 4.49, sixMonthLow: 4.49, sixMonthHigh: 6.99, usualPrice: 4.59, rangeSource: "store" })).toBe(null);
     // The biggest of them wins.
     expect(dealSavings({ ...base, unitPrice: 0.99, regularPrice: 1.69, baseline: { pct: -64 } }).why).toBe("under Quebec's average");
     // An amount off with no price is still a sale.
@@ -218,9 +224,11 @@ describe("dealVerdict: would I buy it?", () => {
   const base = { store: "Maxi", item: "Thing", price: "$2.00", unitPrice: 2, unitBasis: "each" };
 
   it("says stock up at a 6-month low with a real saving, or 25%+ off", () => {
-    const low = { ...base, unitPrice: 2, sixMonthLow: 2, sixMonthHigh: 4, regularPrice: 3, freezeTip: "Freezes 6 months" };
+    const low = { ...base, unitPrice: 2, sixMonthLow: 2, sixMonthHigh: 4, pastLow: 2.5, pastWeeks: 7, regularPrice: 2.3, freezeTip: "Freezes 6 months" };
     expect(dealVerdict(low)).toMatchObject({ key: "stock-up", label: "Stock up" });
     expect(dealVerdict(low).reason).toBe("Its lowest price in 6 months, and it freezes.");
+    // Fewer than 6 earlier weeks: too soon to call it a 6-month low.
+    expect(dealVerdict({ ...low, pastWeeks: 3 })).toMatchObject({ key: "buy" });
     expect(dealVerdict({ ...base, regularPrice: 3 })).toMatchObject({ key: "stock-up", reason: "33% off the regular price." });
   });
 

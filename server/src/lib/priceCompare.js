@@ -12,6 +12,7 @@
 // per-kilogram average and with other pack sizes.
 
 import { isFoodWord } from "./bilingual.js";
+import { groupWithFixes } from "./productGroups.js";
 
 const G_PER_LB = 453.59237;
 const G_PER_OZ = 28.349523;
@@ -120,20 +121,24 @@ export const SMOKED_ANYWAY = new Set(["bacon", "wiener", "ham", "sausage"]);
 // Quebec "cuts" product ("Pork loin cuts") stands for any of its cuts.
 export const PARTS = new Set("breast thigh leg drumstick wing ground back neck liver gizzard tenderloin chop rib roast loin shoulder belly shank cube".split(" "));
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
-const weekOf = (date) => Math.floor(new Date(date).getTime() / WEEK_MS);
+export const weekOf = (date) => Math.floor(new Date(date).getTime() / WEEK_MS);
 const monthOf = (date) => new Date(date).toISOString().slice(0, 7);
 
 // Past prices, ready to look up by product. `rows` are FlyerDeal rows
-// (any week, any store, any source) from the last 6 months.
-export function buildHistoryIndex(rows, now = new Date()) {
-  const byKey = new Map(); // words key -> entries
-  const byWord = new Map(); // word -> Set of words keys
+// (any week, any store, any source) from the last 6 months. A product is its
+// group (lib/productGroups.js: raw shrimp, shrimp ring, chicken parts...)
+// plus the words of its name, so two products in different groups never
+// share prices, whatever their names. `fixes` are a person's corrections
+// from the product database (name -> group).
+export function buildHistoryIndex(rows, now = new Date(), fixes = null) {
+  const byKey = new Map(); // "group:words" key -> entries
+  const byWord = new Map(); // word -> Set of keys
   for (const row of rows) {
     const cmp = comparablePrice(row);
     if (!cmp) continue;
     const words = productWords(row.matchName || row.item);
     if (words.length === 0) continue;
-    const key = words.join(" ");
+    const key = `${groupWithFixes(row, fixes)}:${words.join(" ")}`;
     if (!byKey.has(key)) {
       byKey.set(key, []);
       for (const w of words) {
@@ -144,7 +149,7 @@ export function buildHistoryIndex(rows, now = new Date()) {
     const when = row.createdAt || now;
     byKey.get(key).push({ store: row.store, price: cmp.price, basis: cmp.basis, week: weekOf(when), month: monthOf(when) });
   }
-  return { byKey, byWord };
+  return { byKey, byWord, fixes };
 }
 
 // The words that say which product this is, beyond its main food: a cut
@@ -157,34 +162,42 @@ function specifiers(words) {
 }
 
 // The past prices this deal is compared with, and where they come from.
-// Same store first; then the most specific product name - all of whose
-// words are in this deal's name ("salmon fillet" for "Atlantic salmon
-// fillets"), and which names the same cut and form - at any store. Needs
-// prices from at least two weeks.
+// Every product keeps its own history across stores: first the very same
+// product (same group, same words) at any store; then the most specific
+// product name in the same group - all of whose words are in this deal's
+// name ("salmon fillet" for "Atlantic salmon fillets"), and which names the
+// same cut and form. Needs prices from at least two weeks. `source` is
+// "store" when every price came from this deal's own store, else "stores".
 export function findHistory(deal, index) {
   const cmp = comparablePrice(deal);
   if (!cmp) return null;
   const words = productWords(deal.matchName || deal.item);
   if (words.length === 0) return null;
-  const key = words.join(" ");
+  const group = deal.productGroup || groupWithFixes(deal, index.fixes);
+  const key = `${group}:${words.join(" ")}`;
   const sameBasis = (e) => e.basis === cmp.basis;
   const weeks = (entries) => new Set(entries.map((e) => e.week)).size;
+  const found = (entries) => ({
+    source: entries.every((e) => e.store === deal.store) ? "store" : "stores",
+    entries,
+    compare: cmp,
+    group,
+  });
 
   const exact = (index.byKey.get(key) || []).filter(sameBasis);
-  const sameStore = exact.filter((e) => e.store === deal.store);
-  if (weeks(sameStore) >= 2) return { source: "store", entries: sameStore, compare: cmp };
+  if (weeks(exact) >= 2) return found(exact);
 
-  // Candidate names: every stored name sharing a word, kept if all its
-  // words are in this deal's name. A one-word name only stands for a
-  // one- or two-word deal ("lemon" for "lemons", not for "lemon pie
-  // filling").
+  // Candidate names: every stored name in the same group sharing a word,
+  // kept if all its words are in this deal's name. A one-word name only
+  // stands for a one- or two-word deal ("lemon" for "lemons", not for
+  // "lemon pie filling").
   const candidates = new Set();
-  for (const w of words) for (const k of index.byWord.get(w) || []) candidates.add(k);
+  for (const w of words) for (const k of index.byWord.get(w) || []) if (k.startsWith(`${group}:`)) candidates.add(k);
   const mustHave = specifiers(words);
   let best = [];
   let bestSize = 0;
   for (const k of candidates) {
-    const kWords = k.split(" ");
+    const kWords = k.slice(group.length + 1).split(" ");
     if (!kWords.every((w) => words.includes(w))) continue;
     if (kWords.length === 1 && words.length > 2) continue;
     if (!mustHave.every((w) => kWords.includes(w))) continue;
@@ -197,8 +210,23 @@ export function findHistory(deal, index) {
       best = best.concat(entries);
     }
   }
-  if (weeks(best) >= 2) return { source: "stores", entries: best, compare: cmp };
+  if (weeks(best) >= 2) return found(best);
   return null;
+}
+
+// The usual price: the middle of the past weeks' prices (each week counted
+// once, at its lowest), so one pricey or one bargain week doesn't move it.
+// `thisWeek` is left out, so a sale is never compared with itself.
+export function usualPrice(entries, thisWeek) {
+  const byWeek = new Map();
+  for (const e of entries) {
+    if (e.week === thisWeek) continue;
+    byWeek.set(e.week, Math.min(byWeek.get(e.week) ?? Infinity, e.price));
+  }
+  const prices = [...byWeek.values()].sort((a, b) => a - b);
+  if (prices.length === 0) return null;
+  const mid = Math.floor(prices.length / 2);
+  return round2(prices.length % 2 ? prices[mid] : (prices[mid - 1] + prices[mid]) / 2);
 }
 
 // Six months, oldest first, each with its lowest price (null if none).

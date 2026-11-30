@@ -44,18 +44,19 @@ This explains where the flyer deals come from and where their past prices come f
 
 Each deal is compared with the first of three sources that exists (`server/src/lib/priceCompare.js`, `withPriceHistory` in `server/src/routes/deals.js`):
 
-1. **"store": the same product at the same store** over the last 26 weeks of imported flyers. It needs prices from at least 2 different weeks.
-2. **"stores": the same product at any store**, also over 26 weeks with at least 2 weeks.
-   - **Same product.** Products are matched by their words, after brands, sizes, plurals and filler ("fresh", "selected", "club"…) are removed. So *PC salmon fillets, 454 g* is `fillet salmon`.
-   - **Shorter names.** Another product's name can stand in only if all its words are in this deal's name. *Atlantic salmon fillets* can use *salmon fillets*.
-   - **Same cut and form (new).** The stand-in must also name the same cut ("breast", "ground"), the same form ("cooked", "breaded", "smoked") and the same food ("pie"). Plain *chicken* prices no longer stand in for a chicken pie, and plain *salmon* no longer stands in for salmon fillets.
+1. **"store" / "stores": the same product, at every store.** Each product keeps one history across stores, over the last 26 weeks of imported flyers, with prices from at least 2 different weeks. It says "store" when every price came from this deal's own store, "stores" otherwise.
+   - **Product groups (new, Nov 30 2026).** Every item first gets a small product group (`server/src/lib/productGroups.js`): raw shrimp, cooked shrimp, shrimp rings and platters, breaded shrimp, fish, smoked fish, canned fish, shellfish, chicken parts, whole chicken, cooked chicken, breaded chicken, ground beef, steaks, roasts, pork chops, bacon, sausages, rice, pasta, potatoes, fries, bread, vegetables, frozen vegetables, fruit… or its aisle when nothing finer fits. **Prices are only ever compared inside one group**, so a $12.99 shrimp ring never becomes the usual price of raw shrimp. Each group also says which part of a plate it fills: protein, starch (féculents) or vegetables (légumes).
+   - **The product database (new).** Every flyer name is kept with its group in `ProductMatch` (`server/src/lib/productMatches.js`), written after each import and upload. A row sorted by the rules is kept up to date with them; a person's fix (`source: "admin"`) always wins and is never overwritten. So each name is sorted once, and later steps (a "To sort" list, an AI suggestion for the rare name the rules can't place) only look at new names.
+   - **Same product.** Inside a group, products are matched by their words, after brands, sizes, plurals and filler ("fresh", "selected", "club"…) are removed. So *PC salmon fillets, 454 g* is `fillet salmon`.
+   - **Shorter names.** Another product's name in the same group can stand in only if all its words are in this deal's name. *Atlantic salmon fillets* can use *salmon fillets*.
+   - **Same cut and form.** The stand-in must also name the same cut ("breast", "ground"), the same form ("cooked", "breaded", "smoked") and the same food ("pie").
 3. **"quebec": Statistics Canada's monthly Quebec average** for that kind of product, over its last 6 published months. This is table 18‑10‑0245‑01, built from retailers' checkout data (`server/src/lib/statcan.js`). It is refreshed in the background and stored in the database.
 
-If none of the three exists, the deal is marked **New · no history yet**.
+If neither exists, the deal is marked **New · no history yet**.
 
 **Prices are compared on the same footing.** A pack price becomes a per-lb or per-L price from its size: *Butter, 454 g* at $4.99 is $4.99/lb. A counted bag becomes a price per item (new): a "5 un." avocado bag at $4.50 is $0.90 each. Eggs stay per dozen.
 
-**The 6-month chart** shows each month's lowest price. **Low / high** are the lowest and highest prices over those weeks, this week included. With only this week's price there is no lowest, average or highest to show, so the card says so instead of repeating the same price three times.
+**The 6-month chart** shows each month's lowest price. **Low / high** are the lowest and highest prices over those weeks, this week included. **Usual price** (`usualPrice`, new) is the middle of the past weeks' prices (each week counted once at its lowest), this week left out. **Past low** (`pastLow`) is the lowest price before this week, and `pastWeeks` says how many earlier weeks there are. With only this week's price there is no lowest, average or highest to show, so the card says so instead of repeating the same price three times.
 
 ## 3. How the deals actually work
 
@@ -128,7 +129,7 @@ There is one card per product, with each store's price side by side (`client/src
 
 - **the flyer's own regular price:** (regular − sale) ÷ regular;
 - **at least 10% under Quebec's average:** that percentage;
-- **in the bottom quarter of its 6-month range:** (6-month high − price) ÷ high.
+- **under its usual price:** (usual − price) ÷ usual. Until Nov 30 2026 this was measured from the 6-month high, which made every sale look bigger than it was.
 
 **Range position.** `t` = (price − 6-month low) ÷ (high − low): 0 is the low and 1 is the high. It only uses the app's own history, not Quebec's.
 
@@ -136,7 +137,7 @@ There is one card per product, with each store's price side by side (`client/src
 
 | Verdict | When |
 | --- | --- |
-| **Stock up** | a real saving, and either its lowest price in 6 months (t ≤ 0.05) or 25%+ off |
+| **Stock up** | a real saving, and either its lowest price in 6 months (at or under every earlier week, with at least 6 earlier weeks: `isSixMonthLow`) or 25%+ off |
 | **Buy** | a smaller real saving |
 | **Skip** | in the top 40% of its range (t ≥ 0.6) or 10%+ over Quebec's average |
 | **Only if you need it** | a normal price |

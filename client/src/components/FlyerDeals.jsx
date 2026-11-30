@@ -17,6 +17,7 @@ import {
   dealVerdict,
   ingredientNames,
   savingText,
+  isSixMonthLow,
 } from "../lib/flyerIngredients.js";
 import { daysUntil } from "../lib/pantryInventory.js";
 import { HintStrip, Switch } from "./RisoControls.jsx";
@@ -132,7 +133,7 @@ function meterFor(deal) {
       : at < 0.4
         ? "goodQc"
         : "usualQc"
-    : at <= 0.05
+    : isSixMonthLow(deal)
       ? deal.rangeSource === "stores"
         ? "lowestAround"
         : "low6"
@@ -845,8 +846,6 @@ const COLLAPSED_KEY = "flyers-collapsed";
 const RANK_KEY = "flyers-rank";
 const SALES_KEY = "flyers-sales-only";
 
-const LOW_T = 0.05;
-
 // Quebec's average against this price, in words.
 function quebecCompare(baseline) {
   if (baseline.pct === 0) return t("flyers.sameAsQuebec");
@@ -1132,7 +1131,7 @@ function Verdict({ deal, compact = false }) {
 }
 
 function IngredientCard({ g, open, onToggle, isListedAt, onList, onOpenDeal }) {
-  const low = g.t != null && g.t <= LOW_T;
+  const low = g.low;
   const multi = g.tiles.filter((d) => tilePrice(d)?.basis === g.mainBasis).length > 1;
   // At most 3 tiles: the cheapest stores, shown in the usual store order.
   const tiles =
@@ -1564,7 +1563,7 @@ export function FlyerDeals({
   // This week's best deals: 6-month lows first, then the biggest savings
   // (off the flyer's regular price, under Quebec's average).
   const lowRows = shownIngredients
-    .filter((g) => g.t != null && g.t <= LOW_T)
+    .filter((g) => g.low)
     .sort(bestSort)
     .map((g) => ({ g, deal: g.best, sub: t("flyers.lowSub") }));
   const saleRows = shownIngredients

@@ -52,11 +52,18 @@ async function openCard(page, name) {
 
 const weeksAgo = (n) => realNow(-n * 7 * 24 * 60 * 60 * 1000);
 
-// Three weeks of "chicken breast" @ Metro (decreasing - today is a 6-month
-// low) plus one brand-new item with zero history, for one user.
+// Seven weeks of "chicken breast" @ Metro (today is under every earlier
+// week, and there are the 6 earlier weeks a 6-month low needs) plus one
+// brand-new item with zero history, for one user.
 async function seedChickenHistory(userId) {
+  const earlier = [[14, 6.49], [12, 5.99], [10, 6.29], [6, 5.79]].map(([weeks, unitPrice]) => ({
+    userId, store: "Metro", source: "Metro", category: "protein",
+    item: "Chicken breast", matchName: "chicken breast", price: `$${unitPrice}/lb`,
+    unitPrice, unitBasis: "lb", isCurrent: false, createdAt: weeksAgo(weeks),
+  }));
   await prisma.flyerDeal.createMany({
     data: [
+      ...earlier,
       {
         userId, store: "Metro", source: "Metro", category: "protein",
         item: "Chicken breast", matchName: "chicken breast", price: "$6.99/lb",
@@ -349,7 +356,9 @@ test("a deal with no history at its own store is compared with other stores, per
   const base = { userId: user.id, source: "Flipp", category: "dairy", unitBasis: "each" };
   await prisma.flyerDeal.createMany({
     data: [
-      // Earlier weeks' flyers, at other stores.
+      // Earlier weeks' flyers, at other stores (6 weeks: enough to call a
+      // lowest price).
+      ...[9, 8, 7, 6].map((w) => ({ ...base, store: "Maxi", item: "Beurre salé, 454 g", matchName: "Salted Butter (454 g)", price: "$6.49", unitPrice: 6.49, isCurrent: false, createdAt: weeksAgo(w) })),
       { ...base, store: "Maxi", item: "Beurre salé, 454 g", matchName: "Salted Butter (454 g)", price: "$6.99", unitPrice: 6.99, isCurrent: false, createdAt: weeksAgo(5) },
       { ...base, store: "IGA", item: "Beurre salé, 454 g", matchName: "Salted Butter (454 g)", price: "$5.99", unitPrice: 5.99, isCurrent: false, createdAt: weeksAgo(2) },
       // This week at Metro: a new item there, with the flyer's own "save".
@@ -362,7 +371,7 @@ test("a deal with no history at its own store is compared with other stores, per
   await expect(butter.locator(".riso-ing-tile")).toHaveText([/METRO\s*\$4\.49\s*\$4\.49\/lb/]);
   const opened = await openCard(page, "Salted butter");
   await expect(opened.locator(".riso-ing-variant-fr")).toHaveText("Reg. $6.49 · 31% off");
-  await expect(opened.locator(".riso-ing-chart-head")).toContainText("cheapest store, 3 weeks of flyers · per lb");
+  await expect(opened.locator(".riso-ing-chart-head")).toContainText("cheapest store, 7 weeks of flyers · per lb");
   await expect(opened.locator(".riso-ing-verdict")).toHaveText("LOWEST AROUND");
 });
 
