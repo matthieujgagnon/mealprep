@@ -126,7 +126,8 @@ async function attachPriceHistory(userId, deals, baselines, fixes) {
   const cutoff = new Date(Date.now() - SIX_MONTHS_MS);
   const history = await prisma.flyerDeal.findMany({
     where: { userId, unitPrice: { not: null }, unitBasis: { not: null }, createdAt: { gte: cutoff } },
-    select: { matchName: true, item: true, store: true, unitBasis: true, unitPrice: true, createdAt: true },
+    // category: the aisle (and so the product group) falls back on it.
+    select: { matchName: true, item: true, store: true, category: true, unitBasis: true, unitPrice: true, createdAt: true },
   });
   return withPriceHistory(deals, history, new Date(), baselines, fixes);
 }
