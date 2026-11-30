@@ -228,15 +228,10 @@ select {
 /* .btn.subtle is styled for a dark page (light card, dark text on a dark
    backdrop) - the header is now its own paper-colored bar, so it needs the
    inverse: an ink-outlined card-colored button instead. */
-.app-header-avatar-menu .btn.subtle,
 .riso-help-copy .btn.subtle {
   background: var(--riso-surface);
   color: var(--riso-ink);
   border: 2px solid var(--riso-ink);
-}
-
-.app-header-avatar-menu .btn.subtle:hover {
-  background: var(--riso-track);
 }
 
 /* ---------- Auth (login/signup) page - Riso Login handoff ---------- */
@@ -12769,23 +12764,151 @@ button.riso-deal-detail-other:focus-visible {
   right: 0;
   top: 44px;
   z-index: 60;
-  min-width: 180px;
+  width: 280px;
+  max-width: calc(100vw - 32px);
+  box-sizing: border-box;
   background: var(--riso-surface);
   border: 2px solid var(--riso-ink);
   border-radius: 16px;
   box-shadow: var(--riso-shadow);
-  padding: 12px;
+  padding: 12px 10px 10px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
 }
 
 .app-header-avatar-name {
-  font: 500 14px var(--riso-font-body);
-  color: var(--riso-soft);
+  font: 600 15px var(--riso-font-body);
+  color: var(--riso-ink);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* The menu's top line: a small avatar and the name. */
+.account-menu-who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px 10px;
+  min-width: 0;
+}
+
+.account-menu-avatar {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 15px;
+  background: var(--riso-yellow);
+  border: 2px solid var(--riso-ink);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 800 13px var(--riso-font-display);
+  color: var(--riso-ink);
+}
+
+/* Each group of rows, with a dashed rule above it. */
+.account-menu-group {
+  display: flex;
+  flex-direction: column;
+  border-top: 2px dashed var(--riso-dash);
+  padding: 4px 0;
+}
+
+.account-menu-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 10px;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--riso-ink);
+  font: 600 15px/1.2 var(--riso-font-body);
+  text-align: left;
+  cursor: pointer;
+}
+
+.account-menu-row svg {
+  flex: none;
+}
+
+button.account-menu-row:hover {
+  background: var(--riso-track);
+}
+
+/* The row of the page that is open. */
+.account-menu-row[aria-current="page"] {
+  background: var(--riso-ink);
+  color: var(--riso-canvas);
+}
+
+.account-menu-row.is-quiet {
+  color: var(--riso-muted);
+}
+
+.account-menu-label {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.account-menu-switch {
+  cursor: default;
+}
+
+/* The admin box: only an admin sees it. Three tiles in a row. */
+.account-menu-admin {
+  margin: 6px 0 8px;
+  padding: 10px;
+  border: 2px dashed var(--riso-ink);
+  border-radius: 12px;
+  background: var(--riso-canvas);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.account-menu-admin-heading {
+  font: 600 11px/1.2 var(--riso-font-mono, ui-monospace, monospace);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--riso-soft);
+}
+
+.account-menu-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.account-menu-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 60px;
+  padding: 6px 4px;
+  border: 2px solid var(--riso-ink);
+  border-radius: 10px;
+  background: var(--riso-surface);
+  color: var(--riso-ink);
+  font: 600 13px/1.1 var(--riso-font-body);
+  cursor: pointer;
+  min-width: 0;
+}
+
+.account-menu-tile:hover {
+  background: var(--riso-track);
+}
+
+.account-menu-tile[aria-current="page"] {
+  background: var(--riso-ink);
+  color: var(--riso-canvas);
 }
 
 /* FR | EN and the avatar, at the right of the header on a computer too. */
@@ -17632,12 +17755,6 @@ body.no-select {
 
 .riso-help-nowrap {
   white-space: nowrap;
-}
-
-/* The header's Help button, while the Help page is open. */
-.app-header-avatar-menu .btn.subtle[aria-current="page"] {
-  background: var(--riso-ink);
-  color: var(--riso-canvas);
 }
 
 @media (max-width: 767px) {

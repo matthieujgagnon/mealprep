@@ -1,5 +1,6 @@
 // The small line icons of the Stats page: the guide's cards (StatsGuide.jsx)
-// and a person's journey (StatsJourney.jsx). Decoration only (aria-hidden):
+// and a person's journey (StatsJourney.jsx), and the account menu's rows and
+// admin tiles (App.jsx). Decoration only (aria-hidden):
 // the words beside an icon always say the same thing. currentColor strokes.
 
 const STROKE = { fill: "none", stroke: "currentColor", strokeWidth: 2.2, strokeLinecap: "round", strokeLinejoin: "round" };
@@ -58,6 +59,28 @@ const ICONS = {
     </>
   ),
   dot: <circle cx="12" cy="12" r="4" />,
+  // The account menu's own.
+  fridge: (
+    <>
+      <rect x="5" y="2" width="14" height="20" rx="2" />
+      <path d="M5 10h14M9 6v1M9 13v3" />
+    </>
+  ),
+  sparkle: <path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" />,
+  message: <path d="M4 5h16v11H9l-5 4z" />,
+  shield: <path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z" />,
+  bars: <path d="M4 19V9M10 19V5M16 19v-7M22 19H2" />,
+  sliders: (
+    <>
+      <path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12" />
+      <circle cx="16" cy="6" r="2" />
+      <circle cx="10" cy="12" r="2" />
+      <circle cx="18" cy="18" r="2" />
+    </>
+  ),
+  inbox: <path d="M3 13l3-8h12l3 8v6H3zM3 13h5l1 2h6l1-2h5" />,
+  chart: <path d="M5 20v-8M12 20V4M19 20v-6" />,
+  logout: <path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10" />,
 };
 
 export function StatsIcon({ name, size = 20 }) {

@@ -5,6 +5,13 @@ export const en = {
     account: "Account",
     logOut: "Log out",
     help: "Help",
+    // The account menu's admin box (only an admin sees it) and its three tiles.
+    menu: {
+      adminHeading: "Admin · only you see this",
+      adminTools: "Tools",
+      adminInbox: "Inbox",
+      adminStats: "Stats",
+    },
     nav: {
       label: "Main",
       home: "Home",
@@ -424,8 +431,7 @@ export const en = {
     setPassword: "Set new password",
   },
   usage: {
-    menuOn: "Sharing usage: on",
-    menuOff: "Sharing usage: off",
+    menu: "Sharing usage",
     savedOn: "Thanks! The app now keeps a private log of the pages and buttons you use.",
     savedOff: "Done. The app no longer logs what you use.",
     saveError: "Couldn't save that. Try again.",

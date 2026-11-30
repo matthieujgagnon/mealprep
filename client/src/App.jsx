@@ -20,7 +20,8 @@ import { getEventCoordinates } from "@dnd-kit/utilities";
 import { api } from "./api.js";
 import { dict, t } from "./i18n/index.js";
 import { formatList } from "./i18n/format.js";
-import { LanguageSwitch } from "./components/RisoControls.jsx";
+import { LanguageSwitch, Switch } from "./components/RisoControls.jsx";
+import { StatsIcon } from "./components/StatsIcons.jsx";
 import { currentWeekStart, isPastDay, shiftWeek, toDateKey } from "./lib/dates.js";
 import { preparedMatches } from "./lib/preparedRecipes.js";
 import { buildGroceryList, capitalize } from "./lib/groceryList.js";
@@ -824,27 +825,36 @@ export default function App({ user, onLogout }) {
   }
 
   // What the account area offers besides the language switch and the name.
-  // Shown in the avatar menu. A new entry shows up there by being added here.
-  // Send feedback opens the Feedback form over the page you are on (it is not a page).
-  // Admin and the Feedback inbox are only offered to an admin (`user.isAdmin`, from
-  // the server); the server still checks every /api/admin call itself.
+  // Shown in the avatar menu, in groups (`group`): "kitchen", "help", then the
+  // Sharing usage switch, "admin" (a small box of tiles), and Log out alone at the end.
+  // A new entry shows up there by being added here, with its group and its
+  // `StatsIcon` name. Send feedback opens the Feedback form over the page you are on
+  // (it is not a page). Admin, the Feedback inbox and Stats are only offered to an
+  // admin (`user.isAdmin`, from the server); the server still checks every
+  // /api/admin call itself.
   const accountActions = [
-    { id: "help", label: t("app.help"), current: tab === "help", onSelect: () => goToTab("help") },
-    { id: "feedback", label: t("feedback.menu"), onSelect: () => openFeedback() },
-    { id: "fillKitchen", label: t("firstOpen.menu"), onSelect: () => setFirstOpen("pick") },
-    ...(examplesAction ? [examplesAction] : []),
+    { id: "fillKitchen", group: "kitchen", icon: "fridge", label: t("firstOpen.menu"), onSelect: () => setFirstOpen("pick") },
+    ...(examplesAction ? [{ ...examplesAction, group: "kitchen", icon: "sparkle" }] : []),
+    { id: "help", group: "help", icon: "help", label: t("app.help"), current: tab === "help", onSelect: () => goToTab("help") },
+    { id: "feedback", group: "help", icon: "message", label: t("feedback.menu"), onSelect: () => openFeedback() },
+    // The Privacy page is its own page (/privacy), open signed in or not.
+    { id: "privacy", group: "help", icon: "shield", label: t("privacy.menu"), onSelect: () => window.location.assign(PRIVACY_PATH) },
     ...(user.isAdmin
       ? [
-          { id: "admin", label: t("same.admin"), current: tab === "admin", onSelect: () => goToTab("admin") },
-          { id: "feedbackInbox", label: t("admin.feedback.menu"), current: tab === "feedbackInbox", onSelect: () => goToTab("feedbackInbox") },
-          { id: "stats", label: t("admin.stats.menu"), current: tab === "stats", onSelect: () => goToTab("stats") },
+          { id: "admin", group: "admin", icon: "sliders", label: t("app.menu.adminTools"), current: tab === "admin", onSelect: () => goToTab("admin") },
+          { id: "feedbackInbox", group: "admin", icon: "inbox", label: t("app.menu.adminInbox"), current: tab === "feedbackInbox", onSelect: () => goToTab("feedbackInbox") },
+          { id: "stats", group: "admin", icon: "chart", label: t("app.menu.adminStats"), current: tab === "stats", onSelect: () => goToTab("stats") },
         ]
       : []),
-    { id: "shareUsage", label: t(sharingUsage ? "usage.menuOn" : "usage.menuOff"), onSelect: toggleShareUsage },
-    // The Privacy page is its own page (/privacy), open signed in or not.
-    { id: "privacy", label: t("privacy.menu"), onSelect: () => window.location.assign(PRIVACY_PATH) },
-    { id: "logout", label: t("app.logOut"), onSelect: handleLogout },
+    { id: "logout", group: "logout", icon: "logout", label: t("app.logOut"), onSelect: handleLogout },
   ];
+  const accountGroup = (group) => accountActions.filter((action) => action.group === group);
+
+  // A pick in the account menu closes the menu, then does the thing.
+  function pickAccountAction(action) {
+    setAvatarMenuOpen(false);
+    action.onSelect();
+  }
 
   // The account menu's "Sharing usage" switch (lib/usage.js): saved on the account,
   // then a toast says what it means now.
@@ -1595,21 +1605,50 @@ export default function App({ user, onLogout }) {
               </button>
               {avatarMenuOpen && (
                 <div className="app-header-avatar-menu">
-                  <span className="app-header-avatar-name">{user.name || user.email}</span>
-                  {accountActions.map((action) => (
-                    <button
-                      key={action.id}
-                      type="button"
-                      className="btn subtle btn-sm"
-                      aria-current={action.current ? "page" : undefined}
-                      onClick={() => {
-                        setAvatarMenuOpen(false);
-                        action.onSelect();
-                      }}
-                    >
-                      {action.label}
-                    </button>
+                  <div className="account-menu-who">
+                    <span className="account-menu-avatar" aria-hidden="true">{(user.name || user.email).charAt(0).toUpperCase()}</span>
+                    <span className="app-header-avatar-name">{user.name || user.email}</span>
+                  </div>
+                  {["kitchen", "help"].map((group) => (
+                    <div key={group} className="account-menu-group">
+                      {accountGroup(group).map((action) => (
+                        <AccountMenuRow key={action.id} action={action} onPick={pickAccountAction} />
+                      ))}
+                    </div>
                   ))}
+                  {/* Sharing usage is a setting, so it is a switch, and the menu stays
+                      open while it flips; the toast says what it means now. */}
+                  <div className="account-menu-group">
+                    <div className="account-menu-row account-menu-switch">
+                      <StatsIcon name="bars" />
+                      <span className="account-menu-label">{t("usage.menu")}</span>
+                      <Switch on={sharingUsage} onToggle={toggleShareUsage} label={t("usage.menu")} />
+                    </div>
+                  </div>
+                  {accountGroup("admin").length > 0 && (
+                    <div className="account-menu-admin" role="group" aria-label={t("app.menu.adminHeading")}>
+                      <span className="account-menu-admin-heading">{t("app.menu.adminHeading")}</span>
+                      <div className="account-menu-tiles">
+                        {accountGroup("admin").map((action) => (
+                          <button
+                            key={action.id}
+                            type="button"
+                            className="account-menu-tile"
+                            aria-current={action.current ? "page" : undefined}
+                            onClick={() => pickAccountAction(action)}
+                          >
+                            <StatsIcon name={action.icon} />
+                            {action.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  <div className="account-menu-group">
+                    {accountGroup("logout").map((action) => (
+                      <AccountMenuRow key={action.id} action={action} onPick={pickAccountAction} quiet />
+                    ))}
+                  </div>
                 </div>
               )}
             </div>
@@ -2024,5 +2063,21 @@ export default function App({ user, onLogout }) {
     <FeedbackContext.Provider value={openFeedback}>
       <InventoryLinksContext.Provider value={user.isAdmin ? linksApi : null}>{app}</InventoryLinksContext.Provider>
     </FeedbackContext.Provider>
+  );
+}
+
+// One row of the account menu: its icon and words, filled ink while its page is open.
+// `quiet`: the softer Log out row at the end.
+function AccountMenuRow({ action, onPick, quiet }) {
+  return (
+    <button
+      type="button"
+      className={`account-menu-row${quiet ? " is-quiet" : ""}`}
+      aria-current={action.current ? "page" : undefined}
+      onClick={() => onPick(action)}
+    >
+      <StatsIcon name={action.icon} />
+      <span className="account-menu-label">{action.label}</span>
+    </button>
   );
 }

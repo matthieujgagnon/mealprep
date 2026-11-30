@@ -64,7 +64,8 @@ test.describe("on a computer, in English", () => {
     await expect(page.getByRole("heading", { name: "Behind the counter." })).toBeVisible();
     await page.goto("/");
 
-    await (await accountButton(page, "Admin")).click();
+    // The admin box's Tools tile is the Admin page.
+    await (await accountButton(page, "Tools")).click();
     await expect(page).toHaveURL(/\/admin$/);
     await expect(page.getByRole("heading", { name: "Behind the counter." })).toBeVisible();
 
@@ -142,7 +143,7 @@ test.describe("on a phone, in French", () => {
     await page.goto("/");
     await logIn(page, ADMIN, PASSWORD);
 
-    await (await accountButton(page, "Admin")).click();
+    await (await accountButton(page, "Outils")).click();
     await expect(page).toHaveURL(/\/admin$/);
     await expect(page.getByRole("heading", { name: "Derrière le comptoir." })).toBeVisible();
     await expect(page.getByRole("link", { name: /Ouvrir le QG/ })).toHaveAttribute("target", "_blank");
