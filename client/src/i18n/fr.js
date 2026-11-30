@@ -6,6 +6,13 @@ export const fr = {
     account: "Compte",
     logOut: "Se déconnecter",
     help: "Aide",
+    // The account menu's admin box (only an admin sees it) and its three tiles.
+    menu: {
+      adminHeading: "Admin · vous seul le voyez",
+      adminTools: "Outils",
+      adminInbox: "Reçus",
+      adminStats: "Stats",
+    },
     nav: {
       label: "Principal",
       home: "Accueil",
@@ -424,8 +431,7 @@ export const fr = {
     setPassword: "Enregistrer le mot de passe",
   },
   usage: {
-    menuOn: "Partage de l'utilisation : activé",
-    menuOff: "Partage de l'utilisation : désactivé",
+    menu: "Partage de l'utilisation",
     savedOn: "Merci! L'appli garde maintenant un journal privé des pages et des boutons que vous utilisez.",
     savedOff: "C'est fait. L'appli ne garde plus de journal de ce que vous utilisez.",
     saveError: "Impossible d'enregistrer. Réessayez.",
