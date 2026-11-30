@@ -143,7 +143,7 @@ test.describe("on a phone, in French", () => {
     await page.goto("/");
     await logIn(page, ADMIN, PASSWORD);
 
-    await (await accountButton(page, "Admin")).click();
+    await (await accountButton(page, "Outils")).click();
     await expect(page).toHaveURL(/\/admin$/);
     await expect(page.getByRole("heading", { name: "Derrière le comptoir." })).toBeVisible();
     await expect(page.getByRole("link", { name: /Ouvrir le QG/ })).toHaveAttribute("target", "_blank");
