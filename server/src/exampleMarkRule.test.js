@@ -36,7 +36,7 @@ export const WRITES = {
     plannerEntry: [1, "same"],
   },
   "server/src/routes/recipes.js": {
-    recipe: [5, "import and new recipe create unmarked rows; PUT /:id LIFTS the mark (isExample: false); PUT /reorder is not an edit and leaves it; delete removes the row"],
+    recipe: [7, "import, new recipe and a new plate create unmarked rows; PUT /:id and POST /plate on a plate made before LIFT the mark (isExample: false); PUT /reorder is not an edit and leaves it; delete removes the row"],
   },
   "server/src/routes/planner.js": {
     plannerEntry: [6, "POST and copy-week make the person's own unmarked meals; PUT /:id LIFTS the mark; the note route repoints a placeholder card (never an example); delete removes the row"],

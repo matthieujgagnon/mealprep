@@ -112,7 +112,7 @@ const QUICK = ["q1", "q2", "q3", "q4"];
 
 // The empty slot's card. `note` is the existing note's text when a note slot
 // was clicked (the card opens on the Note tile with it filled in).
-export function SlotCard({ slot, mealIndex, anchor, board, inline = false, inlineTitle, note, onRecipe, onSaveNote, onBlank, onRemoveNote, onClose }) {
+export function SlotCard({ slot, mealIndex, anchor, board, inline = false, inlineTitle, note, onRecipe, onMeal, onSaveNote, onBlank, onRemoveNote, onClose }) {
   const [mode, setMode] = useState(note != null ? "note" : null); // null | "note"
   const [text, setText] = useState(note || "");
   // "Nothing planned" asks twice: the first click turns the tile ink ("✓ Confirm",
@@ -153,11 +153,17 @@ export function SlotCard({ slot, mealIndex, anchor, board, inline = false, inlin
 
   const body = (
     <>
-      <div className={`riso-slotcard-buttons${inline ? " inline" : ""}`} role="group">
+      <div className={`riso-slotcard-buttons${inline ? " inline" : ""}${onMeal ? " four" : ""}`} role="group">
         <button type="button" className="riso-slotcard-btn recipe" onClick={onRecipe}>
           {inline && <Glyph>+</Glyph>}
           {t("planner.slotRecipe")}
         </button>
+        {onMeal && (
+          <button type="button" className="riso-slotcard-btn meal" onClick={onMeal}>
+            {inline && <Glyph>◐</Glyph>}
+            {t("planner.slotMeal")}
+          </button>
+        )}
         <button type="button" className={`riso-slotcard-btn note${mode === "note" ? " selected" : ""}`} aria-pressed={mode === "note"} onClick={() => setMode("note")}>
           {inline && <Glyph>✎</Glyph>}
           {t("planner.slotNote")}

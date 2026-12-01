@@ -233,7 +233,7 @@ export async function removeExamples(userId, db = prisma) {
 }
 
 // The fields Undo puts back, by table (the copy is JSON, so these dates are text again).
-const RECIPE_FIELDS = ["title", "sourceUrl", "photoUrl", "photos", "notes", "inCookbook", "inImported", "isPlaceholder", "baseServings", "prepTimeMinutes", "cookTimeMinutes", "fridgeLifeDays", "instructions", "tags", "mealSlots", "isPrepared", "hiddenFromMakeable", "position"];
+const RECIPE_FIELDS = ["title", "sourceUrl", "photoUrl", "photos", "notes", "inCookbook", "inImported", "isPlaceholder", "baseServings", "prepTimeMinutes", "cookTimeMinutes", "fridgeLifeDays", "instructions", "tags", "mealSlots", "isPrepared", "hiddenFromMakeable", "isPlate", "position"];
 const INGREDIENT_FIELDS = ["name", "quantity", "unit", "notes", "group", "position"];
 const ENTRY_FIELDS = ["weekStart", "dayOfWeek", "mealType", "servings", "isLeftover", "alreadyHave", "position", "leftoverItemId", "photoUrl"];
 const ITEM_FIELDS = ["name", "core", "category", "quantity", "unit", "location", "shelf", "imageUrl", "isLeftover", "isPreparedMeal"];

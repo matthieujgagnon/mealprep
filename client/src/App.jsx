@@ -67,6 +67,7 @@ import { StoreConfetti } from "./components/StoreModeParts.jsx";
 import { TRASH_ID } from "./components/TrashZone.jsx";
 import { PRIVACY_PATH } from "./components/PrivacyPage.jsx";
 import { FirstOpen } from "./components/FirstOpen.jsx";
+import { isPlate } from "./lib/mealMaker.js";
 import { StillGood } from "./components/StillGood.jsx";
 import { PickupDays } from "./components/PickupDays.jsx";
 import { EXTRA_DAYS, askedToday, itemsToCheck, rememberAsked } from "./lib/stillGood.js";
@@ -275,6 +276,10 @@ export default function App({ user, onLogout }) {
   // kept as the server sent them (`plannerRows`, `upcomingRows`) and read through the store
   // (`plannerEntries`, `upcomingEntries`), so a meal always shows its recipe as it is now.
   const { recipes } = useRecipeStore();
+  // The recipes the pages offer: the meal maker's plates (lib/mealMaker.js isPlate) are planned like
+  // any recipe but are not recipes to find, suggest or list, so Recipes, Makeable, Home, Flyers and
+  // Inventory never see them (a planned plate still shows on its slot, through the recipe store).
+  const shownRecipes = useMemo(() => recipes.filter((r) => !isPlate(r)), [recipes]);
   const [plannerRows, setPlannerRows] = useState([]);
   const plannerEntries = useLiveEntries(plannerRows);
   const [weekStart, setWeekStart] = useState(currentWeekStart()); // Monday, "YYYY-MM-DD" — which week the Planner and Grocery List tabs are showing
@@ -1389,6 +1394,15 @@ export default function App({ user, onLogout }) {
     return { dayOfWeek, mealType };
   }
 
+  // The meal maker's plate (components/MealMaker.jsx): saved as a recipe (the same foods made
+  // before are the same recipe), put in the recipe store like any new recipe, then planned in
+  // its slot like any recipe, with the same message about what went on the grocery list.
+  async function handleMakePlate(parts, title, slot) {
+    const recipe = await api.createPlate({ title, mealType: slot.mealType, parts });
+    addRecipe(recipe);
+    return handlePlanRecipe(recipe, slot);
+  }
+
   // "Nothing planned" on an empty slot's card: the slot is marked as planned
   // with no meal (eating out, skipping). Clicking the blank card clears it.
   async function handleMarkBlank(slot) {
@@ -1584,7 +1598,8 @@ export default function App({ user, onLogout }) {
     return createdIds.length;
   }
 
-  const plannableRecipes = recipes.filter((r) => !r.isPlaceholder);
+  // What the finder searches: not the placeholder cards, and not the meal maker's plates.
+  const plannableRecipes = shownRecipes.filter((r) => !r.isPlaceholder);
 
   const app = (
     <DndContext
@@ -1789,7 +1804,7 @@ export default function App({ user, onLogout }) {
         {tab === "flyers" && (
           <FlyerDeals
             user={user}
-            recipes={recipes}
+            recipes={shownRecipes}
             kitchen={kitchen}
             isOnGroceryList={isOnGroceryList}
             onAddToGroceryList={addToGroceryList}
@@ -1802,7 +1817,7 @@ export default function App({ user, onLogout }) {
         {tab === "makeable" && (
           <Makeable
             finder={makeableFinder}
-            recipes={recipes}
+            recipes={shownRecipes}
             pantryInventory={pantryInventory}
             pantryLocations={pantryLocations}
             inventoryLayout={inventoryLayout}
@@ -1833,7 +1848,7 @@ export default function App({ user, onLogout }) {
             onPutBackRemoved={handlePutBackRemoved}
             onSetStorage={handleSetPantryStorage}
             onRestoreRows={handleRestorePantryRows}
-            recipes={recipes}
+            recipes={shownRecipes}
             onFindRecipes={(query) => {
               setRecipeSearch(query);
               setRecipeFilter("all");
@@ -1857,7 +1872,7 @@ export default function App({ user, onLogout }) {
           <Home
             key={homeKey}
             user={user}
-            recipes={recipes}
+            recipes={shownRecipes}
             pantryInventory={pantryInventory}
             kitchen={kitchen}
             onNavigate={setTab}
@@ -1906,7 +1921,7 @@ export default function App({ user, onLogout }) {
         {tab === "collection" && !recipeEditor?.recipe && (
           <Recipes
             user={user}
-            recipes={recipes}
+            recipes={shownRecipes}
             kitchen={kitchen}
             plannerEntries={plannerEntries}
             search={recipeSearch}
@@ -1925,7 +1940,7 @@ export default function App({ user, onLogout }) {
 
         {tab === "planner" && (
           <div className="riso-theme riso-planner" data-theme="light">
-            {plannableRecipes.length === 0 ? (
+            {plannableRecipes.length === 0 && !recipes.some(isPlate) ? (
               <p className="riso-planner-empty">{t("app.plannerEmpty")}</p>
             ) : (
               <Planner
@@ -1947,6 +1962,7 @@ export default function App({ user, onLogout }) {
                 onInitialMainConsumed={() => setPlannerMainId(null)}
                 actions={{
                   placeRecipe: handlePlanRecipe,
+                  makePlate: handleMakePlate,
                   placeLeftover: handlePlaceLeftover,
                   markBlank: handleMarkBlank,
                   removeEntry: handleRemoveWithUndo,

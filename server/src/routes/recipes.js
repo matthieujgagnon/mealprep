@@ -4,6 +4,7 @@ import { scrapeRecipe, parseIngredientText } from "../lib/scrapeRecipe.js";
 import { estimateFridgeLifeDays } from "../lib/fridgeLife.js";
 import { recordUsage } from "../lib/usage.js";
 import { fail } from "../lib/i18n.js";
+import { readPlate, plateKey } from "../lib/plates.js";
 import { MEAL_SLOTS, readHiddenFromMakeable, readMealTypes, readPrepared, suggestForRecipe } from "../lib/mealTypes.js";
 
 export const recipesRouter = Router();
@@ -213,6 +214,46 @@ recipesRouter.post("/", async (req, res) => {
     include: { ingredients: true },
   });
 
+  res.status(201).json(serializeRecipe(recipe));
+});
+
+// POST /api/recipes/plate { title, mealType, parts: [{ name, kind }] } - the meal maker's plate
+// (lib/plates.js): one protein, one starch and vegetables, saved as a recipe with `isPlate` and no
+// steps, then planned like any recipe (the browser plans it next). The same foods made again are
+// the same recipe: its title follows the language it was made in last, and the meal goes in its
+// types. Making it is the person's own save, so an example's mark would come off (a plate never is one).
+recipesRouter.post("/plate", async (req, res) => {
+  const read = readPlate(req.body);
+  if (!read.ok) return res.status(400).json(fail(req, read.key, read.vars));
+  const { title, mealType, parts } = read.value;
+  const key = plateKey(parts);
+  const plates = await prisma.recipe.findMany({ where: { userId: req.userId, isPlate: true }, include: { ingredients: true } });
+  const same = plates.find((r) => plateKey(r.ingredients) === key);
+  if (same) {
+    const mealSlots = same.mealSlots.includes(mealType) ? same.mealSlots : [...same.mealSlots, mealType];
+    const recipe = await prisma.recipe.update({
+      where: { id: same.id },
+      data: { title, mealSlots, mealSlot: mealSlots[0], isExample: false },
+      include: { ingredients: true },
+    });
+    return res.json(serializeRecipe(recipe));
+  }
+  const recipe = await prisma.recipe.create({
+    data: {
+      userId: req.userId,
+      title,
+      isPlate: true,
+      inCookbook: false,
+      inImported: false,
+      baseServings: 4,
+      mealSlots: [mealType],
+      mealSlot: mealType,
+      instructions: "[]",
+      tags: JSON.stringify(["plate"]),
+      ingredients: { create: parts.map((p, i) => ({ name: p.name, position: i })) },
+    },
+    include: { ingredients: true },
+  });
   res.status(201).json(serializeRecipe(recipe));
 });
 

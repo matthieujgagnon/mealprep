@@ -109,6 +109,9 @@ export const api = {
     request("/recipes/suggest-types", { method: "POST", body: JSON.stringify({ recipes }) }).then((res) => res.suggestions),
   createRecipe: (payload) =>
     request("/recipes", { method: "POST", body: JSON.stringify(payload) }),
+  // The meal maker's plate: { title, mealType, parts: [{ name, kind }] } -> the recipe (server lib/plates.js).
+  createPlate: (payload) =>
+    request("/recipes/plate", { method: "POST", body: JSON.stringify(payload) }),
   updateRecipe: (id, payload) =>
     request(`/recipes/${id}`, { method: "PUT", body: JSON.stringify(payload) }),
   // `keepalive` lets the delete finish when the page is being left (a recipe deleted
