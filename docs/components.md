@@ -238,6 +238,15 @@ The Recipes page (`components/Recipes.jsx`) shows the **Cookbook** and **Importe
 - A tile is opened with `openRecipeCard` like every other recipe card. A recipe with no photo gets the plain paper-grey tile; the app never makes up a photo.
 - Another page that wants a bento grid uses `bentoLayout` and the `bento` variant; do not draw a second tile.
 
+## Meal maker
+
+`MealMaker` (`components/MealMaker.jsx`, « Composer un repas », Dec 1 2026; mockup "Cookbook | Meal Maker") opens from the slot card's **Make a meal** tile (green, between Recipe and Note; with it the computer's tiles are two by two). It is the one `Popup` (the bottom sheet on a phone). On top, a plate that fills in as foods are picked, after Canada's Food Guide (half vegetables, a quarter protein, a quarter starch), with the picks beside it; then one row of tiles per part, scrolling sideways: **Protein** (one), **Starch** (one), **Vegetables** (one or more, no limit). The tiles are `ItemPhoto` with the name in the language shown.
+
+- **What each row offers** (`lib/mealMaker.js` `makerTiles`): what Inventory has (the one matcher, `ingredientHave`; blue « J'EN AI » / HAVE IT), then this week's deals of that part (the Flyers' `buildIngredients` and its `kind`, biggest saving first, at most `MAX_DEALS`; green -25 %), then `USUAL_FOODS`, names the ingredient table knows (`mealMaker.test.js` fails otherwise). A food is one tile.
+- **Surprise me** picks a protein, a starch and a vegetable among what you have or what's on sale.
+- **Add to <slot>** saves the plate (`POST /api/recipes/plate`, `server/src/lib/plates.js`): a recipe with `isPlate`, the picked foods as its ingredients (the English names, no amounts), no steps, off the Cookbook, the slot's meal as its type. The same foods made again are the same recipe (`plateKey`). The browser adds it to the recipe store and plans it through `handlePlanRecipe` (`actions.makePlate`), so the slot, the toast and the grocery list work as for any recipe, and only what you don't have goes on the list.
+- **Not a recipe to find**: `isPlate` recipes are left out of what the pages offer (`shownRecipes` in `App.jsx`: Recipes, Makeable, Home, Flyers, Inventory and the Planner's finder). A planned plate shows on its slot through the recipe store like any meal.
+
 ## Planner finder card
 
 The Planner finder's results (`ResultCard` in `components/Finder.jsx`, design `docs/design/riso-v2-planner-search-cards/`) are the photo card with `variant="finder"`. The Recipes page and the Makeable page keep their own cards.

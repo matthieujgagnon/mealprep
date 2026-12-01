@@ -7,6 +7,7 @@ import { PlannerHeader } from "./PlannerHeader.jsx";
 import { TrashZone } from "./TrashZone.jsx";
 import { WeekendMenu } from "./PlannerExtras.jsx";
 import { PlannedCard, SlotCard } from "./PlannerCards.jsx";
+import { MealMaker } from "./MealMaker.jsx";
 import { useFinder } from "../hooks/useFinder.js";
 import { useIsPhone } from "../hooks/useIsPhone.js";
 import { api } from "../api.js";
@@ -35,6 +36,7 @@ import { t } from "../i18n/index.js";
 //   { type: "slot", slot, el, mealIndex, note, entryId }  an empty slot's card (or a note's, to edit)
 //   { type: "planned", entry, slot, el, mealIndex }       a planned meal's card
 //   { type: "weekend" }                                   the weekend menu
+//   { type: "meal", slot }                                the meal maker, for that slot
 // and the shared recipe card and slot picker (App.jsx) are above them.
 //
 //   actions.placeRecipe(recipe, slot?)  puts a recipe in `slot`, else the target
@@ -45,6 +47,7 @@ import { t } from "../i18n/index.js";
 //   actions.removeEntry(id), clearDay(dayOfWeek), toast(message, undo?),
 //   actions.cycleState(id, { toast })  plain -> leftovers -> already have -> plain; with
 //                                       `toast` the shared toast says it, with Undo (a phone),
+//   actions.makePlate(parts, title, slot)  saves the meal maker's plate and plans it in `slot`
 //   actions.copyLastWeek()  fills the empty slots from last week; resolves with how many it copied
 //   onOpenRecipe(recipe, from?)  opens the shared recipe card
 //   onRequestPlan(recipe)        opens the shared slot picker
@@ -294,6 +297,7 @@ export function Planner({
           onTargetChange(slot);
           showFinder();
         }}
+        onMeal={() => open({ type: "meal", slot: overlay.slot })}
         onSaveNote={async (text) => {
           const { slot } = overlay;
           close();
@@ -424,6 +428,17 @@ export function Planner({
       </section>
 
       {!phone && slotCard}
+      {overlay?.type === "meal" && (
+        <MealMaker
+          slotName={slotLabel(overlay.slot)}
+          kitchen={kitchen}
+          onSave={async (parts, title) => {
+            await actions.makePlate(parts, title, overlay.slot);
+            close();
+          }}
+          onClose={close}
+        />
+      )}
       {!phone && plannedCard}
       {phone && <TrashZone />}
     </>

@@ -94,6 +94,7 @@ export const HELP_COPIES = {
   plannedBase: { kind: "pill", cls: "riso-plannedcard-btn", label: "planner.useAsBase" },
   plannedReplace: { kind: "pill", cls: "riso-plannedcard-btn", label: "planner.replaceRecipe" },
   slotRecipe: { kind: "pill", cls: "riso-slotcard-btn recipe", label: "planner.slotRecipe", strong: true },
+  slotMeal: { kind: "pill", cls: "riso-slotcard-btn meal", label: "planner.slotMeal", strong: true },
   slotNote: { kind: "pill", cls: "riso-slotcard-btn note", label: "planner.slotNote" },
   slotBlank: { kind: "pill", cls: "riso-slotcard-btn blank", label: "planner.slotBlank" },
   finderExpiring: { kind: "pill", cls: "riso-pill size-chip", label: "finder.expiring" },
