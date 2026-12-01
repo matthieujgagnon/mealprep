@@ -30,12 +30,15 @@ import { ANY_STORE, STORE_PREF_KEY, loadStorePrefs, storeFor, storeSetup } from 
 import { parseQuantityInput } from "../lib/units.js";
 import { parseDateKey, toDateKey } from "../lib/dates.js";
 import { brandOf, dealSavings } from "../lib/flyerIngredients.js";
+import { recordTrip, tripItems } from "../lib/savings.js";
+import { SavingsTripSheet } from "./Savings.jsx";
 import { Segmented, HintStrip } from "./RisoControls.jsx";
 import { StoreMode } from "./StoreMode.jsx";
 import { StoreCompare } from "./StoreCompare.jsx";
 import { GroceryItem } from "./GroceryItem.jsx";
 import { useInventoryLinks } from "./InventoryLinkPopup.jsx";
-import { GroceryCart, GroceryHowItWorks, GroupFooter } from "./GroceryParts.jsx";
+import { GroceryCart, GroceryHowItWorks, GroupFooter, ListSavings, StoreSavings } from "./GroceryParts.jsx";
+import { itemSaving } from "../lib/savings.js";
 import { RemovedStrip } from "./RemovedStrip.jsx";
 import { LIFTED_CLASS, ReorderGrip, ReorderList, useReorderSection, useReorderSensors } from "./ReorderSections.jsx";
 import { useEqualRowHeight } from "../hooks/useEqualRowHeight.js";
@@ -45,7 +48,7 @@ import { useCheckFeedback } from "../hooks/useCheckFeedback.js";
 import { displayQuantity, inventoryAmount } from "../lib/groceryQuantity.js";
 import { DealDetailModal, DealPhoto } from "./FlyerDeals.jsx";
 import { t } from "../i18n/index.js";
-import { formatWeekday, localizePrice } from "../i18n/format.js";
+import { formatMoney, formatWeekday, localizePrice } from "../i18n/format.js";
 
 // Which store an item is filed under, and the per-item store choice kept in this
 // browser, are lib/groceryStores.js: the recipe card names the same store.
@@ -273,6 +276,7 @@ export function GroceryList({
   kitchen, // App's { inventory }: what the list leaves for Inventory (lib/groceryAtHome.js)
   onRequestInventoryAdd,
   onToast,
+  onHideToast,
   onOpenRecipe, // (recipe title): the recipe's card, from a By recipe heading
   onOpenFlyerDeal, // (deal): the deal card's "See in Flyers →", that deal on the Flyers page
 }) {
@@ -327,6 +331,8 @@ export function GroceryList({
   // True while a confirmation sheet for grocery items is open or sending, so
   // a double click can't open two or add the same items twice.
   const doneShopping = useRef(false);
+  // The trip "Done shopping" just saved, shown in the "You saved" sheet.
+  const [tripSaved, setTripSaved] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -768,6 +774,15 @@ export function GroceryList({
       await api
         .markGroceryInInventory(sent.map((i) => ({ core: i.key, bought: i.isManual ? null : boughtSnapshot(i) })))
         .catch(() => {});
+      // What the sale items bought on this trip saved (the savings total):
+      // "You saved $X" when anything did.
+      const saved = tripItems(sent, bestDeal, storeForItem);
+      if (saved.length) recordTrip(saved)
+          .then((trip) => {
+            if (!trip) return;
+            onHideToast?.();
+            setTripSaved(trip);
+          }).catch(() => {});
       return inInventory.length;
     } finally {
       doneShopping.current = false;
@@ -958,13 +973,40 @@ export function GroceryList({
   const cartShown = cartDone - flying;
   const pct = cartTotal > 0 ? Math.round((cartShown / cartTotal) * 100) : 0;
 
+  // What each sale item on the list saves, in dollars (lib/savings.js: the one count that
+  // Done shopping records and Flyers and Home show), and the list's totals: all of it, and
+  // what's already in the cart.
+  // Like Done shopping (tripItems), an item counts only while it's filed under its sale's
+  // store. On the row the crossed-out price is per the deal's own unit (per lb, per pack),
+  // like the sale price beside it; `saved` is for the amount on the list.
+  const savingByKey = new Map();
+  for (const item of shoppingItems) {
+    const deal = bestDeal(item);
+    if (!deal || storeForItem(item, deal) !== deal.store) continue;
+    const saving = itemSaving(deal, item.needParts ?? item.parts);
+    if (!(saving?.saved > 0)) continue;
+    const usual = saving.paid > 0 && deal.unitPrice != null ? Math.round(((deal.unitPrice * saving.usual) / saving.paid) * 100) / 100 : null;
+    savingByKey.set(item.key, { saved: saving.saved, usual });
+  }
+  const sumSaved = (items) => {
+    let total = 0;
+    let saved = 0;
+    for (const item of items) {
+      const amount = savingByKey.get(item.key)?.saved || 0;
+      total += amount;
+      if (checked[item.key]) saved += amount;
+    }
+    return { total, saved };
+  };
+  const listSavings = { ...sumSaved(shoppingItems), count: savingByKey.size };
+
   // The sidebar's On sale list: what on this list is on sale, the saving,
   // and when each sale ends (soonest first), so you know what to buy first.
   const onSaleRows = shoppingItems
     .map((item) => ({ item, deal: bestDeal(item) }))
     .filter((r) => r.deal && !checked[r.item.key])
-    .map((r) => ({ ...r, saving: dealSavings(r.deal), ends: r.deal.validUntil || null }))
-    .sort((a, b) => (a.ends || "9999").localeCompare(b.ends || "9999") || (b.saving?.pct ?? 0) - (a.saving?.pct ?? 0));
+    .map((r) => ({ ...r, saving: dealSavings(r.deal), dollars: savingByKey.get(r.item.key)?.saved || 0, ends: r.deal.validUntil || null }))
+    .sort((a, b) => (a.ends || "9999").localeCompare(b.ends || "9999") || b.dollars - a.dollars || (b.saving?.pct ?? 0) - (a.saving?.pct ?? 0));
 
   const subLabel = t("grocery.subLabel", { count: totalCount - doneCount, sales: onSaleRows.length });
 
@@ -1009,6 +1051,7 @@ export function GroceryList({
         queued={!!queued[row.item.key]}
         onToggle={(rowEl) => cycle(row.item.key, rowEl)}
         deal={row.deal}
+        saving={savingByKey.get(row.item.key)}
         dealStore={view !== "store"}
         flyerDeal={flyerDealFor(row.item)}
         onOpenDeal={(d) => openDealDetail(d, row.item.name)}
@@ -1062,6 +1105,7 @@ export function GroceryList({
             </HintStrip>
           )}
 
+          {phone && <ListSavings phone {...listSavings} />}
           {phone && cart}
 
           <form className="riso-grocery-add" onSubmit={handleAddSubmit}>
@@ -1112,6 +1156,7 @@ export function GroceryList({
                           />
                           {group.rows.length === 0 && <p className="riso-group-empty">{t("grocery.dragHere")}</p>}
                           {group.rows.map((row) => renderRow(group, row, DraggableGroceryRow))}
+                          <StoreSavings store={group.label} {...sumSaved(group.rows.map((r) => r.item))} />
                           {renderFooter(group)}
                         </>
                       )}
@@ -1172,19 +1217,17 @@ export function GroceryList({
         </div>
 
         <aside className="riso-grocery-aside">
+          {!phone && <ListSavings {...listSavings} />}
           {!phone && cart}
 
           <section className="riso-grocery-sale">
-            <span className="riso-sticker yellow" style={{ top: -14, right: 18, transform: "rotate(5deg)" }}>
-              {t("grocery.saveSticker")}
-            </span>
             <div className="riso-eyebrow">
-              {onSaleRows.length > 0 ? t("grocery.onSaleCount", { count: onSaleRows.length }) : t("grocery.onSale")}
+              {onSaleRows.length > 0 ? t("grocery.buyFirst") : t("grocery.onSale")}
             </div>
             {onSaleRows.length > 0 ? (
               <>
                 <ul className="riso-grocery-sale-list">
-                  {onSaleRows.map(({ item, deal, saving, ends }) => {
+                  {onSaleRows.map(({ item, deal, saving, dollars, ends }) => {
                     const left = ends ? daysUntilKey(ends) : null;
                     return (
                       <li key={item.key}>
@@ -1193,11 +1236,15 @@ export function GroceryList({
                             <DealPhoto deal={deal} size={44} />
                           </span>
                           <span className="riso-grocery-sale-name">{item.label}</span>
-                          <span className="riso-grocery-sale-price">{localizePrice(deal.price)}</span>
+                          <span className="riso-grocery-sale-price">
+                            {dollars > 0 ? t("grocery.rowSave", { amount: formatMoney(dollars) }) : localizePrice(deal.price)}
+                          </span>
                           <span className="riso-grocery-sale-meta">
-                            {saving?.pct != null
-                              ? `${deal.store} · ${t("grocery.pctOff", { pct: Math.round(saving.pct * 100) })}`
-                              : deal.store}
+                            {dollars > 0
+                              ? `${deal.store} · ${localizePrice(deal.price)}`
+                              : saving?.pct != null
+                                ? `${deal.store} · ${t("grocery.pctOff", { pct: Math.round(saving.pct * 100) })}`
+                                : deal.store}
                           </span>
                           {ends && (
                             <span className={`riso-grocery-sale-ends${left != null && left <= 2 ? " soon" : ""}`}>
@@ -1241,6 +1288,7 @@ export function GroceryList({
           onToast={onToast}
         />
       )}
+      {tripSaved && <SavingsTripSheet trip={tripSaved} onClose={() => setTripSaved(null)} />}
       {openDeal && (
         <DealDetailModal
           deal={{ ...openDeal.deal, isWatching: watchlist.has((openDeal.deal.matchName || openDeal.deal.item).trim().toLowerCase()) }}

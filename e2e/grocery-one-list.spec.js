@@ -208,11 +208,11 @@ test("On sale lists what to buy first, soonest-ending first", async ({ page }) =
   await expect(sale.locator(".riso-grocery-sale-row .riso-deal-photo")).toHaveCount(2);
   await expect(sale.locator(".riso-grocery-sale-row").first()).toContainText("Lemon");
   await expect(sale.locator(".riso-grocery-sale-row").first()).toContainText("ends today");
-  await expect(sale.locator(".riso-grocery-sale-row").nth(1)).toContainText("43% off");
+  await expect(sale.locator(".riso-grocery-sale-row").nth(1)).toContainText("Save $1.50"); // what it saves in dollars (lib/savings.js), no longer a percentage
   // Each sale price is a green dot, the price (dotted underline) and ›; it turns
   // light green under the pointer.
   const tag = row(page, "Lemon").locator(".riso-row-deal");
-  await expect(tag).toHaveText("$0.50›");
+  await expect(tag).toHaveText("$0.50$0.99›"); // the usual price follows, crossed out
   const look = await tag.evaluate((el) => {
     const price = el.querySelector(".riso-row-deal-price");
     return {

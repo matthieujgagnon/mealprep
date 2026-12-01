@@ -251,7 +251,9 @@ test.describe("on a computer", () => {
     await seed(page, userId);
     await openGrocery(page);
     const price = row(page, "Chicken thigh").locator(".riso-row-deal");
-    await expect(price).toHaveText("$2.99/lb›");
+    // The usual price follows the sale price, crossed out, and what it saves sits under it (grocery-savings.spec.js).
+    await expect(price).toHaveText("$2.99/lb$4.18›");
+    await expect(price.locator(".riso-row-deal-usual")).toHaveText("$4.18");
     await price.click();
     const card = page.locator(".riso-deal-detail");
     await expect(card).toContainText(/chicken thighs/i);
@@ -264,7 +266,7 @@ test.describe("on a computer", () => {
     await expect(row(page, "Chicken thigh").locator(".riso-row-deal")).toHaveCount(0);
     // By aisle, the store follows the price.
     await page.getByRole("button", { name: "By aisle", exact: true }).click();
-    await expect(row(page, "Salmon fillet").locator(".riso-row-deal")).toHaveText("$9.99/lbIGA›");
+    await expect(row(page, "Salmon fillet").locator(".riso-row-deal")).toHaveText("$9.99/lb$13.98IGA›");
   });
 
   test("names start with a capital, typed-in items say Added by you, and the heading and rows share one grid", async ({ page }) => {

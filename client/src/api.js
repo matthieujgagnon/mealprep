@@ -224,6 +224,11 @@ export const api = {
   tidyGroceryChecked: (set, remove) =>
     request("/grocery-checked/tidy", { method: "POST", body: JSON.stringify({ set, remove }) }),
 
+  // The savings total (lib/savings.js): every trip of the last months, and
+  // a Done shopping trip's sale items [{ name, store, saved, paid, basis }].
+  listSavingsTrips: () => request("/savings"),
+  recordSavingsTrip: (items) => request("/savings", { method: "POST", body: JSON.stringify({ items }) }),
+
   listGrocerySections: () => request("/grocery-sections"),
   reorderGrocerySections: (orderedIds) =>
     request("/grocery-sections/reorder", { method: "PUT", body: JSON.stringify({ orderedIds }) }),

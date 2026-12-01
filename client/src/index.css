@@ -12708,7 +12708,7 @@ button.riso-deal-detail-other:focus-visible {
 
 .riso-grocery-sale {
   position: relative;
-  background: var(--riso-green);
+  background: var(--riso-flash);
   color: var(--riso-ink);
   border: 2px solid var(--riso-ink);
   border-radius: 24px;
@@ -17200,10 +17200,11 @@ body.no-select {
 
 /* On a computer the side column is sticky (the cart stays in view to receive the name chip), so it can't
    be taller than the window: past that, the sale list scrolls inside its card and nothing is cut off. The
-   550 px is the cart card and the rest of the sale card; the list keeps at least 140 px. */
+   690 px is the savings card (compact on a short window, below), the cart card and the rest of the sale
+   card; the list keeps at least 140 px. */
 @media (min-width: 768px) {
   .riso-grocery-sale-list {
-    max-height: max(140px, calc(100vh - 550px));
+    max-height: max(140px, calc(100vh - 690px));
     overflow-y: auto;
     overscroll-behavior: contain;
   }
@@ -28673,6 +28674,453 @@ body.no-select {
     min-width: 0;
     width: 100%;
   }
+}
+
+/* ---------- Grocery: what the list saves (design: Cookbook | Grocery Savings, Dec 2026) ----------
+   Calm on purpose: the dollars are green text, never a green pill or block. */
+
+/* A sale row: the usual price crossed out after the sale price, and "Save $2.50" under it;
+   once checked, "Saved $3.00" alone in the slot. */
+.riso-row-slot.saves {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0;
+}
+
+.riso-row-deal-usual {
+  flex: none;
+  font: 500 12px var(--riso-font-mono);
+  color: var(--riso-muted);
+}
+
+.riso-row-save {
+  padding-left: 16px;
+  font: 600 12px var(--riso-font-body);
+  color: var(--riso-green-text);
+  white-space: nowrap;
+}
+
+.riso-row-save.done {
+  padding-left: 0;
+  font-size: 13px;
+}
+
+/* The card at the top of the side column (on a phone, above the cart bar). */
+.riso-grocery-savings {
+  background: var(--riso-surface);
+  color: var(--riso-ink);
+  border: var(--riso-border) solid var(--riso-ink);
+  border-radius: var(--riso-radius-card);
+  box-shadow: var(--riso-shadow);
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.riso-grocery-savings.phone {
+  padding: 14px 16px;
+  margin-bottom: 12px;
+}
+
+.riso-grocery-savings-top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.riso-grocery-savings-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.riso-grocery-savings-amt {
+  font: 800 46px/1 var(--riso-font-display);
+  color: var(--riso-green-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.riso-grocery-savings.phone .riso-grocery-savings-amt {
+  font-size: 36px;
+}
+
+.riso-grocery-savings-why {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--riso-soft);
+}
+
+.riso-grocery-savings-track {
+  height: 10px;
+  border-radius: var(--riso-radius-pill);
+  background: var(--riso-track);
+  border: 1px solid var(--riso-dash);
+  overflow: hidden;
+}
+
+.riso-grocery-savings-track > div {
+  height: 100%;
+  border-radius: var(--riso-radius-pill);
+  background: var(--riso-green);
+  transition: width 300ms ease-out;
+}
+
+.riso-grocery-savings-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.riso-grocery-savings-sofar {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.riso-grocery-savings-sofar.side {
+  font-size: 13px;
+  text-align: right;
+  color: var(--riso-soft);
+}
+
+.riso-grocery-savings-note {
+  color: var(--riso-muted);
+}
+
+/* Under a store's items in By store. */
+.riso-group-savings {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 20px;
+  border-top: 1px solid var(--riso-dash);
+  background: var(--riso-green-tint);
+  font-size: 13.5px;
+  color: var(--riso-soft);
+}
+
+.riso-group-savings-amt {
+  font-weight: 600;
+  color: var(--riso-green-text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* A phone: the slot dissolves like it always has (the sale price sits left of the number,
+   and only when the phone is sideways); "Save $2.50" stays in both, so the dollars show
+   even upright. */
+@media (max-width: 767px) {
+  .riso-row-slot.saves {
+    display: contents;
+  }
+
+  .riso-row-save {
+    flex: none;
+    margin-right: 6px;
+    padding-left: 0;
+    font-size: 11.5px;
+  }
+}
+
+/* A short computer window: the savings card drops its sentence and shrinks its number, so the
+   sticky side column (savings, cart, Buy these first) still fits. */
+@media (min-width: 768px) and (max-height: 920px) {
+  .riso-grocery-savings {
+    padding: 14px 18px;
+    gap: 8px;
+  }
+
+  .riso-grocery-savings-amt {
+    font-size: 34px;
+  }
+
+  .riso-grocery-savings-why {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .riso-grocery-savings-track > div {
+    transition: none;
+  }
+}
+
+/* ---- Savings total (components/Savings.jsx, lib/savings.js) ---- */
+
+/* Flyers' strip: the month's total on the left, the last trip and the list's
+   cost in two white boxes beside it (under it on a phone). */
+.riso-flyers-strip {
+  flex-wrap: wrap;
+  align-items: stretch;
+}
+
+.riso-flyers-strip-cell {
+  flex: 1 1 260px;
+  align-items: flex-start;
+}
+
+.riso-flyers-strip-pill {
+  margin-top: 6px;
+  min-height: 40px;
+  padding: 0 16px;
+  font: 600 14px var(--riso-font-body, inherit);
+  color: var(--riso-ink-fixed, #16181f);
+  background: var(--riso-cream, #fffdf8);
+  border: 2px solid var(--riso-ink);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.riso-flyers-strip-minis {
+  flex: 1 1 320px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 240px));
+  justify-content: end;
+  gap: 10px;
+  padding: 20px 24px 20px 0;
+  align-content: center;
+}
+
+.riso-flyers-strip-minis:empty {
+  display: none;
+}
+
+.riso-flyers-strip-mini {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  background: var(--riso-cream, #fffdf8);
+  color: var(--riso-ink-fixed, #16181f);
+  border: 2px solid var(--riso-ink);
+  border-radius: 14px;
+  min-width: 0;
+}
+
+.riso-flyers-strip-mini > span {
+  font-size: 13px;
+}
+
+.riso-flyers-strip-mini > b {
+  font: 800 22px/1.1 var(--riso-font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.riso-flyers-strip-mini small {
+  font: 500 13px var(--riso-font-body, inherit);
+}
+
+.riso-flyers-strip-mini .riso-flyers-strip-link {
+  align-self: flex-start;
+  color: var(--riso-ink-fixed, #16181f);
+  min-height: 32px;
+}
+
+@media (max-width: 700px) {
+  .riso-flyers-strip-cell {
+    padding: 16px 18px 6px;
+  }
+  .riso-flyers-strip-minis {
+    padding: 8px 18px 16px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    justify-content: stretch;
+  }
+  .riso-flyers-strip-mini > b {
+    font-size: 18px;
+  }
+}
+
+/* Home's grocery card: the month's savings under Open the list. */
+.riso-home-savings {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 14px;
+  text-align: left;
+  color: var(--riso-ink-fixed, #16181f);
+  background: var(--riso-green);
+  border: 2px solid var(--riso-ink);
+  border-radius: 16px;
+  cursor: pointer;
+}
+
+.riso-home-savings-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 13px;
+}
+
+.riso-home-savings-text b {
+  font: 800 24px/1.05 var(--riso-font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.riso-home-savings-more {
+  flex: none;
+  font: 600 13px var(--riso-font-body, inherit);
+  background: var(--riso-cream, #fffdf8);
+  border: 2px solid var(--riso-ink);
+  border-radius: 999px;
+  padding: 6px 12px;
+}
+
+/* The two sheets ("You saved", every trip). */
+.riso-savings-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.riso-savings-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.riso-savings-sheet.trip .riso-savings-hero {
+  background: var(--riso-green);
+  color: var(--riso-ink-fixed, #16181f);
+  border: 2px solid var(--riso-ink);
+  border-radius: 18px;
+  padding: 14px 16px;
+}
+
+.riso-savings-kicker {
+  font: 500 11.5px var(--riso-font-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.riso-savings-title {
+  font: 800 28px/1.1 var(--riso-font-display);
+}
+
+.riso-savings-title b {
+  font-size: 40px;
+  font-variant-numeric: tabular-nums;
+}
+
+.riso-savings-title b.green {
+  font-size: inherit;
+  color: var(--riso-green-ink, #00753f);
+}
+
+.riso-savings-list {
+  list-style: none;
+  margin: 0;
+  padding: 2px 14px;
+  background: var(--riso-box, #fffdf8);
+  border: 2px solid var(--riso-ink);
+  border-radius: 16px;
+}
+
+.riso-savings-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1px 10px;
+  padding: 10px 0;
+  border-bottom: 1px dashed var(--riso-row-line, #d6cfbf);
+}
+
+.riso-savings-list li:last-child {
+  border-bottom: 0;
+}
+
+.riso-savings-name {
+  font-size: 14.5px;
+  font-weight: 500;
+}
+
+.riso-savings-name.strong {
+  font-weight: 600;
+}
+
+.riso-savings-amount {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--riso-green-ink, #00753f);
+  font-variant-numeric: tabular-nums;
+}
+
+.riso-savings-how {
+  grid-column: 1;
+  font-size: 12.5px;
+  color: var(--riso-muted);
+}
+
+.riso-savings-list li.riso-savings-month {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+}
+
+.riso-savings-ok {
+  min-height: 46px;
+}
+
+.riso-savings-empty,
+.riso-savings-note {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--riso-muted);
+}
+
+.riso-savings-months {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.riso-savings-bars {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  align-items: end;
+}
+
+.riso-savings-bar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  height: 100px;
+}
+
+.riso-savings-bar-amount {
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.riso-savings-bar-fill {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--riso-track, #e9e4d8);
+  border: 2px solid var(--riso-ink);
+  border-radius: 6px;
+}
+
+.riso-savings-bar-fill.now {
+  background: var(--riso-green);
+}
+
+.riso-savings-bar-name {
+  font-size: 12px;
+  color: var(--riso-muted);
+  text-transform: capitalize;
 }
 
 /* ---- "Still good?" (components/StillGood.jsx): the check-in, on the first open's page (.fo) ---- */
