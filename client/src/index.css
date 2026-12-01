@@ -29718,3 +29718,282 @@ button.bn-pill {
     flex: 1 1 auto;
   }
 }
+
+/* One store, or split it and save? (components/StoreSplit.jsx, the "Split
+   Stores" mockup of Dec 1 2026): store chips, the single-store card with bars,
+   the split card with its yellow SAVE sticker, the rules sheet. */
+.riso-split {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 560px;
+}
+.riso-split-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.riso-split-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: 1;
+}
+.riso-split-chip {
+  font: inherit;
+  font-size: 13px;
+  color: var(--riso-ink);
+  padding: 5px 11px 5px 9px;
+  border: 1.5px solid var(--riso-ink);
+  border-radius: 999px;
+  background: var(--riso-surface);
+  cursor: pointer;
+}
+.riso-split-chip.off {
+  border-style: dashed;
+  border-color: var(--riso-dash-strong);
+  color: var(--riso-muted);
+  background: transparent;
+}
+.riso-split-gear {
+  font: inherit;
+  font-size: 16px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1.5px solid var(--riso-ink);
+  background: var(--riso-surface);
+  color: var(--riso-ink);
+  cursor: pointer;
+  flex: none;
+}
+.riso-split-card {
+  position: relative;
+  background: var(--riso-surface);
+  border: 1.5px solid var(--riso-ink);
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.riso-split-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 14px;
+}
+.riso-split-line > span:last-child {
+  text-align: right;
+}
+.riso-split-eyebrow {
+  font-family: var(--riso-font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--riso-muted);
+}
+.riso-split-big {
+  font-family: var(--riso-font-display);
+  font-weight: 800;
+  font-size: 26px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.riso-split-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12.5px;
+}
+.riso-split-bar {
+  display: grid;
+  grid-template-columns: 72px 1fr auto;
+  gap: 8px;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+}
+.riso-split-bar > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.riso-split-bar i {
+  display: block;
+  height: 9px;
+  border-radius: 5px;
+  background: var(--riso-track);
+}
+.riso-split-bar i b {
+  display: block;
+  height: 100%;
+  border-radius: 5px;
+  background: var(--riso-ink);
+}
+.riso-split-bar .n {
+  text-align: right;
+  min-width: 52px;
+}
+.riso-split-bar.dim {
+  color: var(--riso-muted);
+}
+.riso-split-bar.dim i b {
+  background: var(--riso-dash);
+}
+.riso-split-sticker {
+  position: absolute;
+  top: -11px;
+  right: 12px;
+  background: var(--riso-yellow);
+  color: #16181f;
+  border: 1.5px solid #16181f;
+  border-radius: 999px;
+  font-family: var(--riso-font-mono);
+  font-size: 12px;
+  padding: 3px 10px;
+  transform: rotate(3deg);
+}
+.riso-split-stop {
+  border-top: 1px dashed var(--riso-dash);
+  padding-top: 8px;
+}
+.riso-split-stophead {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 600;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.riso-split-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  padding: 5px 0;
+  font-size: 13.5px;
+  align-items: baseline;
+}
+.riso-split-price {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  display: inline-flex;
+  gap: 6px;
+  align-items: baseline;
+}
+.riso-split-tag {
+  font-family: var(--riso-font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.05em;
+  color: var(--riso-muted);
+}
+.riso-split-tag.sale {
+  color: var(--riso-green-text);
+}
+.riso-split-note {
+  font-size: 12.5px;
+  color: var(--riso-muted);
+  border: 1.5px dashed var(--riso-dash);
+  border-radius: 10px;
+  padding: 8px 10px;
+  margin: 0;
+}
+.riso-split-btn {
+  font: inherit;
+  font-weight: 600;
+  font-size: 14px;
+  background: var(--riso-ink);
+  color: var(--riso-canvas);
+  border: 0;
+  border-radius: 11px;
+  padding: 11px;
+  cursor: pointer;
+}
+.riso-split-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.riso-split-every {
+  font-family: var(--riso-font-display);
+  font-size: 16px;
+  margin: 8px 0 0;
+}
+.riso-split-rules {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 4px 2px;
+}
+.riso-split-rules h3 {
+  font-family: var(--riso-font-display);
+  font-size: 20px;
+  margin: 0;
+}
+.riso-split-rules-label {
+  font-weight: 600;
+  margin: 0 0 6px;
+}
+.riso-split-rules-hint {
+  font-size: 12.5px;
+  color: var(--riso-muted);
+  margin: 6px 0 0;
+}
+.riso-split-rules-step {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.riso-split-rules-step .riso-split-rules-label {
+  margin: 0;
+}
+.riso-split-stepper {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.riso-split-stepper b {
+  font-family: var(--riso-font-display);
+  font-weight: 800;
+  font-size: 22px;
+  min-width: 52px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.riso-split-stepper button {
+  font: inherit;
+  font-size: 18px;
+  font-weight: 600;
+  width: 34px;
+  height: 34px;
+  border: 1.5px solid var(--riso-ink);
+  border-radius: 50%;
+  background: var(--riso-surface);
+  color: var(--riso-ink);
+  cursor: pointer;
+}
+.riso-split-stepper button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+/* Grocery's "Split between IGA and Super C · Save $5.70 ›" line. */
+.riso-split-nudge {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  color: var(--riso-ink);
+  background: var(--riso-surface);
+  border: 1.5px solid var(--riso-ink);
+  border-radius: 12px;
+  padding: 9px 12px;
+  margin-bottom: 10px;
+  cursor: pointer;
+}
+.riso-split-nudge b {
+  color: var(--riso-green-text);
+  font-weight: 600;
+  white-space: nowrap;
+}

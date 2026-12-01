@@ -117,3 +117,136 @@ export function compareStores(items, { deals = [], lastSeen = [], quebec = [], s
   result.sort((a, b) => b.priced - a.priced || a.total - b.total);
   return { stores: result, lows, best };
 }
+
+// ---------------------------------------------------------------------------
+// Split the list across stores (design: the "Split Stores" mockup Matt
+// approved Dec 1 2026). From the stores you'll go to, the cheapest single
+// store next to the cheapest split: each item from whichever chosen store has
+// it cheapest, in at most `maxStores` stops, and each extra stop has to save
+// at least `minSaving` dollars or it is left out.
+
+export const SPLIT_PREFS_KEY = "mealprep-split-prefs";
+export const SPLIT_DEFAULTS = { skip: [], maxStores: 3, minSaving: 5 };
+
+// The split rules kept in this browser: { skip: stores you won't go to,
+// maxStores: 1-3, minSaving: dollars }. Stores are skipped rather than chosen,
+// so a store with a new flyer is in until you take it out.
+export function loadSplitPrefs() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(SPLIT_PREFS_KEY) || "null");
+    if (!raw || typeof raw !== "object") return { ...SPLIT_DEFAULTS };
+    return {
+      skip: Array.isArray(raw.skip) ? raw.skip.filter((s) => typeof s === "string") : [],
+      maxStores: [1, 2, 3].includes(raw.maxStores) ? raw.maxStores : SPLIT_DEFAULTS.maxStores,
+      minSaving: Number.isFinite(raw.minSaving) && raw.minSaving >= 0 ? raw.minSaving : SPLIT_DEFAULTS.minSaving,
+    };
+  } catch {
+    return { ...SPLIT_DEFAULTS };
+  }
+}
+
+export function saveSplitPrefs(prefs) {
+  try {
+    localStorage.setItem(SPLIT_PREFS_KEY, JSON.stringify(prefs));
+  } catch {
+    // best-effort
+  }
+}
+
+const cents = (n) => Math.round(n * 100) / 100;
+
+// Every group of `size` stores from `list`.
+function groupsOf(list, size, start = 0, pick = [], out = []) {
+  if (pick.length === size) {
+    out.push(pick);
+    return out;
+  }
+  for (let i = start; i < list.length; i++) groupsOf(list, size, i + 1, [...pick, list[i]], out);
+  return out;
+}
+
+// The list bought at these stores, each item where it's cheapest among them.
+// Returns { stores: [{ store, rows, total }], total, priced } with only the
+// stores that get an item, in the order given.
+function planFor(stores, items) {
+  const rowsByStore = new Map(stores.map((s) => [s.store, []]));
+  let total = 0;
+  let priced = 0;
+  items.forEach((item, i) => {
+    let best = null;
+    for (const s of stores) {
+      const row = s.rows[i];
+      if (row?.cost != null && (!best || row.cost < best.row.cost)) best = { store: s.store, row };
+    }
+    if (!best) return;
+    rowsByStore.get(best.store).push(best.row);
+    total += best.row.cost;
+    priced += 1;
+  });
+  const used = stores
+    .filter((s) => rowsByStore.get(s.store).length > 0)
+    .map((s) => {
+      const rows = rowsByStore.get(s.store);
+      return { store: s.store, rows, total: cents(rows.reduce((sum, r) => sum + r.cost, 0)) };
+    });
+  return { stores: used, total: cents(total), priced };
+}
+
+// The cheapest single store and the cheapest split, from `compared` (what
+// compareStores returned for these items).
+//   skip      - stores you won't go to
+//   maxStores - most stops in one trip (1 = only the cheapest store)
+//   minSaving - what each extra stop has to save
+// Returns null when no chosen store prices anything, else
+// { chosen: [store names], single: { store, total, priced, others: [{ store,
+// total, priced }] }, split: plan or null (null = one store is cheapest, or no
+// extra stop saves enough), saving, skipped: { store, saving } or null (the
+// next stop that was left out because it saves less than minSaving) }.
+// A plan is { stores: [{ store, rows, total }], total, priced }; an item no
+// chosen store prices is left out of every total, and every total counts the
+// same items, so they compare fairly.
+export function splitStores(items, compared, { skip = [], maxStores = 3, minSaving = 5 } = {}) {
+  const chosen = compared.stores.filter((s) => !skip.includes(s.store));
+  if (chosen.length === 0) return null;
+  // Only the items some chosen store prices, and a store that misses one
+  // can't be the "all at one store" answer.
+  const pricedSomewhere = items.map((_, i) => chosen.some((s) => s.rows[i]?.cost != null));
+  const count = pricedSomewhere.filter(Boolean).length;
+  if (count === 0) return null;
+  const keep = (rows) => rows.filter((_, i) => pricedSomewhere[i]);
+  const stores = chosen.map((s) => ({ store: s.store, rows: keep(s.rows) }));
+  const list = keep(items);
+
+  const singles = stores.map((s) => planFor([s], list)).map((p, i) => ({ store: stores[i].store, total: p.total, priced: p.priced }));
+  singles.sort((a, b) => b.priced - a.priced || a.total - b.total);
+  const single = { ...singles[0], others: singles.slice(1) };
+
+  // Each size of group in turn: the cheapest group of that size, taken only
+  // when it saves at least minSaving on the one before.
+  let current = single.priced === count ? { ...planFor([stores.find((s) => s.store === single.store)], list), size: 1 } : null;
+  let skipped = null;
+  const limit = Math.min(Math.max(1, maxStores), stores.length);
+  for (let size = 2; size <= limit; size++) {
+    let best = null;
+    for (const group of groupsOf(stores, size)) {
+      const plan = planFor(group, list);
+      if (plan.priced < count || plan.stores.length < size) continue;
+      if (!best || plan.total < best.total) best = plan;
+    }
+    if (!best) continue;
+    if (!current) {
+      current = { ...best, size };
+      continue;
+    }
+    const saves = cents(current.total - best.total);
+    if (saves < minSaving) {
+      const extra = best.stores.find((s) => !current.stores.some((c) => c.store === s.store)) || best.stores[best.stores.length - 1];
+      if (saves > 0) skipped = { store: extra.store, saving: saves };
+      break;
+    }
+    current = { ...best, size };
+  }
+  const split = current && current.stores.length > 1 ? { stores: current.stores, total: current.total, priced: current.priced } : null;
+  const saving = split && single.priced === count ? cents(single.total - split.total) : 0;
+  return { chosen: chosen.map((s) => s.store), single, split, saving, skipped };
+}
