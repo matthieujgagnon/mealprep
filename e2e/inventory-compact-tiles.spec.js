@@ -1,5 +1,5 @@
 import { expect, realNow, specNow, test } from "./spec-clock.js";
-import { itemForm, pickCompact } from "./inventory-form.js";
+import { arrangeShelves, itemForm, pickCompact, selectItems } from "./inventory-form.js";
 import { quebecDayIn } from "./quebec-day.js";
 
 // Matt's Inventory design (docs/design/riso-v2-inventory-compact-tiles/): the
@@ -34,8 +34,11 @@ test.describe("on a computer", () => {
     await add(page, { name: "Eggs", quantity: 8, expiresAt: quebecDayIn(10, specNow()) });
     await openInventory(page);
 
-    // Title row: the view choice, Scan receipt, + Add section, + Add item, in that order.
-    await expect(page.locator(".riso-inv-header-actions > *")).toHaveText(["CompactTiles", "Scan receipt", "+ Add section", "+ Add item"]);
+    // Title row: Scan receipt and + Add item. The view choice, Select and Arrange are on the row above
+    // the shelves, and + Add section only shows in Arrange.
+    await expect(page.locator(".riso-inv-header-actions > *")).toHaveText(["Scan receipt", "+ Add item"]);
+    await expect(page.locator(".inv-toolbar > button")).toHaveText(["Select", "Arrange"]);
+    await expect(page.getByRole("button", { name: "+ Add section" })).toHaveCount(0);
     // No pinned shelf menu any more.
     await expect(page.getByRole("tab")).toHaveCount(0);
     // Tiles to begin with, and nothing is saved until a view is picked.
@@ -80,16 +83,16 @@ test.describe("on a computer", () => {
     const milk = page.locator(".inv-row", { hasText: "Milk" });
     await expect(milk).toHaveAttribute("aria-label", "Milk, expires today");
     await expect(milk).not.toHaveClass(/expired/);
-    await expect(milk.locator(".inv-expired")).toHaveCount(0);
-    await expect(milk.locator(".inv-life.pink")).toHaveAttribute("style", /height: 8%/);
+    await expect(milk.locator(".inv-fresh.pink")).toHaveText("Eat today");
     const cream = page.locator(".inv-row", { hasText: "Cream" });
     await expect(cream).toHaveClass(/expired/);
-    await expect(cream.locator(".inv-expired")).toHaveText("Expired");
+    await expect(cream.locator(".inv-fresh.pink")).toHaveText("Expired");
 
     await page.getByRole("button", { name: "Tiles" }).click();
-    await expect(page.locator(".inv-tile", { hasText: "Milk" }).locator(".inv-expired")).toHaveCount(0);
-    await expect(page.locator(".inv-tile", { hasText: "Milk" }).locator(".inv-life.pink")).toHaveAttribute("style", /width: 8%/);
-    await expect(page.locator(".inv-tile", { hasText: "Cream" }).locator(".inv-expired")).toHaveText("Expired");
+    await expect(page.locator(".inv-tile", { hasText: "Milk" }).locator(".inv-fresh.pink")).toHaveText("Eat today");
+    await expect(page.locator(".inv-tile", { hasText: "Cream" }).locator(".inv-fresh.pink")).toHaveText("Expired");
+    // Eat first, on top, has the one still to eat (not the expired one: Still good? asks about that).
+    await expect(page.locator(".inv-eatfirst-name")).toHaveText(["Milk"]);
     // Expired first, then today.
     await expect(page.locator(".inv-tile-name")).toHaveText(["Cream", "Milk"]);
   });
@@ -106,7 +109,8 @@ test.describe("on a computer", () => {
     await openInventory(page);
     await expect(page.locator(".riso-inv-removed")).toHaveCount(0); // nothing removed yet: no strip
 
-    // Used up from the bulk bar.
+    // Used up from the bulk bar (Select shows the boxes).
+    await selectItems(page);
     await page.locator(":is(.inv-row, .inv-tile)", { hasText: "Kale" }).locator(".inv-check").click();
     // Each removal is waited for at the server before the next one: the strip lists them by the time the server
     // saved them, and the page shows a removal before it is saved.
@@ -218,6 +222,8 @@ test.describe("on a phone, in French", () => {
     await add(page, { name: "Crevettes", quantity: 1, unit: "lb", expiresAt: quebecDayIn(1, specNow()) });
     await add(page, { name: "Pois", location: "freezer", quantity: 500, unit: "g", expiresAt: quebecDayIn(90, specNow()) });
     await openInventory(page, "Inventaire");
+    // On a phone the shelves are tabs; Organiser shows them all, to drag between and to move.
+    await arrangeShelves(page);
     const client = await context.newCDPSession(page);
 
     // An item: Fridge -> Freezer.
@@ -263,6 +269,7 @@ test.describe("on a phone, in French", () => {
       await add(page, { name: "Crevettes", quantity: 1, unit: "lb", expiresAt: quebecDayIn(1, specNow()) });
       await add(page, { name: "Pois", location: "freezer", quantity: 500, unit: "g", expiresAt: quebecDayIn(90, specNow()) });
       await openInventory(page, "Inventaire");
+      await arrangeShelves(page);
       const client = await context.newCDPSession(page);
 
       const row = page.locator(":is(.inv-row, .inv-tile)", { hasText: "Crevettes" });

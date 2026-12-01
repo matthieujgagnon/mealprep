@@ -1,4 +1,5 @@
 import { expect, specNow, test } from "./spec-clock.js";
+import { arrangeShelves } from "./inventory-form.js";
 import { PrismaClient } from "@prisma/client";
 import { quebecDayIn } from "./quebec-day.js";
 
@@ -27,6 +28,8 @@ const openInventory = async (page) => {
   await page.goto("/");
   await page.getByRole("button", { name: /^(Inventory|Inventaire)$/ }).first().click();
   await expect(page.locator(".inv-shelf").first()).toBeVisible();
+  // The shelf tools (pencil, grip, + Add section) show in Arrange.
+  await arrangeShelves(page);
 };
 const add = async (page, data) => (await page.request.post("/api/pantry-inventory", { data: { quantity: 1, unit: "unit", ...data } })).json();
 const stock = async (page) => (await (await page.request.get("/api/pantry-inventory")).json());
@@ -184,6 +187,7 @@ test.describe("on a computer", () => {
     await signUp(page);
     const useBy = quebecDayIn(30, specNow());
     await page.getByRole("button", { name: "Inventory", exact: true }).click();
+    await arrangeShelves(page);
     await page.getByRole("button", { name: "+ Add section" }).click();
     await page.getByLabel("Shelf name").fill("Spices");
     await page.keyboard.press("Enter");

@@ -299,6 +299,7 @@ test.describe("on a phone, in French", () => {
 
     // Inventory: the tag on the tile and on the compact row.
     await tab(page, "Inventaire").click();
+    await page.getByRole("tab", { name: /^(Meals|Repas)/ }).click(); // on a phone the shelves are tabs: Prepared meals is under Meals
     await expect(page.locator(".inv-tile", { hasText: "Lasagne" }).locator(".prepared-tag")).toHaveText("plat préparé");
     expect(await cramped(".inv-tile .prepared-tag")).toEqual([]);
     await noSideways();

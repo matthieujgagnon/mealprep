@@ -213,7 +213,7 @@ test("leftovers: added by hand on the Leftovers shelf, thawed, and planned from 
   const pizza = items.find((i) => i.name === "Pizza");
   expect(pizza).toMatchObject({ isLeftover: true, unit: "portion", location: "fridge", quantity: 1 });
   expect(pizza.expiresAt).toBe(asSavedDay(addDays(today, 4)));
-  await expect(shelf.locator(".inv-row", { hasText: "Pizza" })).toContainText("4 days left");
+  await expect(shelf.locator(".inv-row", { hasText: "Pizza" }).locator(".inv-fresh")).toHaveText("4 days");
 
   // The Planner search offers both; placing one plans a leftover meal that eats from it.
   await page.getByRole("button", { name: "Planner", exact: true }).click();
@@ -254,7 +254,7 @@ test.describe("a fridge leftover added by hand, in a Quebec browser", () => {
       const items = await (await page.request.get("/api/pantry-inventory")).json();
       const pizza = items.find((i) => i.name === "Pizza");
       expect(pizza.expiresAt).toBe(asSavedDay(addDays(quebecDay(at), 4)));
-      await expect(shelf.locator(".inv-row", { hasText: "Pizza" })).toContainText("4 days left");
+      await expect(shelf.locator(".inv-row", { hasText: "Pizza" }).locator(".inv-fresh")).toHaveText("4 days");
     });
   }
 
@@ -269,7 +269,7 @@ test.describe("a fridge leftover added by hand, in a Quebec browser", () => {
     await page.getByRole("button", { name: "Inventory", exact: true }).click();
     await pickCompact(page);
     const card = page.locator('.inv-shelf[data-section-id="leftovers"] .inv-row', { hasText: "Pizza" });
-    await expect(card).toContainText("use by tomorrow");
+    await expect(card.locator(".inv-fresh")).toHaveText("1 day");
     await expect(card).not.toContainText(/expired/i);
   });
 
@@ -293,10 +293,8 @@ test.describe("a fridge leftover added by hand, in a Quebec browser", () => {
       await page.getByRole("button", { name: "Inventory", exact: true }).click();
       await pickCompact(page);
       const card = page.locator('.inv-shelf[data-section-id="leftovers"] .inv-row', { hasText: "Pizza" });
-      await expect(card).toContainText("expires today");
+      await expect(card.locator(".inv-fresh.pink")).toHaveText("Eat today");
       await expect(card).not.toHaveClass(/expired/);
-      await expect(card.locator(".inv-expired")).toHaveCount(0);
-      await expect(card.locator(".inv-life.pink")).toHaveCount(1);
 
       await card.click();
       await expect(page.locator(".riso-itemform .riso-itemform-tag")).toHaveText("Today");
@@ -319,8 +317,7 @@ test.describe("a fridge leftover added by hand, in a Quebec browser", () => {
     await page.getByRole("button", { name: "Inventaire", exact: true }).click();
     await pickCompact(page);
     const card = page.locator('.inv-shelf[data-section-id="leftovers"] .inv-row', { hasText: "Pizza" });
-    await expect(card).toContainText("expire aujourd'hui");
-    await expect(card.locator(".inv-expired")).toHaveCount(0);
+    await expect(card.locator(".inv-fresh")).toHaveText("Aujourd'hui");
     await card.click();
     await expect(page.locator(".riso-itemform .riso-itemform-tag")).toHaveText("Aujourd'hui");
 
@@ -328,7 +325,7 @@ test.describe("a fridge leftover added by hand, in a Quebec browser", () => {
     await page.clock.setFixedTime(new Date("2026-10-17T13:00:00Z"));
     await page.reload();
     await page.getByRole("button", { name: "Inventaire", exact: true }).click();
-    await expect(page.locator('.inv-shelf[data-section-id="leftovers"] .inv-row', { hasText: "Pizza" }).locator(".inv-expired")).toHaveCount(1);
+    await expect(page.locator('.inv-shelf[data-section-id="leftovers"] .inv-row', { hasText: "Pizza" }).locator(".inv-fresh")).toHaveText("Périmé");
   });
 });
 

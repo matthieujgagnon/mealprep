@@ -13,9 +13,11 @@ import { InventoryStorageSheet } from "./InventoryStorageSheet.jsx";
 import { AddShelfSheet, DeleteShelfSheet } from "./InventoryShelfSheets.jsx";
 import { removedHowLabel, removedWhenLabel } from "../lib/removedItems.js";
 import { ItemPhoto } from "./ItemPhoto.jsx";
-import { InventoryItem, InventoryDragPreview } from "./InventoryItems.jsx";
+import { toUseItems } from "../lib/homeWeek.js";
+import { isMealItem } from "../lib/mealItem.js";
+import { InventoryItem, InventoryDragPreview, FreshTag } from "./InventoryItems.jsx";
 import { InventoryItemForm } from "./InventoryItemForm.jsx";
-import { HintStrip, Segmented } from "./RisoControls.jsx";
+import { Segmented } from "./RisoControls.jsx";
 import { RemovedStrip } from "./RemovedStrip.jsx";
 import { Pill } from "./RisoPills.jsx";
 import { LIFTED_CLASS, ReorderGrip, ReorderList, useReorderDrop, useReorderSection } from "./ReorderSections.jsx";
@@ -453,6 +455,7 @@ function ShelfColumn({
   oldCopy,
   onResize,
   onMoveByKey,
+  arranging = false,
 }) {
   const [preview, setPreview] = useState(null);
   const shelfRef = useRef(null);
@@ -496,6 +499,7 @@ function ShelfColumn({
       aria-label={t("inventory.sectionAria", { name: location.label })}
     >
       <div className="inv-shelf-header">
+        {arranging && (
         <ReorderGrip
           asButton
           grip={shelf.grip}
@@ -508,6 +512,7 @@ function ShelfColumn({
             if (e.key === "ArrowRight" || e.key === "ArrowDown") onMoveByKey(location.id, 1, e);
           }}
         />
+        )}
         {editing ? (
           editor.nameInput
         ) : (
@@ -529,6 +534,7 @@ function ShelfColumn({
             +
           </button>
         )}
+        {arranging && (
         <button
           type="button"
           className={`inv-shelf-edit${editing ? " on" : ""}`}
@@ -544,6 +550,7 @@ function ShelfColumn({
         >
           {editing ? "✓" : "✎"}
         </button>
+        )}
       </div>
       {oldCopy && (
         <Pill size="mini" tone="dash" className="inv-shelf-oldtag">
@@ -561,7 +568,7 @@ function ShelfColumn({
             selected={selectedIds.has(item.id)}
             onSelect={() => onSelect(item.id)}
             draggable={!item.isLeftover}
-            onToggleSelect={() => onToggleSelect(item.id)}
+            onToggleSelect={onToggleSelect ? () => onToggleSelect(item.id) : null}
             onUpdate={onUpdate}
             recipe={item.isLeftover ? recipes.find((r) => r.id === item.recipeId) : null}
             shelfIds={shelfIds}
@@ -569,7 +576,7 @@ function ShelfColumn({
         ))}
         {sorted.length === 0 && <div className="inv-shelf-empty">{t("inventory.dropHere")}</div>}
       </div>
-      {resizable && (
+      {arranging && resizable && (
         <ResizeHandle
           label={t("inventory.resizeSection", { name: location.label })}
           span={location.span}
@@ -680,6 +687,72 @@ function FloatingActionBar({ count, onFindRecipes, onConsume, onFreeze, onClear 
   );
 }
 
+// "Eat first" (Matt's Inventory refresh, Dec 2026): the food to use in the next
+// EAT_FIRST_DAYS days, soonest first, on top of the page. The same list as Home's Use it up
+// (lib/homeWeek.js toUseItems), cut to those days. A tap opens the item; "Cook with these"
+// searches Recipes for the ingredients among them, like Home's button.
+export const EAT_FIRST_DAYS = 3;
+export function eatFirstItems(items) {
+  return toUseItems(items, daysUntil).shown.filter((i) => daysUntil(i.expiresAt) <= EAT_FIRST_DAYS);
+}
+
+function EatFirst({ items, onOpen, onFindRecipes }) {
+  const foods = items.filter((i) => !isMealItem(i));
+  return (
+    <section className="inv-eatfirst" aria-label={t("inventory.eatFirst.title")}>
+      <div className="inv-eatfirst-head">
+        <h2 className="inv-eatfirst-title">{t("inventory.eatFirst.title")}</h2>
+        <span className="inv-eatfirst-note">{t("inventory.eatFirst.note", { count: EAT_FIRST_DAYS })}</span>
+      </div>
+      <ul className="inv-eatfirst-list">
+        {items.map((item) => (
+          <li key={item.id}>
+            <button type="button" className="inv-eatfirst-food" onClick={() => onOpen(item.id)}>
+              <span className="inv-eatfirst-photo">
+                <ItemPhoto item={item} />
+              </span>
+              <span className="inv-eatfirst-name">{item.name}</span>
+              <FreshTag days={daysUntil(item.expiresAt)} />
+            </button>
+          </li>
+        ))}
+      </ul>
+      {foods.length > 0 && onFindRecipes && (
+        <button type="button" className="riso-inv-btn inv-eatfirst-cook" onClick={() => onFindRecipes(foods.map((i) => i.name).join(", "))}>
+          {t("inventory.eatFirst.cook")}
+        </button>
+      )}
+    </section>
+  );
+}
+
+// On a phone the shelves are tabs (one shelf on screen at a time), except in Arrange,
+// which shows them all to move, resize and drag between. Prepared meals and Leftovers
+// share one "Meals" tab: both are meals (lib/mealItem.js), ready to eat.
+const MEALS_TAB = "meals";
+export function tabOfShelf(id) {
+  return id === "prepared" || id === "leftovers" ? MEALS_TAB : id;
+}
+
+function ShelfTabs({ tabs, current, onPick }) {
+  return (
+    <div className="inv-tabs" role="tablist" aria-label={t("inventory.tabs.aria")}>
+      {tabs.map((tab) => (
+        <button
+          key={tab.id}
+          type="button"
+          role="tab"
+          aria-selected={tab.id === current}
+          className={`inv-tab${tab.id === current ? " on" : ""}`}
+          onClick={() => onPick(tab.id)}
+        >
+          {tab.label} <span className="inv-tab-count">{tab.count}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function Inventory({
   user,
   items,
@@ -719,6 +792,17 @@ export function Inventory({
   const [editingId, setEditingId] = useState(null);
   const [deleting, setDeleting] = useState(null); // { id, count }: the shelf Delete shelf is asking about
   const [shelfSheetOpen, setShelfSheetOpen] = useState(false); // Add a shelf / Bring back
+  // Select (the boxes on the items, for Used up / Tossed / Freeze on several) and Arrange (the
+  // shelf tools: move, rename, resize, delete, add a shelf) are modes, off until asked for.
+  const [mode, setMode] = useState(null);
+  const [phoneTab, setPhoneTab] = useState(null);
+  const selecting = mode === "select";
+  const arranging = mode === "arrange";
+  function toggleMode(next) {
+    setMode((m) => (m === next ? null : next));
+    setSelectedIds(new Set());
+    setEditingId(null);
+  }
 
   useEffect(() => {
     if (activeItemId && !items.some((i) => i.id === activeItemId)) setActiveItemId(null);
@@ -909,6 +993,19 @@ export function Inventory({
     }
   }
 
+  const eatFirst = eatFirstItems(items);
+  const tabbed = isPhone && !arranging && showing.length > 1;
+  const tabs = [];
+  for (const sec of showing) {
+    const id = tabOfShelf(sec.id);
+    const count = items.filter((i) => onShelf(i, sec.id, shelfIds)).length;
+    const tab = tabs.find((x) => x.id === id);
+    if (tab) tab.count += count;
+    else tabs.push({ id, label: id === MEALS_TAB ? t("inventory.tabs.meals") : sec.label, count });
+  }
+  const currentTab = tabs.some((x) => x.id === phoneTab) ? phoneTab : tabs[0]?.id;
+  const onScreen = tabbed ? showing.filter((sec) => tabOfShelf(sec.id) === currentTab) : showing;
+
   return (
     <div className="riso-theme riso-inv inv-page" data-theme="light">
       <div className="riso-inv-header">
@@ -923,15 +1020,9 @@ export function Inventory({
           </h1>
         </div>
         <div className="riso-inv-header-actions">
-          <ViewToggle view={view} onChange={setView} />
           <button type="button" className="riso-inv-btn" onClick={() => setShowScan(true)}>
             {t("inventory.scanReceipt")}
           </button>
-          <AddSectionButton
-            hasHidden={sections.some((sec) => sec.hidden)}
-            onOpenSheet={() => setShelfSheetOpen(true)}
-            onAdd={addShelf}
-          />
           <button
             type="button"
             className="riso-inv-btn primary"
@@ -944,10 +1035,6 @@ export function Inventory({
           </button>
         </div>
       </div>
-
-      <HintStrip userId={user.id} screenKey="inventory-v2">
-        {t("inventory.hint")}
-      </HintStrip>
 
       {(unknownStorage.length > 0 || oldShelves.length > 0) && (
         <div className="riso-inv-storagebanner" role="status">
@@ -964,9 +1051,27 @@ export function Inventory({
 
       {items.length === 0 && <p className="empty-state">{t("inventory.empty")}</p>}
 
+      {eatFirst.length > 0 && <EatFirst items={eatFirst} onOpen={setActiveItemId} onFindRecipes={onFindRecipes} />}
+
+      <div className="inv-toolbar">
+        <ViewToggle view={view} onChange={setView} />
+        <span className="inv-toolbar-spacer" />
+        {arranging && (
+          <AddSectionButton hasHidden={sections.some((sec) => sec.hidden)} onOpenSheet={() => setShelfSheetOpen(true)} onAdd={addShelf} />
+        )}
+        <button type="button" className={`inv-mode-btn${selecting ? " on" : ""}`} aria-pressed={selecting} onClick={() => toggleMode("select")}>
+          {selecting ? t("inventory.mode.doneSelecting") : t("inventory.mode.select")}
+        </button>
+        <button type="button" className={`inv-mode-btn${arranging ? " on" : ""}`} aria-pressed={arranging} onClick={() => toggleMode("arrange")}>
+          {arranging ? t("inventory.mode.doneArranging") : t("inventory.mode.arrange")}
+        </button>
+      </div>
+
+      {tabbed && <ShelfTabs tabs={tabs} current={currentTab} onPick={setPhoneTab} />}
+
       <div className="inv-shelves" ref={gridRef} onClickCapture={swallowClick}>
-        <ReorderList ids={showing.map((loc) => shelfDragId(loc.id))} strategy={shelfStrategy}>
-          {showing.map((loc) => (
+        <ReorderList ids={onScreen.map((loc) => shelfDragId(loc.id))} strategy={shelfStrategy}>
+          {onScreen.map((loc) => (
             <ShelfColumn
               key={loc.id}
               location={loc}
@@ -978,7 +1083,8 @@ export function Inventory({
               activeItemId={activeItemId}
               selectedIds={selectedIds}
               onSelect={setActiveItemId}
-              onToggleSelect={toggleSelect}
+              onToggleSelect={selecting ? toggleSelect : null}
+              arranging={arranging}
               editing={editingId === loc.id}
               onEdit={(on) => setEditingId(on ? loc.id : null)}
               onAddHere={() => {

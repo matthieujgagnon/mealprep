@@ -185,6 +185,7 @@ test.describe("on a phone", () => {
       expect(inside(await box(card.locator(".riso-planner-card-time")), cardBox)).toBe(true);
       // The same tag on the Inventory tile (three across on a phone), inside the tile's white well in both languages.
       await page.getByRole("button", { name: /^(Inventory|Inventaire)$/ }).first().click();
+      await page.getByRole("tab", { name: /^(Meals|Repas)/ }).click(); // on a phone the shelves are tabs: Prepared meals is under Meals
       const tile = page.locator(".inv-tile", { hasText: name.slice(0, 12) });
       const tileTag = tile.locator(".prepared-tag.sticker");
       await expect(tileTag).toHaveText(tagText);
