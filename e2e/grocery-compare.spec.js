@@ -78,7 +78,7 @@ test("Compare stores lines the list up at every store, cheapest store first", as
   expect(await tops("IGA")).toEqual(await tops("Maxi"));
 });
 
-test("Flyers has the same comparison under Compare my list, and its strip names the cheapest store", async ({ page }) => {
+test("Flyers has the same comparison under Compare my list, and its strip gives the list's cost at the cheapest store", async ({ page }) => {
   const email = await signUp(page);
   const user = await prisma.user.findUnique({ where: { email } });
   const base = { userId: user.id, source: "Flipp", category: "meat", isCurrent: true };
@@ -95,9 +95,8 @@ test("Flyers has the same comparison under Compare my list, and its strip names 
   await page.reload();
   await page.getByRole("button", { name: "Flyers", exact: true }).click();
 
-  const strip = page.getByRole("region", { name: "Your grocery list this week" });
-  await expect(strip).toContainText("$4.40 at Maxi");
-  await expect(strip).toContainText("The cheapest of 2 stores for your list.");
+  const strip = page.getByRole("region", { name: "Your savings and your grocery list" });
+  await expect(strip).toContainText("Your list now$4.40 at Maxi");
   await strip.getByRole("button", { name: "Compare →" }).click();
   await expect(page.getByRole("button", { name: "Compare my list" })).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator(".riso-compare-name")).toHaveText(["Maxi", "IGA"]);

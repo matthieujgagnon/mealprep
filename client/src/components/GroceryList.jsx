@@ -30,6 +30,8 @@ import { ANY_STORE, STORE_PREF_KEY, loadStorePrefs, storeFor, storeSetup } from 
 import { parseQuantityInput } from "../lib/units.js";
 import { parseDateKey, toDateKey } from "../lib/dates.js";
 import { brandOf, dealSavings } from "../lib/flyerIngredients.js";
+import { recordTrip, tripItems } from "../lib/savings.js";
+import { SavingsTripSheet } from "./Savings.jsx";
 import { Segmented, HintStrip } from "./RisoControls.jsx";
 import { StoreMode } from "./StoreMode.jsx";
 import { StoreCompare } from "./StoreCompare.jsx";
@@ -327,6 +329,8 @@ export function GroceryList({
   // True while a confirmation sheet for grocery items is open or sending, so
   // a double click can't open two or add the same items twice.
   const doneShopping = useRef(false);
+  // The trip "Done shopping" just saved, shown in the "You saved" sheet.
+  const [tripSaved, setTripSaved] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -768,6 +772,10 @@ export function GroceryList({
       await api
         .markGroceryInInventory(sent.map((i) => ({ core: i.key, bought: i.isManual ? null : boughtSnapshot(i) })))
         .catch(() => {});
+      // What the sale items bought on this trip saved (the savings total):
+      // "You saved $X" when anything did.
+      const saved = tripItems(sent, bestDeal, storeForItem);
+      if (saved.length) recordTrip(saved).then((trip) => trip && setTripSaved(trip)).catch(() => {});
       return inInventory.length;
     } finally {
       doneShopping.current = false;
@@ -1241,6 +1249,7 @@ export function GroceryList({
           onToast={onToast}
         />
       )}
+      {tripSaved && <SavingsTripSheet trip={tripSaved} onClose={() => setTripSaved(null)} />}
       {openDeal && (
         <DealDetailModal
           deal={{ ...openDeal.deal, isWatching: watchlist.has((openDeal.deal.matchName || openDeal.deal.item).trim().toLowerCase()) }}

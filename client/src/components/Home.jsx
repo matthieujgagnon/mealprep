@@ -21,7 +21,8 @@ import { MealTag } from "./InventoryItems.jsx";
 import { Pill, PreparedTag } from "./RisoPills.jsx";
 import { linkedMeal } from "../lib/linkedMeal.js";
 import { dict, t } from "../i18n/index.js";
-import { formatList } from "../i18n/format.js";
+import { formatList, formatMoney } from "../i18n/format.js";
+import { SavingsHistorySheet, monthName, useSavingsSummary } from "./Savings.jsx";
 
 const DAY_INDICES = [0, 1, 2, 3, 4, 5, 6];
 const ALL_MEALS_KEY = "mealprep-home-all-meals";
@@ -136,6 +137,9 @@ export function Home({
   const upcomingEntries = useLiveEntries(upcomingRows);
   // The list's saved check rows (see GroceryList); what is checked or bought is worked out from them.
   const [checkRows, setCheckRows] = useState({});
+  // The savings total on the grocery card, and its every-trip sheet.
+  const savings = useSavingsSummary();
+  const [savingsOpen, setSavingsOpen] = useState(false);
   const [extraItems, setExtraItems] = useState([]);
   const [groceryOverrides, setGroceryOverrides] = useState([]);
   const { deals, loaded: dealsLoaded, failed: dealsFailed } = useDeals();
@@ -486,6 +490,16 @@ export function Home({
               >
                 {t("home.openList")}
               </button>
+              {savings.any && (
+                <button type="button" className="riso-home-savings" onClick={() => setSavingsOpen(true)}>
+                  <span className="riso-home-savings-text">
+                    <span>{t("savings.homeLine", { month: monthName(new Date()) })}</span>
+                    <b>{formatMoney(savings.month)}</b>
+                  </span>
+                  <span className="riso-home-savings-more">{t("savings.everyTrip")}</span>
+                </button>
+              )}
+              {savingsOpen && <SavingsHistorySheet onClose={() => setSavingsOpen(false)} />}
             </section>
           </div>
 

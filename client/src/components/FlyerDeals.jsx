@@ -8,6 +8,7 @@ import { useGroceryToBuy } from "../lib/groceryToBuy.js";
 import { compareStores } from "../lib/storeCompare.js";
 import { quebecDay } from "../lib/quebecDay.js";
 import { StoreCompare, useComparePrices } from "./StoreCompare.jsx";
+import { SavingsHistorySheet, monthName, useSavingsSummary } from "./Savings.jsx";
 import {
   brandOf,
   buildIngredients,
@@ -25,7 +26,7 @@ import {
 import { daysUntil } from "../lib/pantryInventory.js";
 import { Segmented, Switch } from "./RisoControls.jsx";
 import { flyerUrl, merchantMatches } from "../lib/flyerLinks.js";
-import { dict, getLang, t, tx } from "../i18n/index.js";
+import { dict, getLang, locale, t, tx } from "../i18n/index.js";
 import { formatDate, formatDayRange, formatMoney, formatMonthDay, formatNumber, formatShortDay, localizePrice } from "../i18n/format.js";
 
 const ENDS_SOON_DAYS = 2;
@@ -1224,38 +1225,65 @@ function FlyerSettingsPanel({ settings, importing, onImport, onSettingsSaved, on
   );
 }
 
-// The green strip at the top: what your grocery list costs this week at its
-// cheapest store, with a way into Compare my list. (The money the app has
-// saved you joins it once savings are kept.)
+// The green strip at the top: what the app saved you this month (the savings
+// total, lib/savings.js; "Every trip ›" opens each trip), the last trip, and
+// what your grocery list costs this week at its cheapest store, with a way
+// into Compare my list.
 function FlyersSavingsStrip({ items, deals, onCompare }) {
   const prices = useComparePrices();
+  const savings = useSavingsSummary();
+  const [history, setHistory] = useState(false);
   const result = useMemo(
     () => (prices && items.length ? compareStores(items.map((i) => ({ key: i.key, name: i.name, parts: i.parts })), { deals, lastSeen: prices.lastSeen, quebec: prices.quebec }) : null),
     [items, deals, prices],
   );
   const best = result?.best ? result.stores.find((s) => s.store === result.best) : null;
-  if (!result || !result.stores.length) return null;
-  // A total is only worth showing when it covers the whole list; otherwise the
-  // strip just invites a comparison.
+  const hasList = Boolean(result && result.stores.length);
+  if (!savings.loaded && !hasList) return null;
+  // A list total is only worth showing when it covers the whole list;
+  // otherwise the box just invites a comparison.
   const whole = best && best.priced === items.length;
+  const now = new Date();
+  const last = savings.lastTrip;
   return (
     <section className="riso-flyers-strip" aria-label={t("flyers.stripAria")}>
       <div className="riso-flyers-strip-cell">
-        <span className="riso-flyers-strip-kicker">{t("flyers.stripListKicker")}</span>
-        {whole ? (
-          <span className="riso-flyers-strip-amount">
-            {formatMoney(best.total)} <small>{t("flyers.stripAt", { store: best.store })}</small>
-          </span>
+        <span className="riso-flyers-strip-kicker">{t("savings.kickerMonth", { month: monthName(now).toUpperCase() })}</span>
+        {savings.any ? (
+          <span className="riso-flyers-strip-amount">{formatMoney(savings.month)}</span>
         ) : (
-          <span className="riso-flyers-strip-amount small">{t("flyers.stripItems", { count: items.length })}</span>
+          <span className="riso-flyers-strip-note">{t("savings.none")}</span>
         )}
-        <span className="riso-flyers-strip-note">
-          {whole ? t("flyers.stripCheapest", { count: result.stores.length }) : t("flyers.stripAcross", { count: result.stores.length })}{" "}
-          <button type="button" className="riso-flyers-strip-link" onClick={onCompare}>
-            {t("flyers.stripCompare")}
+        {savings.any && (
+          <button type="button" className="riso-flyers-strip-pill" onClick={() => setHistory(true)}>
+            {t("savings.everyTrip")}
           </button>
-        </span>
+        )}
       </div>
+      <div className="riso-flyers-strip-minis">
+        {last && (
+          <div className="riso-flyers-strip-mini">
+            <span>{t("savings.lastTrip", { day: new Date(last.createdAt).toLocaleDateString(locale(), { weekday: "short" }) })}</span>
+            <b>{formatMoney(last.total)}</b>
+          </div>
+        )}
+        {hasList && (
+          <div className="riso-flyers-strip-mini">
+            <span>{t("savings.listNow")}</span>
+            {whole ? (
+              <b>
+                {formatMoney(best.total)} <small>{t("flyers.stripAt", { store: best.store })}</small>
+              </b>
+            ) : (
+              <b>{t("flyers.stripItems", { count: items.length })}</b>
+            )}
+            <button type="button" className="riso-flyers-strip-link" onClick={onCompare}>
+              {t("flyers.stripCompare")}
+            </button>
+          </div>
+        )}
+      </div>
+      {history && <SavingsHistorySheet onClose={() => setHistory(false)} />}
     </section>
   );
 }
