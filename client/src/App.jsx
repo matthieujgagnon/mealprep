@@ -67,6 +67,9 @@ import { StoreConfetti } from "./components/StoreModeParts.jsx";
 import { TRASH_ID } from "./components/TrashZone.jsx";
 import { PRIVACY_PATH } from "./components/PrivacyPage.jsx";
 import { FirstOpen } from "./components/FirstOpen.jsx";
+import { StillGood } from "./components/StillGood.jsx";
+import { EXTRA_DAYS, askedToday, itemsToCheck, rememberAsked } from "./lib/stillGood.js";
+import { dateFromDays } from "./lib/inventoryForm.js";
 
 // The planned meals in `rows` (as the server sent them) without those in `gone`. The meals
 // the handlers work from are read through the recipe store, so they are matched by id, not
@@ -447,7 +450,10 @@ export default function App({ user, onLogout }) {
     setLoadError(false);
     Promise.allSettled([
       api.listRecipes().then(loadRecipes),
-      api.listPantryInventory().then(setPantryInventory),
+      api.listPantryInventory().then((items) => {
+        setPantryInventory(items);
+        openStillGood(items);
+      }),
       api.listPantryLocations().then(setPantryLocations),
       api.getInventoryLayout().then(setInventoryLayout),
       api.listInventoryLinks().then(linkSaver.load),
@@ -821,6 +827,34 @@ export default function App({ user, onLogout }) {
     if (added > 0) {
       goToTab("inventory");
       showToast(t("firstOpen.added", { count: added }));
+    }
+  }
+
+  // ---- "Still good?" --------------------------------------------------------------------------
+  // When the app opens, at most once a day: the foods whose use-by passed or is close
+  // (lib/stillGood.js, components/StillGood.jsx). Not while the first open is asking its question,
+  // and not where the server turned it off (`user.checkIn`, STILL_GOOD_CHECK=off: the browser tests).
+  const [stillGood, setStillGood] = useState(null);
+  function openStillGood(items) {
+    if (!user.checkIn || user.welcomePending || askedToday(user.id)) return;
+    const checks = itemsToCheck(items);
+    if (checks.length > 0) setStillGood(checks);
+  }
+  // The answers, applied when the screen is left. Ate it and Tossed remove the food the way
+  // Inventory's own Used up and Tossed do (so it is in Recently removed, with Put back); Still good
+  // moves its use-by a few days out, an edit like any other. Nothing is ever added here.
+  async function finishStillGood({ ate, good, tossed }) {
+    setStillGood(null);
+    rememberAsked(user.id);
+    if (ate.length + good.length + tossed.length === 0) return;
+    try {
+      if (ate.length > 0) await handleConsumePantryItems(ate.map((item) => item.id), "consumed");
+      if (tossed.length > 0) await handleConsumePantryItems(tossed.map((item) => item.id), "wasted");
+      for (const item of good) await handleUpdatePantryItem(item.id, { expiresAt: dateFromDays(EXTRA_DAYS) });
+      showToast(t("stillGood.saved"));
+    } catch {
+      showToast(t("stillGood.failed"));
+      api.listPantryInventory().then(setPantryInventory).catch(() => {});
     }
   }
 
@@ -2015,6 +2049,7 @@ export default function App({ user, onLogout }) {
             onLeave={examplesSheet.onLeave}
           />
         )}
+        {stillGood && !firstOpen && <StillGood checks={stillGood} onDone={finishStillGood} />}
         {firstOpen && (
           <FirstOpen
             start={firstOpen}

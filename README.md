@@ -20,6 +20,8 @@ New to the code? [docs/how-it-works.md](docs/how-it-works.md) maps the stack, fo
    APP_URL="http://localhost:5173"
    FEEDBACK_EMAIL_TO="...the address that should get an email for each feedback..."
    ```
+   Optional: `STILL_GOOD_CHECK=off` stops the app opening with "Still good?" (the check-in about food
+   whose use-by date passed or is close; on by default).
    Optional: `NEW_ACCOUNT_EXAMPLES=off` stops a new account being asked how it wants to start (fill its
    kitchen, look around with example recipes, a planned week and an Inventory, or start empty; on by default; set it on Render to turn them off without a deploy).
    `GEMINI_API_KEY` is only needed for flyer-deal extraction (uploading a flyer PDF/photo on the

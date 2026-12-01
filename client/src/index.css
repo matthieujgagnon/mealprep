@@ -29122,3 +29122,93 @@ body.no-select {
   color: var(--riso-muted);
   text-transform: capitalize;
 }
+
+/* ---- "Still good?" (components/StillGood.jsx): the check-in, on the first open's page (.fo) ---- */
+.sg .fo-page {
+  padding-top: 28px;
+}
+
+.sg-list {
+  flex: 1;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sg-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border: 2px solid var(--riso-ink);
+  border-radius: 20px;
+  background: #fff3b0;
+}
+
+.sg-card.passed {
+  background: #ffd9ea;
+}
+
+.sg-card.done {
+  background: #cdf3da;
+}
+
+.sg-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sg-photo {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--riso-surface);
+  border: 1.5px solid var(--riso-ink);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.sg-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sg-text strong {
+  font: 800 21px/1.05 var(--riso-font-display);
+  overflow-wrap: anywhere;
+}
+
+.sg-text span {
+  font: 500 11px var(--riso-font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.sg-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.sg-btn {
+  cursor: pointer;
+  flex: 1;
+  min-width: 0;
+  min-height: 46px;
+  padding: 4px 6px;
+  background: var(--riso-surface);
+  color: var(--riso-ink);
+  border: 1.5px solid var(--riso-ink);
+  border-radius: 99px;
+  font: 600 14px/1.1 var(--riso-font-body);
+}
