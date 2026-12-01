@@ -8,6 +8,7 @@ import { useGroceryToBuy } from "../lib/groceryToBuy.js";
 import { compareStores } from "../lib/storeCompare.js";
 import { quebecDay } from "../lib/quebecDay.js";
 import { StoreCompare, useComparePrices } from "./StoreCompare.jsx";
+import { applySplit } from "../lib/applySplit.js";
 import { SavingsHistorySheet, monthName, useSavingsSummary } from "./Savings.jsx";
 import { itemSaving } from "../lib/savings.js";
 import {
@@ -1278,6 +1279,8 @@ export function FlyerDeals({
   onRemoveFromGroceryList,
   openDealId = null,
   onDealOpened,
+  onOpenGrocery,
+  onToast,
 }) {
   const [deals, setDeals] = useState(() => lastDeals);
   const [watchlist, setWatchlist] = useState(new Set());
@@ -1590,7 +1593,20 @@ export function FlyerDeals({
         ) : listItems.length === 0 ? (
           <p className="riso-empty">{t("flyers.compareEmpty")}</p>
         ) : (
-          <StoreCompare items={listItems} deals={runningDeals} />
+          <StoreCompare
+            items={listItems}
+            deals={runningDeals}
+            onUseSplit={async (plan, list) => {
+              try {
+                await applySplit(plan, list);
+              } catch {
+                onToast?.(t("grocery.compare.split.failed"));
+                return;
+              }
+              onToast?.(t("grocery.compare.split.applied", { stores: plan.stores.map((s) => s.store).join(", ") }));
+              onOpenGrocery?.();
+            }}
+          />
         )
       ) : (
         <>

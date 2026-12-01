@@ -7,6 +7,7 @@ import {
   daysFromDate,
   expiryTag,
   fallbackDays,
+  freshWords,
   lineForDays,
   qtyStep,
   startDays,
@@ -140,5 +141,20 @@ describe("what gets saved", () => {
     expect(buildEditPatch(item, { ...same, shelf: undefined })).toEqual({});
     // An item with no chosen shelf and a draft that still has none changes nothing.
     expect(buildEditPatch({ ...item, shelf: null }, { ...same, shelf: null })).toEqual({});
+  });
+});
+
+describe("freshWords", () => {
+  it("says how fresh an item is, in the same three colour bands as the life line", () => {
+    expect(freshWords(null)).toBeNull();
+    expect(freshWords(-2)).toEqual({ kind: "expired", tone: "pink" });
+    expect(freshWords(0)).toEqual({ kind: "today", tone: "pink" });
+    expect(freshWords(3)).toEqual({ kind: "days", count: 3, tone: "pink" });
+    expect(freshWords(4)).toEqual({ kind: "days", count: 4, tone: "yellow" });
+    expect(freshWords(7)).toEqual({ kind: "days", count: 7, tone: "yellow" });
+    expect(freshWords(8)).toEqual({ kind: "days", count: 8, tone: "green" });
+    expect(freshWords(14)).toEqual({ kind: "weeks", count: 2, tone: "green" });
+    expect(freshWords(59)).toEqual({ kind: "weeks", count: 8, tone: "green" });
+    expect(freshWords(60)).toEqual({ kind: "keeps", tone: "green" });
   });
 });

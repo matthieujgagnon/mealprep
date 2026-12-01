@@ -1863,6 +1863,9 @@ export default function App({ user, onLogout }) {
             onRemoveFromGroceryList={removeFromGroceryList}
             openDealId={flyerDealId}
             onDealOpened={() => setFlyerDealId(null)}
+            // Compare my list's "Use this split": the list, now sorted by store.
+            onOpenGrocery={() => goToTab("grocery")}
+            onToast={showToast}
           />
         )}
 

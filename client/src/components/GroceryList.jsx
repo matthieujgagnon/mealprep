@@ -34,7 +34,8 @@ import { recordTrip, tripItems } from "../lib/savings.js";
 import { SavingsTripSheet } from "./Savings.jsx";
 import { Segmented, HintStrip } from "./RisoControls.jsx";
 import { StoreMode } from "./StoreMode.jsx";
-import { StoreCompare } from "./StoreCompare.jsx";
+import { StoreCompare, useStoreSplit } from "./StoreCompare.jsx";
+import { applySplit } from "../lib/applySplit.js";
 import { GroceryItem } from "./GroceryItem.jsx";
 import { useInventoryLinks } from "./InventoryLinkPopup.jsx";
 import { GroceryCart, GroceryHowItWorks, GroupFooter, ListSavings, StoreSavings } from "./GroceryParts.jsx";
@@ -488,6 +489,12 @@ export function GroceryList({
   // In the cart: bought ✓ or queued + (the checkbox's second and third steps).
   const checked = applied.checked;
   const queued = applied.queued;
+  // What's left to buy, for Compare and the "Split between … Save $X" line,
+  // kept the same array while the list doesn't change (pricing it is work).
+  const leftKey = JSON.stringify(shoppingItems.filter((i) => !checked[i.key]).map((i) => [i.key, i.name, i.parts, i.customQuantity]));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const leftToBuy = useMemo(() => shoppingItems.filter((i) => !checked[i.key]), [leftKey]);
+  const storeSplit = useStoreSplit(leftToBuy, deals);
   const boughtCount = applied.bought.length;
   const hiddenKeys = new Set(overrides.filter((o) => o.hidden).map((o) => o.key));
   const removedItems = items.filter((i) => i.removed && !hiddenKeys.has(i.key));
@@ -637,6 +644,34 @@ export function GroceryList({
     const saved = await api.renameGrocerySection(section.id, name);
     setSections((prev) => prev.map((s) => (s.id === section.id ? saved : s)));
   }
+
+  // "Use this split" in Compare: file each item under the store the split
+  // buys it at (lib/applySplit.js), then show the list By store.
+  async function takeSplit(plan, list) {
+    try {
+      const next = await applySplit(plan, list, sections);
+      setSections(next);
+      setView("store");
+      onToast?.(t("grocery.compare.split.applied", { stores: plan.stores.map((s) => s.store).join(", ") }));
+    } catch {
+      onToast?.(t("grocery.compare.split.failed"));
+    }
+  }
+
+  // The split is worth showing on the list when it saves money and the list
+  // isn't already sorted that way.
+  const splitNudge = (() => {
+    const plan = storeSplit?.split;
+    if (!plan || !(storeSplit.saving > 0)) return null;
+    const byKey = new Map(leftToBuy.map((i) => [i.key, i]));
+    const sorted = plan.stores.every((s) =>
+      s.rows.every((r) => {
+        const item = byKey.get(r.key);
+        return !item || storeForItem(item, bestDeal(item)) === s.store;
+      }),
+    );
+    return sorted ? null : { stores: plan.stores.map((s) => s.store), saving: storeSplit.saving };
+  })();
 
   async function removeStore(section) {
     setSections((prev) => prev.filter((s) => s.id !== section.id));
@@ -1120,6 +1155,13 @@ export function GroceryList({
             </button>
           </form>
 
+          {view === "store" && ready && splitNudge && (
+            <button type="button" className="riso-split-nudge" onClick={() => setView("compare")}>
+              <span>{t("grocery.compare.split.nudge", { stores: splitNudge.stores.join(" + ") })}</span>
+              <b>{t("grocery.compare.split.nudgeSave", { amount: formatMoney(splitNudge.saving) })}</b>
+            </button>
+          )}
+
           {!ready || (view === "aisle" && !aislesReady) ? (
             <div className="riso-grocery-loading" aria-busy="true" aria-label={t("grocery.loading")}>
               {[0, 1, 2].map((i) => (
@@ -1131,7 +1173,7 @@ export function GroceryList({
           ) : groups.length === 0 ? (
             <p className="riso-empty">{allBought ? t("grocery.groceriesDone") : t("grocery.nothingToBuy")}</p>
           ) : view === "compare" ? (
-            <StoreCompare items={shoppingItems.filter((i) => !checked[i.key])} deals={deals} />
+            <StoreCompare items={leftToBuy} deals={deals} onUseSplit={takeSplit} />
           ) : view === "store" ? (
             <DndContext
               sensors={sensors}
