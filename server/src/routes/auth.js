@@ -10,6 +10,7 @@ import { cleanWeekendDays, cleanWeekendFlag, DEFAULT_WEEKEND_DAYS } from "../lib
 import { checkAdmin, isAdminEmail } from "../lib/admin.js";
 import { clientIp, limitsOn, makeLimiter } from "../lib/rateLimit.js";
 import { recordUsage, rememberConsent } from "../lib/usage.js";
+import { cleanPickup, pickupOf } from "../lib/pickupDays.js";
 
 export const authRouter = Router();
 
@@ -48,6 +49,7 @@ function serializeUser(user, isAdmin = false) {
     weekendEve: user.weekendEve ?? true,
     shareUsage: Boolean(user.shareUsage),
     welcomePending: Boolean(user.welcomePending),
+    pickup: pickupOf(user),
     // Whether the app may open with "Still good?" (client lib/stillGood.js). On unless
     // STILL_GOOD_CHECK=off, which the browser tests' main server sets: their Inventory items with a
     // close use-by would otherwise all open the check-in over the page under test.
@@ -201,7 +203,7 @@ authRouter.get("/me", requireAuth, async (req, res) => {
   res.json(serializeUser(user, await checkAdmin(user)));
 });
 
-// PATCH /api/auth/me { locale?: "fr" | "en", weekendDays?: [0-6, ...],
+// PATCH /api/auth/me { locale?: "fr" | "en", pickup?: { compost?, recycling?, garbage?, remind? }, weekendDays?: [0-6, ...],
 // weekendOn?: boolean, weekendEve?: boolean, shareUsage?: boolean } - the account's language (for
 // the app on every device and for the emails it sends) and the Planner's
 // weekend: its days, whether it is shown, and whether it takes in the supper
@@ -229,6 +231,12 @@ authRouter.patch("/me", requireAuth, async (req, res) => {
     if (typeof req.body.shareUsage !== "boolean") return res.status(400).json(fail(req, "required", { fields: "shareUsage" }));
     data.shareUsage = req.body.shareUsage;
     data.shareUsageAt = new Date();
+  }
+  // The account menu's "Pickup days" (lib/pickupDays.js).
+  if (req.body?.pickup !== undefined) {
+    const pickup = cleanPickup(req.body.pickup);
+    if (!pickup) return res.status(400).json(fail(req, "badPickup"));
+    Object.assign(data, pickup);
   }
   if (Object.keys(data).length === 0) return res.status(400).json(fail(req, "badLocale"));
   const user = await prisma.user.update({ where: { id: req.userId }, data });

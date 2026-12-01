@@ -57,6 +57,8 @@ export const api = {
   saveLocale: (locale) => request("/auth/me", { method: "PATCH", body: JSON.stringify({ locale }) }),
   // The account menu's "Help improve the app" switch.
   saveShareUsage: (shareUsage) => request("/auth/me", { method: "PATCH", body: JSON.stringify({ shareUsage }) }),
+  // The account menu's "Pickup days": { compost?, recycling?, garbage? } (0 = Monday ... 6 = Sunday, or null) and remind.
+  savePickup: (pickup) => request("/auth/me", { method: "PATCH", body: JSON.stringify({ pickup }) }),
   saveWeekend: (weekend) => request("/auth/me", { method: "PATCH", body: JSON.stringify(weekend) }),
   login: (email, password) =>
     request("/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }),

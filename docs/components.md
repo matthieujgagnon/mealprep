@@ -601,7 +601,11 @@ Every new account starts with **example recipes, a planned week and a stocked In
 - One card per food (the shared `ItemPhoto`), three answers: Ate it, Still good, Tossed. An answered card has Undo, which only takes the answer back; nothing changes until the screen is left.
 - `App.jsx` `finishStillGood` applies the answers with what Inventory already has: `handleConsumePantryItems` ("consumed" / "wasted", so Recently removed and Put back work) and `handleUpdatePantryItem` (use-by `EXTRA_DAYS` from today). It adds nothing, so it needs no confirmation sheet.
 - The server says whether it may open (`user.checkIn`; `STILL_GOOD_CHECK=off` turns it off, which the browser tests' main server does). It never opens over the first open.
-- Pickup days and "What goes where" (the same canvas, screens 2 and 3) are the next steps and extend this, not a second check-in.
+- "What goes where" (the same canvas, screen 3) is the next step and extends this, not a second check-in.
+
+## Pickup days
+
+`components/PickupDays.jsx` (the account menu's "Pickup days"), on the first open's page (`.fo`, plus `.pk-*`); design: the "Cookbook | Check-in" canvas, screen 2. Three bins (`PICKUP_BINS`: compost, recycling, garbage), each one day of the week at most (0 = Monday ... 6 = Sunday, `null` = not set; a tap on the chosen day clears it), and one switch, remind me the evening before. Saved on the account (`User.pickupCompost` / `pickupRecycling` / `pickupGarbage` / `pickupRemind`, migration `20261201120000_pickup_days`; server `lib/pickupDays.js`, `PATCH /api/auth/me { pickup }`), read as `user.pickup`. Anything that needs a pickup day reads it from there.
 
 ## Account menu
 

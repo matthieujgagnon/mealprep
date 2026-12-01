@@ -2105,6 +2105,21 @@ export const fr = {
     saved: "Merci. Votre inventaire est à jour.",
     failed: "Impossible d'enregistrer. Réessayez.",
   },
+  // "When is pickup?": the account's compost, recycling and garbage days (components/PickupDays.jsx).
+  pickup: {
+    menu: "Jours de collecte",
+    title: "C'est quand, la",
+    titleAccent: "collecte?",
+    lede: "L'appli vous rappellera ce qui va dans quel bac.",
+    bin: { compost: "Compost", recycling: "Recyclage", garbage: "Ordures" },
+    notSet: "Non défini",
+    remind: "Me le rappeler la veille au soir",
+    remindSub: "Seulement quand il y a quelque chose à sortir.",
+    save: "Enregistrer",
+    cancel: "Annuler",
+    saved: "Jours de collecte enregistrés.",
+    failed: "Impossible d'enregistrer. Réessayez.",
+  },
   help: {
     eyebrow: "AIDE · GUIDE, FAQ ET CRÉDITS",
     titleStart: "Comment ça",
@@ -2292,7 +2307,7 @@ export const fr = {
         lines: [
           "Sur un ordinateur comme sur un téléphone, le commutateur FR et EN [[langSwitch]] est en haut à droite de l'en-tête, à côté d'un bouton rond avec votre initiale [[avatar]]. Cliquez ou touchez le bouton pour voir votre nom, [[helpButton]], [[feedbackButton]] et [[logOutButton]].",
           "La langue que vous choisissez est enregistrée dans votre compte et vous suit sur vos autres appareils. Les courriels de l'application arrivent aussi dans cette langue.",
-          "Le menu a [[fillKitchenButton]], qui ouvre les écrans « touchez ce que vous avez » en tout temps (voir Inventaire). Il a aussi [[removeExamplesButton]] tant que le compte a des exemples, et [[addExamplesButton]] quand il n'en a plus (pour revoir les exemples ou les essayer de nouveau).",
+          "Le menu a [[fillKitchenButton]], qui ouvre les écrans « touchez ce que vous avez » en tout temps (voir Inventaire), et [[pickupDaysButton]], où vous choisissez le jour où sortent votre compost, votre recyclage et vos ordures (touchez de nouveau le jour choisi pour l'effacer, pour un bac que votre ville ne ramasse pas) et si l'appli vous le rappelle la veille au soir. Il a aussi [[removeExamplesButton]] tant que le compte a des exemples, et [[addExamplesButton]] quand il n'en a plus (pour revoir les exemples ou les essayer de nouveau).",
           "Un problème, ou une idée? Choisissez [[feedbackButton]] dans ce menu (le bouton à la fin de cette page fait la même chose), écrivez quelques mots, choisissez le genre de message et appuyez sur Envoyer. L'équipe de l'appli lit tout. Sans rien vous demander, l'application ajoute la page où vous étiez, votre langue, si vous êtes sur un téléphone ou un ordinateur et la taille de votre écran, votre navigateur, la version de l'application et l'heure. Elle n'envoie aucune capture d'écran ni rien de vos recettes ou de votre inventaire. Si l'envoi échoue, votre texte reste dans la boîte pour que vous puissiez réessayer.",
           "Quand l'application affiche une erreur, elle peut avoir à côté un lien Signaler un problème, qui ouvre le même formulaire. Si l'application s'arrête sur une page Quelque chose s'est mal passé, appuyez sur Recharger; Signaler un problème, sur cette page, dit à l'équipe de l'appli de quelle page il s'agissait et le nom de l'erreur, sans rien sur vous.",
           "Mot de passe oublié? Pendant la bêta, l'appli ne peut pas encore envoyer de courriels : demandez un lien de réinitialisation à l'équipe de l'appli. Ouvrez-le, choisissez un nouveau mot de passe et connectez-vous. Le lien ne fonctionne qu'une fois, expire après 1 heure et vous déconnecte de vos autres appareils.",
