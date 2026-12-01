@@ -38,6 +38,7 @@ model User {
   pickupRecycling Int?
   pickupGarbage   Int?
   pickupRemind    Boolean @default(true)
+  binFixes         Json? // "What goes where": where a kind of food or packaging goes in this person's town when it is not where the app's table sends it ({ "food:meat": "garbage" }, lib/binFixes.js); null = no correction
   // The invite code the account signed up with, from when signup needed one
   // (until 2026-11). Kept for history; signup no longer asks for a code.
   inviteCodeId String?

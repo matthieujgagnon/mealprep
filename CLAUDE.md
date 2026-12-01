@@ -46,6 +46,9 @@ The exceptions, which count as Matt confirming:
 - « Encore bon? » / "Still good?" (`components/StillGood.jsx`, `lib/stillGood.js`) is not a way of
   adding: it only removes a food (Ate it, Tossed, through the same routes as Inventory's Used up and
   Tossed) or moves its use-by date (Still good), so it needs no sheet.
+- « Qu'est-ce qui va où? » / "What goes where" (`components/BinNight.jsx`, `lib/binNight.js`, the one rules
+  table `lib/binRules.js`) is not a way of adding either: it only removes the foods ticked as out (Tossed,
+  through the same route), and saves where a kind of food or packaging goes in the person's town.
 - **Examples** (« Exemple », `server/src/lib/examples.js`, content in `server/src/lib/exampleContent.js`):
   - **The first open's "Look around first"** (« Jeter un coup d'œil », `components/FirstOpen.jsx`,
     `POST /api/auth/welcome`). A new account is asked once how it wants to start

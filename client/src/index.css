@@ -28765,6 +28765,95 @@ body.no-select {
   font: 600 14px/1.1 var(--riso-font-body);
 }
 
+/* ---- "What goes where" (components/BinNight.jsx): the check-in's cards (.sg-*), plus these ---- */
+.bn-card {
+  background: var(--riso-surface);
+}
+
+.bn-tick {
+  cursor: pointer;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--riso-ink);
+  background: var(--riso-surface);
+  color: var(--riso-surface);
+}
+
+.bn-tick.on {
+  background: var(--riso-ink);
+}
+
+.bn-parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.bn-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1.5px solid var(--riso-ink);
+  border-radius: 99px;
+  background: var(--riso-surface);
+  color: var(--riso-ink);
+  font: 600 13px/1.15 var(--riso-font-body);
+  text-align: left;
+}
+
+button.bn-pill {
+  cursor: pointer;
+}
+
+.bn-pill svg {
+  flex: none;
+}
+
+.bn-pill.compost,
+.bn-choice.compost.on {
+  background: #cdf3da;
+}
+
+.bn-pill.recycling,
+.bn-choice.recycling.on {
+  background: #dfe0ff;
+}
+
+.bn-pill.garbage,
+.bn-choice.garbage.on {
+  background: var(--riso-track);
+}
+
+.bn-fix {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bn-fix p {
+  margin: 0;
+  font: 500 13px/1.3 var(--riso-font-body);
+}
+
+.bn-choice.on {
+  border-width: 2.5px;
+}
+
+.bn-note {
+  margin: 10px 2px 0;
+  font: 500 13px/1.35 var(--riso-font-body);
+  color: var(--riso-ink-soft, #3d3b46);
+}
+
 /* ---- "When is pickup?" (components/PickupDays.jsx), on the first open's page (.fo) ---- */
 .pk .fo-bar {
   justify-content: flex-end;
