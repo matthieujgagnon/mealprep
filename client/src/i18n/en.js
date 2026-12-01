@@ -2145,6 +2145,21 @@ export const en = {
     saved: "Thanks. Your Inventory is up to date.",
     failed: "Couldn't save that. Please try again.",
   },
+  // "When is pickup?": the account's compost, recycling and garbage days (components/PickupDays.jsx).
+  pickup: {
+    menu: "Pickup days",
+    title: "When is",
+    titleAccent: "pickup?",
+    lede: "The app will remind you what goes in which bin.",
+    bin: { compost: "Compost", recycling: "Recycling", garbage: "Garbage" },
+    notSet: "Not set",
+    remind: "Remind me the evening before",
+    remindSub: "Only when something should go out.",
+    save: "Save",
+    cancel: "Cancel",
+    saved: "Pickup days saved.",
+    failed: "Couldn't save that. Please try again.",
+  },
   help: {
     eyebrow: "HELP · GUIDE, FAQ AND CREDITS",
     titleStart: "How this",
@@ -2332,7 +2347,7 @@ export const en = {
         lines: [
           "On a computer and on a phone, the FR and EN switch [[langSwitch]] is at the top right of the header, next to a round button with your initial [[avatar]]. Click or tap the button to see your name, [[helpButton]], [[feedbackButton]] and [[logOutButton]].",
           "The language you pick is saved to your account, so it follows you to other devices. The app's emails come in it too.",
-          "The menu has [[fillKitchenButton]], which opens the tap-what-you-have screens any time (see Inventory). It also has [[removeExamplesButton]] while the account has examples, and [[addExamplesButton]] when it has none (for a second look at the examples, or to try them again).",
+          "The menu has [[fillKitchenButton]], which opens the tap-what-you-have screens any time (see Inventory), and [[pickupDaysButton]], where you pick the day your compost, your recycling and your garbage go out (tap the chosen day again to clear it, for a bin your town does not collect) and whether the app reminds you the evening before. It also has [[removeExamplesButton]] while the account has examples, and [[addExamplesButton]] when it has none (for a second look at the examples, or to try them again).",
           "Something wrong, or an idea? Choose [[feedbackButton]] in that menu (the button at the end of this page does the same), write a few words, pick what kind it is and press Send. The app's team reads everything. Without asking, the app adds the page you were on, your language, whether you're on a phone or a computer and the size of your screen, your browser, the app's version and the time. It sends no screenshots and nothing from your recipes or Inventory. If sending fails, your text stays in the box so you can try again.",
           "When the app shows an error, it can have a Report a problem link next to it, which opens the same form. If the app stops with a Something went wrong page, press Reload; Report a problem there tells the app's team which page it was and the error's name, and nothing about you.",
           "Forgot your password? During the beta the app can't send emails yet, so ask the app's team for a reset link. Open it, choose a new password and log in. The link works once and expires after 1 hour, and using it logs you out of your other devices.",

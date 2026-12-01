@@ -350,7 +350,7 @@ test.describe("the Feedback inbox", () => {
     // An account with no examples (these test accounts start without) is offered "Add examples" too,
     // once the app has read that it has none: the list is checked until it shows.
     // The rows in their groups, then the admin box's three tiles, then Log out.
-    await expect(page.locator(".app-header-avatar-menu :is(.account-menu-row, .account-menu-tile)")).toHaveText(["Fill my kitchen", "Add examples", "Help", "Send feedback", "Privacy", "Sharing usage", "Tools", "Inbox", "Stats", "Log out"]);
+    await expect(page.locator(".app-header-avatar-menu :is(.account-menu-row, .account-menu-tile)")).toHaveText(["Fill my kitchen", "Pickup days", "Add examples", "Help", "Send feedback", "Privacy", "Sharing usage", "Tools", "Inbox", "Stats", "Log out"]);
     await expect(page.locator(".account-menu-admin")).toBeVisible();
     await page.getByRole("button", { name: "Inbox", exact: true }).click();
     await expect(page).toHaveURL(/\/admin\/feedback$/);
@@ -366,7 +366,7 @@ test.describe("the Feedback inbox", () => {
   test("a tester doesn't see the inbox, is refused on its address, and the routes answer 401 and 403", async ({ page, browser }) => {
     await signUp(page, uniqueEmail("fb-member"));
     await page.locator(".app-header").getByRole("button", { name: "Account" }).click();
-    await expect(page.locator(".app-header-avatar-menu :is(.account-menu-row, .account-menu-tile)")).toHaveText(["Fill my kitchen", "Add examples", "Help", "Send feedback", "Privacy", "Sharing usage", "Log out"]);
+    await expect(page.locator(".app-header-avatar-menu :is(.account-menu-row, .account-menu-tile)")).toHaveText(["Fill my kitchen", "Pickup days", "Add examples", "Help", "Send feedback", "Privacy", "Sharing usage", "Log out"]);
     await expect(page.locator(".account-menu-admin")).toHaveCount(0);
 
     await page.goto("/admin/feedback");

@@ -28765,6 +28765,140 @@ body.no-select {
   font: 600 14px/1.1 var(--riso-font-body);
 }
 
+/* ---- "When is pickup?" (components/PickupDays.jsx), on the first open's page (.fo) ---- */
+.pk .fo-bar {
+  justify-content: flex-end;
+}
+
+.fo-lede.pk-lede {
+  margin: 0;
+  font-size: 14px;
+}
+
+.pk-bins {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pk-bin {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px;
+  border: 2px solid var(--riso-ink);
+  border-radius: 20px;
+  background: #cdf3da;
+}
+
+.pk-bin.recycling {
+  background: #dfe0ff;
+}
+
+.pk-bin.garbage {
+  background: var(--riso-track);
+}
+
+.pk-bin header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pk-bin h2 {
+  margin: 0;
+  font: 800 21px/1 var(--riso-font-display);
+}
+
+.pk-bin header span {
+  font: 500 11px var(--riso-font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.pk-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.pk-day {
+  cursor: pointer;
+  height: 46px;
+  padding: 0;
+  background: var(--riso-surface);
+  color: var(--riso-ink);
+  border: 1.5px solid var(--riso-ink);
+  border-radius: 14px;
+  font: 800 16px var(--riso-font-display);
+}
+
+.pk-day.on {
+  background: var(--riso-ink);
+  color: var(--riso-surface);
+}
+
+.pk-remind {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 64px;
+  padding: 12px 14px;
+  text-align: left;
+  background: var(--riso-surface);
+  color: var(--riso-ink);
+  border: 2px solid var(--riso-ink);
+  border-radius: 20px;
+  font-family: var(--riso-font-body);
+}
+
+.pk-remind-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.pk-remind-text strong {
+  font: 800 18px/1.1 var(--riso-font-display);
+}
+
+.pk-remind-text span {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--riso-soft);
+}
+
+.pk-switch {
+  flex: none;
+  width: 52px;
+  height: 30px;
+  box-sizing: border-box;
+  padding: 2px;
+  display: flex;
+  justify-content: flex-start;
+  background: var(--riso-track);
+  border: 2px solid var(--riso-ink);
+  border-radius: 99px;
+}
+
+.pk-switch.on {
+  justify-content: flex-end;
+  background: var(--riso-ink);
+}
+
+.pk-switch span {
+  width: 22px;
+  height: 22px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: var(--riso-surface);
+  border: 2px solid var(--riso-ink);
+}
+
 /* ---- The meal maker (components/MealMaker.jsx) -----------------------------------------------
    Opened from an empty Planner slot's « Composer un repas » tile. The plate on top fills in as
    foods are picked (Canada's Food Guide: half vegetables, a quarter protein, a quarter starch),

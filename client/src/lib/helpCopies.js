@@ -208,6 +208,7 @@ export const HELP_COPIES = {
   fillKitchenChoice: { kind: "pill", cls: "riso-btn", label: "firstOpen.kitchen" },
   lookAroundChoice: { kind: "pill", cls: "riso-btn", label: "firstOpen.examples" },
   fillKitchenButton: { kind: "pill", cls: "btn subtle btn-sm", label: "firstOpen.menu" },
+  pickupDaysButton: { kind: "pill", cls: "btn subtle btn-sm", label: "pickup.menu" },
 
   // FAQ
   reimport: { kind: "pill", cls: "riso-btn", label: "editor.reimport" },

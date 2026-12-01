@@ -32,6 +32,12 @@ model User {
   // On from signup until the person picks how to start on the welcome screen (fill my kitchen,
   // look around with examples, or start empty): POST /api/auth/welcome. Off for older accounts.
   welcomePending Boolean  @default(false)
+  // Pickup days (server lib/pickupDays.js): the day of the week each bin goes out, 0 = Monday ...
+  // 6 = Sunday, null = not set; and whether the app reminds the evening before.
+  pickupCompost   Int?
+  pickupRecycling Int?
+  pickupGarbage   Int?
+  pickupRemind    Boolean @default(true)
   // The invite code the account signed up with, from when signup needed one
   // (until 2026-11). Kept for history; signup no longer asks for a code.
   inviteCodeId String?

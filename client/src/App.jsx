@@ -69,6 +69,7 @@ import { PRIVACY_PATH } from "./components/PrivacyPage.jsx";
 import { FirstOpen } from "./components/FirstOpen.jsx";
 import { isPlate } from "./lib/mealMaker.js";
 import { StillGood } from "./components/StillGood.jsx";
+import { PickupDays } from "./components/PickupDays.jsx";
 import { EXTRA_DAYS, askedToday, itemsToCheck, rememberAsked } from "./lib/stillGood.js";
 import { dateFromDays } from "./lib/inventoryForm.js";
 
@@ -863,6 +864,18 @@ export default function App({ user, onLogout }) {
     }
   }
 
+  // ---- Pickup days ----------------------------------------------------------------------------
+  // The account's compost, recycling and garbage days (components/PickupDays.jsx), from the account
+  // menu. Saved on the account; the copy here is what the app shows until the next load.
+  const [pickup, setPickup] = useState(user.pickup);
+  const [pickupOpen, setPickupOpen] = useState(false);
+  async function savePickup(next) {
+    const saved = await api.savePickup(next);
+    setPickup(saved.pickup);
+    setPickupOpen(false);
+    showToast(t("pickup.saved"));
+  }
+
   // What the account area offers besides the language switch and the name.
   // Shown in the avatar menu, in groups (`group`): "kitchen", "help", then the
   // Sharing usage switch, "admin" (a small box of tiles), and Log out alone at the end.
@@ -873,6 +886,7 @@ export default function App({ user, onLogout }) {
   // /api/admin call itself.
   const accountActions = [
     { id: "fillKitchen", group: "kitchen", icon: "fridge", label: t("firstOpen.menu"), onSelect: () => setFirstOpen("pick") },
+    { id: "pickupDays", group: "kitchen", icon: "calendar", label: t("pickup.menu"), onSelect: () => setPickupOpen(true) },
     ...(examplesAction ? [{ ...examplesAction, group: "kitchen", icon: "sparkle" }] : []),
     { id: "help", group: "help", icon: "help", label: t("app.help"), current: tab === "help", onSelect: () => goToTab("help") },
     { id: "feedback", group: "help", icon: "message", label: t("feedback.menu"), onSelect: () => openFeedback() },
@@ -2057,6 +2071,7 @@ export default function App({ user, onLogout }) {
             onLeave={examplesSheet.onLeave}
           />
         )}
+        {pickupOpen && pickup && <PickupDays pickup={pickup} onSave={savePickup} onClose={() => setPickupOpen(false)} />}
         {stillGood && !firstOpen && <StillGood checks={stillGood} onDone={finishStillGood} />}
         {firstOpen && (
           <FirstOpen
