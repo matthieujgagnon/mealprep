@@ -337,6 +337,15 @@ export function daysLeft(validUntil, today = new Date()) {
 //   saving    - the best real saving this week { deal, pct, why }, or null;
 //   onSale    - whether any product is really on sale (see dealSavings);
 //   score     - the "Best deal" rank: the biggest saving first.
+// Which plate part a flyer item is, for Flyers' kind chips: "protein",
+// "starch" or "veg" from its product group (server lib/productGroups.js
+// plateKind), "fruit" for fruit, else "other".
+export const DEAL_KINDS = ["protein", "starch", "veg", "fruit", "other"];
+export function dealKind(deal) {
+  if (deal?.plateKind) return deal.plateKind;
+  return deal?.productGroup === "fruit" ? "fruit" : "other";
+}
+
 export function buildIngredients(deals, { store = null, storeOrder = [], today = new Date() } = {}) {
   const rows = (deals || []).filter((d) => !store || d.store === store);
   const keyed = rows.map((d) => ({ deal: d, key: ingredientKeyOf(d) }));
@@ -431,6 +440,7 @@ export function buildIngredients(deals, { store = null, storeOrder = [], today =
       best,
       t: pos,
       low: isSixMonthLow(best),
+      kind: dealKind(best),
       saving,
       onSale: !!saving,
       // "Best deal": the biggest real saving first, then a low spot in its

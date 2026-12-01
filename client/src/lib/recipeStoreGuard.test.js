@@ -22,6 +22,7 @@ describe("the recipe store is the one place a recipe lives", () => {
       "components/Home.jsx",
       "components/Planner.jsx",
       "components/SlotPicker.jsx",
+      "lib/groceryToBuy.js", // Flyers' grocery list (useGroceryToBuy)
     ]);
     for (const f of reads) expect(f.src, `${f.name} reads meals without useLiveEntries`).toMatch(/\buseLiveEntries\(/);
   });

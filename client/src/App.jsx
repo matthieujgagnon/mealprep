@@ -1735,6 +1735,7 @@ export default function App({ user, onLogout }) {
           <FlyerDeals
             user={user}
             recipes={recipes}
+            kitchen={kitchen}
             isOnGroceryList={isOnGroceryList}
             onAddToGroceryList={addToGroceryList}
             onRemoveFromGroceryList={removeFromGroceryList}

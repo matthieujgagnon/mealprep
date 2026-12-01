@@ -243,7 +243,11 @@ async function buildDeals(userId, timer) {
       region: "Montreal, QC (H1W)",
       stores: ["Metro", "Provigo", "Maxi", "Super C", "IGA"],
       weekOf: "2026-08-27",
-      deals: MOCK_DEALS.map((d) => ({ ...d, aisle: aisleFor(d) })),
+      deals: MOCK_DEALS.map((d) => {
+        const aisle = aisleFor(d);
+        const productGroup = groupWithFixes({ ...d, aisle }, new Map());
+        return { ...d, aisle, productGroup, plateKind: plateKindOf(productGroup) };
+      }),
       aisles: AISLES,
       isMockData: true,
     };

@@ -77,3 +77,34 @@ test("Compare stores lines the list up at every store, cheapest store first", as
   const tops = async (name) => store(page, name).locator(".riso-compare-row").evaluateAll((rows) => rows.map((r) => Math.round(r.getBoundingClientRect().top)));
   expect(await tops("IGA")).toEqual(await tops("Maxi"));
 });
+
+test("Flyers has the same comparison under Compare my list, and its strip names the cheapest store", async ({ page }) => {
+  const email = await signUp(page);
+  const user = await prisma.user.findUnique({ where: { email } });
+  const base = { userId: user.id, source: "Flipp", category: "meat", isCurrent: true };
+  await prisma.flyerDeal.createMany({
+    data: [
+      { ...base, store: "Maxi", item: "Chicken breast", matchName: "chicken breast", price: "$3.99/lb", unitPrice: 3.99, unitBasis: "lb" },
+      { ...base, store: "IGA", item: "Chicken breast", matchName: "chicken breast", price: "$5.49/lb", unitPrice: 5.49, unitBasis: "lb" },
+    ],
+  });
+  const recipe = await (
+    await page.request.post("/api/recipes", { data: { title: "Chicken", baseServings: 2, ingredients: [{ name: "chicken breast", quantity: 500, unit: "g" }] } })
+  ).json();
+  await page.request.post("/api/planner", { data: { recipeId: recipe.id, weekStart: thisMonday(), dayOfWeek: todayIndex(), mealType: "dinner" } });
+  await page.reload();
+  await page.getByRole("button", { name: "Flyers", exact: true }).click();
+
+  const strip = page.getByRole("region", { name: "Your grocery list this week" });
+  await expect(strip).toContainText("$4.40 at Maxi");
+  await expect(strip).toContainText("The cheapest of 2 stores for your list.");
+  await strip.getByRole("button", { name: "Compare →" }).click();
+  await expect(page.getByRole("button", { name: "Compare my list" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".riso-compare-name")).toHaveText(["Maxi", "IGA"]);
+  await expect(store(page, "Maxi").locator(".riso-compare-foot b")).toHaveText("$4.40");
+
+  // The view is remembered on this device.
+  await page.reload();
+  await page.getByRole("button", { name: "Flyers", exact: true }).click();
+  await expect(page.locator(".riso-compare-store")).toHaveCount(2);
+});

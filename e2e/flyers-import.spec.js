@@ -14,6 +14,8 @@ async function signUpToFlyers(page) {
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.locator(".tab.active")).toBeVisible(); // signed in (the name may be inside the account menu)
   await page.getByRole("button", { name: "Flyers", exact: true }).click();
+  // The import, its settings and the stores' flyers are behind the settings button.
+  await page.getByRole("button", { name: "Flyer settings" }).click();
 }
 
 test("auto-import starts on with the default stores, and its settings save", async ({ page }) => {
@@ -22,6 +24,8 @@ test("auto-import starts on with the default stores, and its settings save", asy
   await expect(strip.locator(".riso-auto-import-badge")).toHaveText("auto-import on");
   await expect(strip).toContainText("Metro, IGA, Maxi, Super C, Provigo near H2T 2S3");
   await expect(strip).toContainText("Nothing imported yet.");
+  // The page's one quiet line says the same.
+  await expect(page.locator(".riso-flyers-import-line")).toHaveText("Imported every Thursday from Metro, IGA, Maxi, Super C, Provigo. Nothing imported yet.");
 
   await strip.getByRole("button", { name: "Settings" }).click();
   await expect(strip.locator(".riso-import-note")).toContainText("Couldn't reach Flipp");
@@ -85,6 +89,7 @@ test("Import now reports when Flipp can't be reached", async ({ page }) => {
   await expect(strip).toHaveClass(/failed/);
   await expect(strip.locator(".riso-auto-import-last")).toContainText("didn't work");
   await expect(strip.locator(".riso-auto-import-last")).toContainText("Flipp");
+  await expect(page.locator(".riso-flyers-import-line")).toHaveClass(/failed/);
   // The sample deals stay until a real import works.
   await expect(page.locator(".riso-flyers-sample-note")).toBeVisible();
 });

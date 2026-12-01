@@ -1,9 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { api } from "../api.js";
 import { currentWeekStart, formatDayLabel, isPastDay, shiftWeek, toDateKey } from "../lib/dates.js";
-import { buildGroceryList } from "../lib/groceryList.js";
-import { splitAtHome } from "../lib/groceryAtHome.js";
-import { applyChecks } from "../lib/groceryChecks.js";
+import { groceryToBuy } from "../lib/groceryToBuy.js";
 import { findSaleDeal } from "../lib/similarRecipes.js";
 import { useIncludeSides } from "../hooks/useIncludeSides.js";
 import { isPreparedRecipe } from "../lib/mealSlots.js";
@@ -287,17 +285,9 @@ export function Home({
     return onToggleGroceryItem?.(name, { dealId, onChanged: refreshGrocery });
   }
 
-  const groceryItems = buildGroceryList(upcomingEntries, extraItems, groceryOverrides);
   // What's still to buy: what Inventory already holds and what "Done shopping"
   // bought are off the list.
-  const { items: toBuy, checked, bought } = applyChecks(
-    splitAtHome(
-      groceryItems.filter((i) => !i.removed),
-      kitchen,
-      checkRows
-    ).toBuy,
-    checkRows
-  );
+  const { toBuy, checked, bought } = groceryToBuy(upcomingEntries, extraItems, groceryOverrides, kitchen, checkRows);
   const allBought = toBuy.length === 0 && bought.length > 0;
   // After "Done shopping" the card keeps showing the trip: everything bought.
   const totalCount = allBought ? bought.length : toBuy.length;

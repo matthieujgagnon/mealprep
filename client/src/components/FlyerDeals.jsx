@@ -1,16 +1,19 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { api } from "../api.js";
-import { groupDealsByIngredient } from "../lib/similarRecipes.js";
 import { dealEmoji } from "../lib/dealEmoji.js";
 import { groceryCore } from "../lib/groceryDedupe.js";
 import { invalidateGroceryShared } from "../lib/groceryCache.js";
-import { refreshDeals } from "../lib/dealsStore.js";
+import { refreshDeals, useDeals } from "../lib/dealsStore.js";
+import { useGroceryToBuy } from "../lib/groceryToBuy.js";
+import { compareStores } from "../lib/storeCompare.js";
+import { quebecDay } from "../lib/quebecDay.js";
+import { StoreCompare, useComparePrices } from "./StoreCompare.jsx";
 import {
   brandOf,
   buildIngredients,
   foldText,
   RANKS,
-  sliceIngredients,
+  DEAL_KINDS,
   splitBilingual,
   tilePrice,
   unitLabel,
@@ -20,7 +23,7 @@ import {
   isSixMonthLow,
 } from "../lib/flyerIngredients.js";
 import { daysUntil } from "../lib/pantryInventory.js";
-import { HintStrip, Switch } from "./RisoControls.jsx";
+import { Segmented, Switch } from "./RisoControls.jsx";
 import { flyerUrl, merchantMatches } from "../lib/flyerLinks.js";
 import { dict, getLang, t, tx } from "../i18n/index.js";
 import { formatDate, formatDayRange, formatMoney, formatMonthDay, formatNumber, formatShortDay, localizePrice } from "../i18n/format.js";
@@ -28,12 +31,6 @@ import { formatDate, formatDayRange, formatMoney, formatMonthDay, formatNumber, 
 const ENDS_SOON_DAYS = 2;
 const money = (n) => formatMoney(n);
 
-// The aisles the "By category" view groups by, in walking order. The server
-// sends its own list with the deals (GET /api/deals -> aisles); this is the
-// fallback for an older server. Their names are the app's own (aisles.*).
-const DEFAULT_AISLES = [
-  "produce", "meat", "seafood", "dairy", "deli", "bakery", "frozen", "pantry", "snacks", "drinks", "household", "other",
-].map((id) => ({ id }));
 const aisleLabel = (id) => t(`aisles.${id || "other"}`);
 
 // "Sep" / "SEPT" for the chart's months.
@@ -832,19 +829,11 @@ function AutoImportStrip({ settings, importing, onImport, onSettingsSaved, onDea
 // straight away while a fresh copy loads.
 let lastDeals = null;
 
-// A group shows this many cards until "Show all" (a week is a few hundred
-// ingredients; drawing them all at once made the page slow to appear).
-const GROUP_PAGE = 12;
+// The deals show this many cards at a time, then "Show more" (a week is a few
+// hundred ingredients; drawing them all at once made the page slow to appear).
+const PAGE = 24;
 
-const SLICES = [
-  { id: "category", get label() { return t("flyers.sliceCategory"); } },
-  { id: "ends", get label() { return t("flyers.sliceEnds"); } },
-  { id: "freeze", get label() { return t("flyers.sliceFreeze"); } },
-];
-const SLICE_KEY = "flyers-slice";
-const COLLAPSED_KEY = "flyers-collapsed";
 const RANK_KEY = "flyers-rank";
-const SALES_KEY = "flyers-sales-only";
 
 // Quebec's average against this price, in words.
 function quebecCompare(baseline) {
@@ -861,14 +850,6 @@ function statcanName(baseline) {
 function freezeText(deal) {
   if (!deal.freezeRange) return deal.freezeTip;
   return t("flyers.freezes", { range: formatDayRange(deal.freezeRange.min, deal.freezeRange.max) });
-}
-
-// "$0.79/lb" on the same footing the tiles compare on, or the flyer's own
-// price text when it couldn't be read as one number.
-function priceText(deal) {
-  const p = tilePrice(deal);
-  if (!p) return localizePrice(deal.price);
-  return `${money(p.price)}${p.basis === "each" ? "" : `/${p.basis}`}`;
 }
 
 // What you pay at the shelf and, for a pack worked out per lb / per L from
@@ -903,41 +884,6 @@ function CoverPhoto({ deal }) {
     <span className="riso-ing-cover-emoji" aria-hidden="true">
       {dealEmoji(deal)}
     </span>
-  );
-}
-
-// One of the three briefing panels: up to 4 ingredients, each opening its
-// card in the list below.
-function BriefPanel({ tone, kicker, title, rows, emptyText, onOpen }) {
-  return (
-    <section className={`riso-brief ${tone}`}>
-      {tone === "accent" && <span className="riso-brief-sticker">{t("flyers.realDeals")}</span>}
-      <p className="riso-brief-kicker">{kicker}</p>
-      <h3 className="riso-brief-title">{title}</h3>
-      {rows.length === 0 ? (
-        <p className="riso-brief-empty">{emptyText}</p>
-      ) : (
-        rows.map(({ g, sub, deal }) => (
-          <button
-            key={g.key}
-            type="button"
-            className="riso-brief-row"
-            onClick={() => onOpen(deal)}
-            aria-label={t("flyers.briefAria", { name: ingredientNames(g).name, price: priceText(deal), store: deal.store })}
-          >
-            <DealPhoto deal={g.photoDeal} size={56} />
-            <span className="riso-brief-row-info">
-              <span className="riso-brief-row-name">{ingredientNames(g).name}</span>
-              <span className="riso-brief-row-sub">{sub}</span>
-            </span>
-            <span className="riso-brief-row-price">
-              <span className="riso-brief-row-amt">{priceText(deal)}</span>
-              <span className="riso-brief-row-store">{deal.store}</span>
-            </span>
-          </button>
-        ))
-      )}
-    </section>
   );
 }
 
@@ -1104,7 +1050,6 @@ function PriceHistory({ deal }) {
   );
 }
 
-const MAX_TILES = 3;
 
 // One ingredient: its photo, names and a price tile per store (the
 // cheapest tinted green). Open, it spans the row and lists every store's
@@ -1132,18 +1077,18 @@ function Verdict({ deal, compact = false }) {
 
 function IngredientCard({ g, open, onToggle, isListedAt, onList, onOpenDeal }) {
   const low = g.low;
-  const multi = g.tiles.filter((d) => tilePrice(d)?.basis === g.mainBasis).length > 1;
-  // At most 3 tiles: the cheapest stores, shown in the usual store order.
-  const tiles =
-    g.tiles.length > MAX_TILES
-      ? g.tiles.filter((d) => [...g.tiles].sort((a, b) => (tilePrice(a)?.price ?? Infinity) - (tilePrice(b)?.price ?? Infinity)).slice(0, MAX_TILES).includes(d))
-      : g.tiles;
-  const isBest = (d) => multi && tilePrice(d)?.basis === g.mainBasis && tilePrice(d)?.price === g.lo;
   const names = ingredientNames(g);
-  const sub = [names.sub, g.freeze ? t("flyers.freezesShort", { range: g.freeze }) : null].filter(Boolean).join(" · ");
+  // The product the card leads with: the one with the real saving, else the cheapest.
+  const lead = g.saving?.deal || g.best;
+  const shelf = shelfPrice(lead);
+  const sub = [lead.store, names.sub, g.freeze ? t("flyers.freezesShort", { range: g.freeze }) : null].filter(Boolean).join(" · ");
+  const pill = low ? t("flyers.lowPill") : g.saving ? savingText(g.saving) : null;
+  const others = g.tiles.length - 1;
+  const listed = isListedAt(g, lead.store);
 
   return (
-    <article id={cardId(g.key)} className={`riso-ing-card${open ? " open" : ""}${low ? " low" : ""}`}>
+    <article id={cardId(g.key)} className={`riso-ing-card${open ? " open" : ""}${low ? " low" : ""}`} data-kind={g.kind}>
+      <div className="riso-ing-face">
       <div
         className="riso-ing-main"
         role="button"
@@ -1166,37 +1111,36 @@ function IngredientCard({ g, open, onToggle, isListedAt, onList, onOpenDeal }) {
               {g.endsIn <= 1 ? endsLabel(g.endsIn) : t("flyers.endsInShort", { count: g.endsIn })}
             </span>
           )}
-          {low && <span className="riso-ing-low">{t("flyers.lowTag")}</span>}
-          {g.saving && (
-            <span className="riso-ing-save" title={`${g.saving.deal.store}: ${savingText(g.saving)}`}>
-              {g.saving.pct != null ? t("flyers.pctOff", { pct: Math.round(g.saving.pct * 100) }) : g.saving.why.toUpperCase()}
-            </span>
-          )}
         </div>
         <div className="riso-ing-head">
           <h4 className="riso-ing-name">{names.name}</h4>
-          {sub && <p className="riso-ing-sub">{sub}</p>}
-          <Verdict deal={g.saving?.deal || g.best} compact />
+          <p className="riso-ing-sub">{sub}</p>
+          <p className="riso-ing-price">
+            <b>{shelf.main}</b>
+            {shelf.unit && <span>{shelf.unit}</span>}
+          </p>
+          {pill && (
+            <span className={`riso-ing-save${low ? " low" : ""}`} title={g.saving ? `${g.saving.deal.store}: ${savingText(g.saving)}` : undefined}>
+              {pill}
+            </span>
+          )}
         </div>
-        <div className={`riso-ing-tiles n${tiles.length}`} style={{ gridTemplateColumns: `repeat(${tiles.length}, minmax(0, 1fr))` }}>
-          {tiles.map((d) => {
-            const shelf = shelfPrice(d);
-            const best = isBest(d);
-            return (
-              <div key={d.store} className={`riso-ing-tile${best ? " best" : ""}`}>
-                <div className="riso-ing-tile-store">
-                  <span>{d.store.toUpperCase()}</span>
-                  {best && <span className="riso-ing-dot" title={t("flyers.cheapest")} aria-label={t("flyers.cheapestAria")} />}
-                </div>
-                <div className="riso-ing-tile-price">{shelf.main}</div>
-                <div className={`riso-ing-tile-unit${shelf.unit.includes("/") ? " per" : ""}`}>{shelf.unit}</div>
-              </div>
-            );
-          })}
-        </div>
-        {g.tiles.length > tiles.length && (
-          <p className="riso-ing-more">{t("flyers.moreStores", { count: g.tiles.length - tiles.length })}</p>
+      </div>
+      <div className="riso-ing-foot">
+        <span className="riso-ing-kind">{t(`flyers.kind.${g.kind}`)}</span>
+        {others > 0 && <span className="riso-ing-more">{t("flyers.moreStores", { count: others })}</span>}
+        {!open && (
+        <button
+          type="button"
+          className={`riso-ing-quick${listed ? " on" : ""}`}
+          aria-pressed={listed}
+          aria-label={listed ? t("flyers.takeOff", { name: names.name, store: lead.store }) : t("flyers.addAt", { name: names.name, store: lead.store })}
+          onClick={() => onList(g, lead)}
+        >
+          {listed ? t("flyers.onListShort") : t("flyers.plusList")}
+        </button>
         )}
+      </div>
       </div>
       {open && (
         <div className="riso-ing-panel">
@@ -1244,9 +1188,100 @@ function IngredientCard({ g, open, onToggle, isListedAt, onList, onOpenDeal }) {
   );
 }
 
+// Flyers' two views: this week's deals, and the grocery list priced at every
+// store (the same StoreCompare as Grocery › Compare).
+const VIEW_KEY = "flyers-view";
+const FLYER_VIEWS = [
+  { id: "deals", get label() { return t("flyers.viewDeals"); } },
+  { id: "compare", get label() { return t("flyers.viewCompare"); } },
+];
+const KIND_KEY = "flyers-kind";
+
+// The import, its settings and report, the stores' own flyers and Clear all:
+// behind the settings button, so the page leads with the deals.
+function FlyerSettingsPanel({ settings, importing, onImport, onSettingsSaved, onDealsChanged, stores, onClearAll, clearing, canClear }) {
+  return (
+    <section className="riso-flyer-settings" aria-label={t("flyers.settingsPanel")}>
+      {settings && (
+        <AutoImportStrip settings={settings} importing={importing} onImport={onImport} onSettingsSaved={onSettingsSaved} onDealsChanged={onDealsChanged} />
+      )}
+      {stores.length > 0 && (
+        <p className="riso-flyer-links">
+          <span>{t("flyers.openTheFlyer")}</span>
+          {stores.map((s) => (
+            <a key={s} href={flyerUrl(s, settings?.postalCode)} target="_blank" rel="noreferrer">
+              {s} ↗
+            </a>
+          ))}
+        </p>
+      )}
+      {canClear && (
+        <button type="button" className="riso-btn" onClick={onClearAll} disabled={clearing}>
+          {clearing ? t("flyers.clearing") : t("flyers.clearAll")}
+        </button>
+      )}
+    </section>
+  );
+}
+
+// The green strip at the top: what your grocery list costs this week at its
+// cheapest store, with a way into Compare my list. (The money the app has
+// saved you joins it once savings are kept.)
+function FlyersSavingsStrip({ items, deals, onCompare }) {
+  const prices = useComparePrices();
+  const result = useMemo(
+    () => (prices && items.length ? compareStores(items.map((i) => ({ key: i.key, name: i.name, parts: i.parts })), { deals, lastSeen: prices.lastSeen, quebec: prices.quebec }) : null),
+    [items, deals, prices],
+  );
+  const best = result?.best ? result.stores.find((s) => s.store === result.best) : null;
+  if (!result || !result.stores.length) return null;
+  // A total is only worth showing when it covers the whole list; otherwise the
+  // strip just invites a comparison.
+  const whole = best && best.priced === items.length;
+  return (
+    <section className="riso-flyers-strip" aria-label={t("flyers.stripAria")}>
+      <div className="riso-flyers-strip-cell">
+        <span className="riso-flyers-strip-kicker">{t("flyers.stripListKicker")}</span>
+        {whole ? (
+          <span className="riso-flyers-strip-amount">
+            {formatMoney(best.total)} <small>{t("flyers.stripAt", { store: best.store })}</small>
+          </span>
+        ) : (
+          <span className="riso-flyers-strip-amount small">{t("flyers.stripItems", { count: items.length })}</span>
+        )}
+        <span className="riso-flyers-strip-note">
+          {whole ? t("flyers.stripCheapest", { count: result.stores.length }) : t("flyers.stripAcross", { count: result.stores.length })}{" "}
+          <button type="button" className="riso-flyers-strip-link" onClick={onCompare}>
+            {t("flyers.stripCompare")}
+          </button>
+        </span>
+      </div>
+    </section>
+  );
+}
+
+// The one quiet line under the title: where the flyers come from and the
+// last import (a failed import says so in red).
+function ImportLine({ settings }) {
+  if (!settings) return null;
+  const failed = settings.lastImportAt && !settings.lastImportOk;
+  const where = settings.stores.length ? settings.stores.join(", ") : t("flyers.everyFlyer");
+  const last = settings.lastImportAt
+    ? failed
+      ? t("flyers.lastFailed", { when: formatWhen(settings.lastImportAt) })
+      : t("flyers.lastOk", { when: formatWhen(settings.lastImportAt), count: settings.lastImportCount, source: settings.lastImportSource })
+    : t("flyers.nothingYet");
+  return (
+    <p className={`riso-flyers-import-line${failed ? " failed" : ""}`}>
+      {t(settings.autoImport ? "flyers.importLineAuto" : "flyers.importLineManual", { where })} {last}
+    </p>
+  );
+}
+
 export function FlyerDeals({
   user,
   recipes,
+  kitchen,
   isOnGroceryList,
   onAddToGroceryList,
   onRemoveFromGroceryList,
@@ -1256,22 +1291,27 @@ export function FlyerDeals({
   const [deals, setDeals] = useState(() => lastDeals);
   const [watchlist, setWatchlist] = useState(new Set());
   const [storeFilter, setStoreFilter] = useState(null);
-  const [slice, setSlice] = useState(() => readStored(SLICE_KEY, "category"));
+  const [kind, setKind] = useState(() => readStored(KIND_KEY, "all"));
   const [rank, setRank] = useState(() => readStored(RANK_KEY, "best"));
-  const [salesOnly, setSalesOnly] = useState(() => readStored(SALES_KEY, "no") === "yes");
+  const [view, setView] = useState(() => (openDealId != null ? "deals" : readStored(VIEW_KEY, "deals")));
   const [query, setQuery] = useState("");
   const [expanded, setExpanded] = useState(() => new Set());
-  const [showAllGroups, setShowAllGroups] = useState(() => new Set());
-  // Categories you've folded away, remembered on this device. A search
-  // opens every category with a match.
-  const [collapsed, setCollapsed] = useState(() => new Set(readStored(COLLAPSED_KEY, [])));
+  const [shown, setShown] = useState(PAGE);
   const [sections, setSections] = useState([]);
   const [clearing, setClearing] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   // A deal Home asked for opens straight away (its card shows once the
   // deals are in).
   const [detailId, setDetailId] = useState(openDealId);
   const [importSettings, setImportSettings] = useState(null);
   const [runningImport, setRunningImport] = useState(false);
+  // The grocery list, for the strip and Compare my list: what's left to buy.
+  const grocery = useGroceryToBuy(kitchen);
+  const listItems = useMemo(() => grocery.toBuy.filter((i) => !grocery.checked[i.key]), [grocery.toBuy, grocery.checked]);
+  // Compare prices from the real deals still running today, like the grocery list.
+  const { deals: realDeals } = useDeals();
+  const today = quebecDay();
+  const runningDeals = useMemo(() => realDeals.filter((d) => !d.validUntil || d.validUntil >= today), [realDeals, today]);
 
   // The grocery list caches deals and stores between visits; anything
   // here can change them (an import, + List), so it reloads them next time.
@@ -1408,69 +1448,18 @@ export function FlyerDeals({
     }
   }
 
-  function isCollapsed(name) {
-    return collapsed.has(name) && words.length === 0;
+  function pickView(id) {
+    setView(id);
+    writeStored(VIEW_KEY, id);
   }
-
-  // "Jump to": a sticky row of the categories, so with everything open
-  // you can go straight to Meat & poultry instead of scrolling past the
-  // fruit. Jumping opens a folded category first. The chip of the
-  // category on screen is highlighted as you scroll.
-  const groupRefs = useRef(new Map());
-  const jumpBarRef = useRef(null);
-  const [activeGroup, setActiveGroup] = useState(null);
-  const jumpLock = useRef(0);
-  const controlsRef = useRef(null);
-  // Where the sticky bar sits: under the sticky search panel on a wide
-  // screen, at the very top on a phone (where the panel scrolls away).
-  function barBottom() {
-    const bar = jumpBarRef.current;
-    if (!bar) return 0;
-    return (parseFloat(getComputedStyle(bar).top) || 0) + bar.getBoundingClientRect().height;
-  }
-  function jumpTo(name) {
-    if (collapsed.has(name)) toggleGroup(name);
-    setActiveGroup(name);
-    jumpLock.current = Date.now() + 1000;
-    requestAnimationFrame(() => {
-      const el = groupRefs.current.get(name);
-      if (!el) return;
-      const top = el.getBoundingClientRect().top + window.scrollY - barBottom() - 12;
-      window.scrollTo({ top, behavior: "smooth" });
-    });
-  }
-
-  function toggleGroup(name) {
-    setCollapsed((prev) => {
-      const next = new Set(prev);
-      if (next.has(name)) next.delete(name);
-      else next.add(name);
-      writeStored(COLLAPSED_KEY, [...next]);
-      return next;
-    });
-  }
-  function setAllCollapsed(names, fold) {
-    setCollapsed((prev) => {
-      const next = new Set(prev);
-      for (const n of names) (fold ? next.add(n) : next.delete(n));
-      writeStored(COLLAPSED_KEY, [...next]);
-      return next;
-    });
-  }
-
-  function pickSlice(id) {
-    setSlice(id);
-    writeStored(SLICE_KEY, id);
+  function pickKind(id) {
+    setKind(id);
+    setShown(PAGE);
+    writeStored(KIND_KEY, id);
   }
   function pickRank(id) {
     setRank(id);
     writeStored(RANK_KEY, id);
-  }
-  function toggleSalesOnly() {
-    setSalesOnly((on) => {
-      writeStored(SALES_KEY, on ? "no" : "yes");
-      return !on;
-    });
   }
   function toggleCard(key) {
     setExpanded((prev) => {
@@ -1480,9 +1469,7 @@ export function FlyerDeals({
       return next;
     });
   }
-  // A briefing row opens its ingredient's card and brings it into view.
 
-  const aisles = deals?.aisles?.length ? deals.aisles : DEFAULT_AISLES;
   const stores = deals?.stores || [];
 
   // Recomputed only when the deals or the store change - not on every
@@ -1495,53 +1482,7 @@ export function FlyerDeals({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [deals, storeFilter, stores, lang]
   );
-  const groups = useMemo(() => groupDealsByIngredient(deals?.deals || [], recipes), [deals, recipes]);
 
-  useEffect(() => {
-    let frame = 0;
-    function update() {
-      frame = 0;
-      if (Date.now() < jumpLock.current) return;
-      const line = barBottom() + 24;
-      let current = null;
-      for (const [name, el] of groupRefs.current) {
-        if (el && el.getBoundingClientRect().top <= line) current = name;
-      }
-      setActiveGroup(current ?? groupRefs.current.keys().next().value ?? null);
-    }
-    const onScroll = () => {
-      if (!frame) frame = requestAnimationFrame(update);
-    };
-    update();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      if (frame) cancelAnimationFrame(frame);
-    };
-  }, [deals, slice, rank, storeFilter, salesOnly, query, collapsed]);
-  // The bar sits just under the sticky search panel, however tall it is.
-  useEffect(() => {
-    const panel = controlsRef.current;
-    const bar = jumpBarRef.current;
-    if (!panel || !bar || typeof ResizeObserver === "undefined") return undefined;
-    const set = () => bar.style.setProperty("--flyer-controls-h", `${panel.getBoundingClientRect().height}px`);
-    set();
-    const ro = new ResizeObserver(set);
-    ro.observe(panel);
-    return () => ro.disconnect();
-  });
-  // Keep the highlighted chip visible in the bar: the row of chips scrolls sideways, and
-  // only it does. (scrollIntoView would move the page too, which took Flyers down to its
-  // jump bar as soon as it was drawn, so it never opened at its top.)
-  useEffect(() => {
-    const row = jumpBarRef.current?.querySelector(".riso-jump-chips");
-    const chip = row?.querySelector(".riso-jump-chip.active");
-    if (!row || !chip) return;
-    const rowBox = row.getBoundingClientRect();
-    const chipBox = chip.getBoundingClientRect();
-    if (chipBox.left < rowBox.left) row.scrollLeft += chipBox.left - rowBox.left;
-    else if (chipBox.right > rowBox.right) row.scrollLeft += chipBox.right - rowBox.right;
-  }, [activeGroup]);
   if (!deals) return <p className="riso-theme riso-flyers riso-empty">{t("flyers.loading")}</p>;
 
   const detailRaw = detailId != null ? deals.deals.find((d) => d.id === detailId) : null;
@@ -1552,46 +1493,13 @@ export function FlyerDeals({
   };
 
   const words = foldText(query).split(/\s+/).filter(Boolean);
-  const shownIngredients = ingredients.filter(
-    (g) => (!salesOnly || g.onSale) && (!words.length || words.every((w) => g.search.includes(w)))
-  );
-  const ranked = [...shownIngredients].sort(RANKS[rank]?.sort || RANKS.best.sort);
-  const sliced = sliceIngredients(ranked, slice, aisles);
-
-  // The briefing reads the same filtered set, one row per ingredient.
-  const bestSort = RANKS.best.sort;
-  // This week's best deals: 6-month lows first, then the biggest savings
-  // (off the flyer's regular price, under Quebec's average).
-  const lowRows = shownIngredients
-    .filter((g) => g.low)
-    .sort(bestSort)
-    .map((g) => ({ g, deal: g.best, sub: t("flyers.lowSub") }));
-  const saleRows = shownIngredients
-    .filter((g) => g.saving?.pct != null && !lowRows.some((r) => r.g === g))
-    .sort((a, b) => b.saving.pct - a.saving.pct)
-    .map((g) => ({ g, deal: g.saving.deal, sub: savingText(g.saving) }));
-  const lows = [...lowRows, ...saleRows].slice(0, 4);
-  const gaps = shownIngredients
-    .filter((g) => g.gap > 0)
-    .sort(RANKS.gap.sort)
-    .slice(0, 4)
-    .map((g) => {
-      const priciest = [...g.tiles].filter((d) => tilePrice(d)?.basis === g.mainBasis).sort((a, b) => tilePrice(b).price - tilePrice(a).price)[0];
-      const per = g.mainBasis && g.mainBasis !== "each" ? `/${g.mainBasis}` : "";
-      return { g, deal: g.best, sub: t("flyers.gapSub", { amount: `${money(g.hi - g.lo)}${per}`, store: priciest.store.toLowerCase() }) };
-    });
-  const endingSoon = shownIngredients
-    .filter((g) => g.endsIn != null && g.endsIn <= ENDS_SOON_DAYS)
-    .sort((a, b) => a.endsIn - b.endsIn || bestSort(a, b))
-    .slice(0, 4)
-    .map((g) => {
-      const deal = g.variants.find((d) => d.validUntil && daysUntil(d.validUntil) === g.endsIn) || g.best;
-      return { g, deal, sub: endsText(g.endsIn) };
-    });
-  const goneBy = formatDate(new Date(Date.now() + ENDS_SOON_DAYS * 24 * 60 * 60 * 1000), { weekday: "long" }).toUpperCase();
+  const searched = ingredients.filter((g) => !words.length || words.every((w) => g.search.includes(w)));
+  const kindCount = (id) => (id === "all" ? searched.length : searched.filter((g) => g.kind === id).length);
+  const ranked = searched.filter((g) => kind === "all" || g.kind === kind).sort(RANKS[rank]?.sort || RANKS.best.sort);
+  const visible = ranked.filter((g, i) => i < shown || expanded.has(g.key));
 
   const itemCount = deals.deals.length;
-  const itemCountText = formatNumber(itemCount);
+  const settingsShown = settingsOpen;
 
   return (
     <div className="riso-theme riso-flyers">
@@ -1599,9 +1507,9 @@ export function FlyerDeals({
         <div>
           <p className="riso-eyebrow">
             {[
-              stores.join(" + "),
-              t("flyers.itemsCount", { count: itemCount }),
               ...(deals.weekOf ? [t("flyers.weekOf", { date: /^\d{4}-\d{2}-\d{2}$/.test(deals.weekOf) ? formatMonthDay(deals.weekOf) : deals.weekOf })] : []),
+              t("flyers.storesCount", { count: stores.length }),
+              t("flyers.itemsCount", { count: itemCount }),
             ].join(" · ")}
           </p>
           <h2 className="riso-flyers-title">
@@ -1609,22 +1517,36 @@ export function FlyerDeals({
           </h2>
         </div>
         <div className="riso-flyers-actions">
-          {!deals.isMockData && (
-            <button type="button" className="riso-btn" onClick={clearAllDeals} disabled={clearing}>
-              {clearing ? t("flyers.clearing") : t("flyers.clearAll")}
-            </button>
-          )}
           <UploadFlyerForm onUploaded={reloadChanged} />
+          <button
+            type="button"
+            className={`riso-flyers-gear${settingsShown ? " on" : ""}`}
+            aria-label={t("flyers.settingsButton")}
+            title={t("flyers.settingsButton")}
+            aria-expanded={settingsShown}
+            onClick={() => setSettingsOpen((o) => !o)}
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" />
+            </svg>
+          </button>
         </div>
       </div>
 
-      {importSettings && (
-        <AutoImportStrip
+      <ImportLine settings={importSettings} />
+
+      {settingsShown && (
+        <FlyerSettingsPanel
           settings={importSettings}
           importing={runningImport}
           onImport={runImport}
           onSettingsSaved={setImportSettings}
           onDealsChanged={reloadChanged}
+          stores={storeFilter ? [storeFilter] : stores}
+          onClearAll={clearAllDeals}
+          clearing={clearing}
+          canClear={!deals.isMockData}
         />
       )}
 
@@ -1635,49 +1557,63 @@ export function FlyerDeals({
         </p>
       )}
 
-      <HintStrip userId={user.id} screenKey="flyers-v4">
-        {t("flyers.hint")}
-      </HintStrip>
+      <FlyersSavingsStrip items={listItems} deals={runningDeals} onCompare={() => pickView("compare")} />
 
-      <div className="riso-briefing">
-        <BriefPanel
-          tone="accent"
-          kicker={t("flyers.bestKicker")}
-          title={t("flyers.bestTitle")}
-          rows={lows}
-          emptyText={t("flyers.bestEmpty")}
-          onOpen={(deal) => setDetailId(deal.id)}
-        />
-        <BriefPanel
-          tone="plain"
-          kicker={t("flyers.gapKicker")}
-          title={t("flyers.gapTitle")}
-          rows={gaps}
-          emptyText={t("flyers.gapEmpty")}
-          onOpen={(deal) => setDetailId(deal.id)}
-        />
-        <BriefPanel
-          tone="hot"
-          kicker={t("flyers.goneBy", { day: goneBy })}
-          title={t("flyers.endsTitle")}
-          rows={endingSoon}
-          emptyText={t("flyers.endsEmpty", { count: ENDS_SOON_DAYS })}
-          onOpen={(deal) => setDetailId(deal.id)}
-        />
+      <div className="riso-flyers-viewbar">
+        <Segmented options={FLYER_VIEWS} value={view} onChange={pickView} ariaLabel={t("flyers.viewAria")} />
+        {view === "deals" && (
+          <label className="riso-flyers-sort">
+            <span>{t("flyers.sortLabel")}</span>
+            <select value={rank} onChange={(e) => pickRank(e.target.value)}>
+              {Object.entries(RANKS).map(([id, r]) => (
+                <option key={id} value={id}>
+                  {r.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
       </div>
 
-      <div className="riso-whole-flyer">
-        <h3 className="riso-whole-flyer-title">{t("flyers.wholeFlyer")}</h3>
-        <div className="riso-flyer-controls" ref={controlsRef}>
-          <div className="riso-flyer-controls-row">
+      {view === "compare" ? (
+        !grocery.loaded ? (
+          <div className="riso-grocery-loading" aria-busy="true" aria-label={t("grocery.loading")}>
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="riso-grocery-loading-row" />
+            ))}
+          </div>
+        ) : listItems.length === 0 ? (
+          <p className="riso-empty">{t("flyers.compareEmpty")}</p>
+        ) : (
+          <StoreCompare items={listItems} deals={runningDeals} />
+        )
+      ) : (
+        <>
+          <div className="riso-flyer-controls">
             <input
               type="search"
               className="riso-flyer-search"
               value={query}
-              placeholder={t("flyers.searchPlaceholder", { count: itemCountText })}
+              placeholder={t("flyers.searchPlaceholder", { count: formatNumber(itemCount) })}
               aria-label={t("flyers.searchAria")}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setShown(PAGE);
+              }}
             />
+            <div className="riso-flyer-chips" role="group" aria-label={t("flyers.kindAria")}>
+              {["all", ...DEAL_KINDS].map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  className={`riso-kind-chip${kind === id ? " active" : ""}`}
+                  aria-pressed={kind === id}
+                  onClick={() => pickKind(id)}
+                >
+                  {t(`flyers.kindChip.${id}`)} <span>{kindCount(id)}</span>
+                </button>
+              ))}
+            </div>
             {stores.length > 1 && (
               <div className="riso-store-switch" role="group" aria-label={t("flyers.storeAria")}>
                 {[null, ...stores].map((s) => (
@@ -1686,7 +1622,10 @@ export function FlyerDeals({
                     type="button"
                     className={storeFilter === s ? "active" : ""}
                     aria-pressed={storeFilter === s}
-                    onClick={() => setStoreFilter(s)}
+                    onClick={() => {
+                      setStoreFilter(s);
+                      setShown(PAGE);
+                    }}
                   >
                     {s || t("flyers.allStoresChip")}
                   </button>
@@ -1694,155 +1633,31 @@ export function FlyerDeals({
               </div>
             )}
           </div>
-          <div className="riso-flyer-controls-row">
-            <button
-              type="button"
-              className={`riso-slice-chip sale${salesOnly ? " active" : ""}`}
-              aria-pressed={salesOnly}
-              onClick={toggleSalesOnly}
-              title={t("flyers.salesOnlyTitle")}
-            >
-              {t("flyers.salesOnly")}
-            </button>
-            <span className="riso-flyer-controls-label">{t("flyers.sliceBy")}</span>
-            {SLICES.map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                className={`riso-slice-chip${slice === c.id ? " active" : ""}`}
-                aria-pressed={slice === c.id}
-                onClick={() => pickSlice(c.id)}
-              >
-                {c.label}
-              </button>
-            ))}
-            <span className="riso-flyer-controls-label rank">{t("flyers.rankBy")}</span>
-            {Object.entries(RANKS).map(([id, r]) => (
-              <button
-                key={id}
-                type="button"
-                className={`riso-slice-chip${rank === id ? " active" : ""}`}
-                aria-pressed={rank === id}
-                onClick={() => pickRank(id)}
-              >
-                {r.label}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="riso-flyer-summary-row">
-          <p className="riso-flyer-summary">{t("flyers.summary", { count: shownIngredients.length })}</p>
-          {sliced.length > 1 && !words.length && (
-            <span className="riso-flyer-fold">
-              <button type="button" onClick={() => setAllCollapsed(sliced.map((g) => g.id), true)}>
-                {t("flyers.foldAll")}
-              </button>
-              <button type="button" onClick={() => setAllCollapsed(sliced.map((g) => g.id), false)}>
-                {t("flyers.openAll")}
-              </button>
-            </span>
-          )}
-        </div>
-        {stores.length > 0 && (
-          <p className="riso-flyer-links">
-            <span>{t("flyers.openTheFlyer")}</span>
-            {(storeFilter ? [storeFilter] : stores).map((s) => (
-              <a key={s} href={flyerUrl(s, importSettings?.postalCode)} target="_blank" rel="noreferrer">
-                {s} ↗
-              </a>
-            ))}
-          </p>
-        )}
 
-        {sliced.length > 1 && !words.length && (
-          <nav className="riso-jump-bar" aria-label={t("flyers.jumpAria")} ref={jumpBarRef}>
-            <span className="riso-jump-label">{t("flyers.jumpTo")}</span>
-            <div className="riso-jump-chips">
-              {sliced.map((group) => (
-                <button
-                  key={group.id}
-                  type="button"
-                  className={`riso-jump-chip${activeGroup === group.id ? " active" : ""}${isCollapsed(group.id) ? " folded" : ""}`}
-                  aria-current={activeGroup === group.id ? "true" : undefined}
-                  onClick={() => jumpTo(group.id)}
-                >
-                  {group.name} <span>{group.items.length}</span>
-                </button>
+          {ranked.length === 0 ? (
+            <p className="riso-ing-empty">{words.length ? t("flyers.nothingMatches", { query: query.trim() }) : t("flyers.noIngredients")}</p>
+          ) : (
+            <div className="riso-ing-grid">
+              {visible.map((g) => (
+                <IngredientCard
+                  key={g.key}
+                  g={g}
+                  open={expanded.has(g.key)}
+                  onToggle={() => toggleCard(g.key)}
+                  isListedAt={isListedAt}
+                  onList={listAt}
+                  onOpenDeal={(d) => setDetailId(d.id)}
+                />
               ))}
             </div>
-            <button
-              type="button"
-              className="riso-jump-top"
-              aria-label={t("flyers.backToTop")}
-              title={t("flyers.backToTop")}
-              onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-            >
-              ↑
+          )}
+          {ranked.length > visible.length && (
+            <button type="button" className="riso-ing-more-btn" onClick={() => setShown((n) => n + PAGE)}>
+              {t("flyers.showMore", { count: ranked.length - visible.length })}
             </button>
-          </nav>
-        )}
-
-        {sliced.length === 0 ? (
-          <p className="riso-ing-empty">
-            {words.length ? t("flyers.nothingMatches", { query: query.trim() }) : t("flyers.noIngredients")}
-          </p>
-        ) : (
-          sliced.map((group) => (
-            <section
-              key={group.id}
-              className="riso-ing-group"
-              aria-label={group.name}
-              data-group={group.id}
-              ref={(el) => {
-                if (el) groupRefs.current.set(group.id, el);
-                else groupRefs.current.delete(group.id);
-              }}
-            >
-              <button
-                type="button"
-                className={`riso-ing-group-head${isCollapsed(group.id) ? " collapsed" : ""}`}
-                aria-expanded={!isCollapsed(group.id)}
-                onClick={() => toggleGroup(group.id)}
-                disabled={words.length > 0}
-              >
-                <span className="riso-ing-group-caret" aria-hidden="true">
-                  {isCollapsed(group.id) ? "▸" : "▾"}
-                </span>
-                <h4>{group.name}</h4>
-                <span className="riso-ing-group-count">{group.items.length}</span>
-                <span className="riso-ing-group-rule" />
-              </button>
-              {!isCollapsed(group.id) && (
-              <div className="riso-ing-grid">
-                {(showAllGroups.has(group.id) || words.length
-                  ? group.items
-                  : group.items.filter((g, i) => i < GROUP_PAGE || expanded.has(g.key))
-                ).map((g) => (
-                  <IngredientCard
-                    key={g.key}
-                    g={g}
-                    open={expanded.has(g.key)}
-                    onToggle={() => toggleCard(g.key)}
-                    isListedAt={isListedAt}
-                    onList={listAt}
-                    onOpenDeal={(d) => setDetailId(d.id)}
-                  />
-                ))}
-              </div>
-              )}
-              {!isCollapsed(group.id) && !showAllGroups.has(group.id) && !words.length && group.items.length > GROUP_PAGE && (
-                <button
-                  type="button"
-                  className="riso-ing-more-btn"
-                  onClick={() => setShowAllGroups((prev) => new Set(prev).add(group.id))}
-                >
-                  {t("flyers.showAll", { count: group.items.length, group: group.name })}
-                </button>
-              )}
-            </section>
-          ))
-        )}
-      </div>
+          )}
+        </>
+      )}
 
       {detailDeal && (
         <DealDetailModal

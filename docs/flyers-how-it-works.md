@@ -103,7 +103,9 @@ When nothing fits, the card shows no Quebec comparison rather than a wrong one.
 
 ### The cards on the Flyers page
 
-There is one card per product, with each store's price side by side (`client/src/lib/flyerIngredients.js`).
+There is one card per product (`client/src/lib/flyerIngredients.js`). Since the revamp of Dec 1 2026 the card leads with one store: the one with the real saving, else the cheapest. It shows that store, the price, the saving (or "6-month low"), the kind of food (Protein, Starch, Veg from the product group's plate part, Fruit, else Other: `dealKind`), how many other stores have it, and + List for that store. Opened, it lists every store's product, cheapest first, with the 6-month history. The page shows 24 cards, then Show more; it is filtered by kind, store and search and sorted with the Sort menu.
+
+**The page around the cards.** The import, its settings and report, the stores' own flyers and Clear all are behind the settings button; one line under the title says where the flyers come from and how the last import went. A green strip says what the grocery list costs this week at its cheapest store (`compareStores`, the same as Grocery › Compare). The second view, Compare my list, is Grocery's `StoreCompare` on the same list (`lib/groceryToBuy.js`). The three summary panels (best deals, store gaps, ends soon), the category groups, Jump to and Sales only are gone.
 
 - **Which products share a card.** Products share a card when they reduce to the same name (brand, size and filler removed). A longer name joins a shorter one only when it is a variety of it: *maple bacon* joins *bacon*.
 - **What never joins (new).** A name never joins after a food (*pizza bagels*, *chicken burgers*) or after a prepared form (*mock chicken*, *hot cooked chicken*, *boiling chicken*, *roasted chicken*). "Cooked", "roasted" and "strips" stay in the name. The old Chicken card is now about ten cards:
