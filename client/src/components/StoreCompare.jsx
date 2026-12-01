@@ -19,7 +19,7 @@ import { formatMoney, formatMonthDay } from "../i18n/format.js";
 
 // The earlier flyer prices and Quebec's averages, fetched once per visit.
 let cached = null;
-function useComparePrices() {
+export function useComparePrices() {
   const [prices, setPrices] = useState(cached);
   useEffect(() => {
     if (cached) return;

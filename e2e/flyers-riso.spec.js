@@ -92,12 +92,18 @@ test("Flyers shows sample data with the Riso layout before any real flyer exists
   await signUp(page, uniqueEmail());
 
   await openFlyers(page);
-  await expect(page.getByText("deals, sorted.")).toBeVisible();
+  await expect(page.getByText("this week.")).toBeVisible();
   // Sample deals fill the layout (so the page shows how it works) under a
   // clear "sample" note...
   await expect(page.locator(".riso-flyers-sample-note")).toContainText("example deals");
-  await expect(page.locator(".riso-brief")).toHaveCount(3);
+  await expect(page.locator(".riso-brief")).toHaveCount(0);
   await expect(page.locator(".riso-ing-card").first()).toBeVisible();
+  // The two views, and the import behind the settings button.
+  await expect(page.getByRole("button", { name: "This week's deals" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Compare my list" })).toBeVisible();
+  await expect(page.locator(".riso-auto-import")).toHaveCount(0);
+  await page.getByRole("button", { name: "Flyer settings" }).click();
+  await expect(page.locator(".riso-auto-import")).toBeVisible();
   await expect(page.getByRole("button", { name: "Upload flyer" })).toBeVisible();
 
   // ...but never count as real prices anywhere else.
@@ -105,21 +111,19 @@ test("Flyers shows sample data with the Riso layout before any real flyer exists
   await expect(page.getByText("No deals yet")).toBeVisible();
 });
 
-test("real deals show as ingredient cards with a 6-month low, a freeze tip and the briefing", async ({ page }) => {
+test("real deals show as ingredient cards with a 6-month low and a freeze tip", async ({ page }) => {
   const email = uniqueEmail();
   await signUp(page, email);
   const user = await prisma.user.findUniqueOrThrow({ where: { email } });
   await seedChickenHistory(user.id);
 
   await openFlyers(page);
-  const lows = page.locator(".riso-brief.accent");
-  await expect(lows).toContainText("Deals to grab");
-  await expect(lows.locator(".riso-brief-row")).toHaveText([/Chicken breast.*6-month low.*\$4\.49\/lb.*Metro/i]);
-
   const chicken = card(page, "Chicken breast");
-  await expect(chicken.locator(".riso-ing-low")).toHaveText("6-MO LOW");
+  await expect(chicken.locator(".riso-ing-save")).toHaveText("6-month low");
+  await expect(chicken.locator(".riso-ing-sub")).toContainText("Metro");
   await expect(chicken.locator(".riso-ing-sub")).toContainText("freezes");
-  await expect(chicken.locator(".riso-ing-tile")).toHaveText([/METRO\s*\$4\.49\s*per lb/]);
+  await expect(chicken.locator(".riso-ing-price")).toHaveText(/\$4\.49\s*per lb/);
+  await expect(chicken.locator(".riso-ing-kind")).toHaveText("PROTEIN");
 
   const opened = await openCard(page, "Chicken breast");
   // Price history: 6 monthly bars (this month green - a good price) and
@@ -151,10 +155,10 @@ test("the same ingredient at several stores is one card, cheapest tile in green"
 
   await openFlyers(page);
   const bananas = card(page, "Bananas");
-  await expect(bananas.locator(".riso-ing-sub")).toContainText("bananes importées");
-  await expect(bananas.locator(".riso-ing-tile")).toHaveCount(3);
-  await expect(bananas.locator(".riso-ing-tile.best")).toHaveText(/SUPER C\s*\$0\.79/);
-  await expect(page.locator(".riso-brief.plain .riso-brief-row")).toHaveText([/Bananas.*save \$0\.10\/lb vs metro/i]);
+  // The card leads with the cheapest store, and says how many others have it.
+  await expect(bananas.locator(".riso-ing-sub")).toContainText("Super C");
+  await expect(bananas.locator(".riso-ing-price b")).toHaveText("$0.79");
+  await expect(bananas.locator(".riso-ing-more")).toHaveText("+2 more stores");
 
   // Open: every store's product, cheapest first.
   const opened = await openCard(page, "Bananas");
@@ -163,14 +167,14 @@ test("the same ingredient at several stores is one card, cheapest tile in green"
   // One store at a time: an ingredient it doesn't carry disappears.
   await page.locator(".riso-store-switch").getByRole("button", { name: "Super C" }).click();
   await expect(card(page, "Kiwis")).toHaveCount(0);
-  await expect(card(page, "Bananas").locator(".riso-ing-tile")).toHaveCount(1);
+  await expect(card(page, "Bananas").locator(".riso-ing-more")).toHaveCount(0);
 
-  // Slice and rank.
+  // Kind chips and sort.
   await page.locator(".riso-store-switch").getByRole("button", { name: "All stores" }).click();
-  await page.getByRole("button", { name: "Can freeze" }).click();
-  await expect(page.locator(".riso-ing-group-head h4").first()).toHaveText("Freezes well");
-  await expect(page.getByRole("region", { name: "Freezes well" })).toContainText("Bananas");
-  await page.getByRole("button", { name: "A to Z" }).click();
+  await page.getByRole("button", { name: /^Fruit \d/ }).click();
+  await expect(page.locator(".riso-ing-name")).toHaveText(["Bananas", "Kiwis"].sort());
+  await page.getByRole("button", { name: /^All \d/ }).click();
+  await page.getByLabel("Sort").selectOption({ label: "A to Z" });
   await expect(page.locator(".riso-ing-name")).toHaveText(["Bananas", "Kiwis"]);
 });
 
@@ -202,6 +206,13 @@ test("+ List puts the ingredient on the grocery list under that store", async ({
   await seedChickenHistory(user.id);
 
   await openFlyers(page);
+  // The card's own + List, for the store it leads with.
+  const front = card(page, "Chicken breast");
+  await front.getByRole("button", { name: "Add Chicken breast at Metro to the grocery list" }).click();
+  await expect(front.locator(".riso-ing-quick")).toHaveText("✓ On list");
+  await front.getByRole("button", { name: "Take Chicken breast at Metro off the grocery list" }).click();
+  await expect(front.locator(".riso-ing-quick")).toHaveText("+ List");
+
   const chicken = await openCard(page, "Chicken breast");
   await chicken.getByRole("button", { name: "Add Chicken breast at Metro to the grocery list" }).click();
   await expect(chicken.locator(".riso-ing-list")).toHaveText("✓");
@@ -220,16 +231,15 @@ test("+ List puts the ingredient on the grocery list under that store", async ({
   await expect(again.locator(".riso-ing-list")).toHaveText("+ List");
 });
 
-test("a briefing row opens its deal, and the detail view keeps the 6-month history", async ({ page }) => {
+test("a deal's detail view keeps the 6-month history", async ({ page }) => {
   const email = uniqueEmail();
   await signUp(page, email);
   const user = await prisma.user.findUniqueOrThrow({ where: { email } });
   await seedChickenHistory(user.id);
 
   await openFlyers(page);
-  // Opens the deal straight away, even with its category folded away.
-  await page.locator(".riso-ing-group-head", { hasText: "Meat & poultry" }).click();
-  await page.locator(".riso-brief.accent .riso-brief-row", { hasText: "Chicken breast" }).click();
+  const opened = await openCard(page, "Chicken breast");
+  await opened.getByRole("button", { name: "Chicken breast details" }).click();
 
   const detail = page.getByRole("dialog", { name: "Chicken breast" });
   await expect(detail).toContainText("METRO · MEAT & POULTRY");
@@ -254,7 +264,7 @@ test("Flyers has no What to cook section, even with a matching recipe", async ({
   await addRecipe(page, "Riso Cook Test Dish", "chicken breast");
 
   await openFlyers(page);
-  await expect(page.locator(".riso-briefing")).toBeVisible();
+  await expect(page.locator(".riso-ing-card").first()).toBeVisible();
   await expect(page.getByText("Meals built on this week's deals")).toHaveCount(0);
 });
 
@@ -326,7 +336,7 @@ test("cards show the product photo or a food emoji, and the detail says why a ph
   await expect(why.getByRole("link", { name: "Open the photo ↗" })).toHaveAttribute("href", "http://127.0.0.1:9/missing.jpg");
 });
 
-test("cards group by aisle, and search finds French or English names", async ({ page }) => {
+test("search finds French or English names", async ({ page }) => {
   const email = uniqueEmail();
   await signUp(page, email);
   const user = await prisma.user.findUniqueOrThrow({ where: { email } });
@@ -340,7 +350,7 @@ test("cards group by aisle, and search finds French or English names", async ({ 
   });
 
   await openFlyers(page);
-  await expect(page.locator(".riso-ing-group-head h4")).toHaveText(["Fruits & vegetables", "Meat & poultry", "Household & personal care"]);
+  await expect(page.locator(".riso-ing-name")).toHaveCount(3);
 
   // Accents don't matter.
   await page.getByLabel("Search flyer items").fill("epinards");
@@ -368,7 +378,7 @@ test("a deal with no history at its own store is compared with other stores, per
 
   await openFlyers(page);
   const butter = card(page, "Salted butter");
-  await expect(butter.locator(".riso-ing-tile")).toHaveText([/METRO\s*\$4\.49\s*\$4\.49\/lb/]);
+  await expect(butter.locator(".riso-ing-price")).toHaveText(/\$4\.49\s*\$4\.49\/lb/);
   const opened = await openCard(page, "Salted butter");
   await expect(opened.locator(".riso-ing-variant-fr")).toHaveText("Reg. $6.49 · 31% off");
   await expect(opened.locator(".riso-ing-chart-head")).toContainText("cheapest store, 7 weeks of flyers · per lb");
@@ -436,11 +446,14 @@ test("a bag of apples isn't compared as equal to loose apples per lb, and the im
 
   await openFlyers(page);
   const apples = card(page, "Mcintosh apples");
-  // The bag shows what you pay and what that is per lb; loose is cheapest.
-  await expect(apples.locator(".riso-ing-tile")).toHaveText([/METRO\s*\$5\.99\s*\$2\.00\/lb/, /SUPER C\s*\$0\.99\s*per lb/]);
-  await expect(apples.locator(".riso-ing-tile.best")).toContainText("SUPER C");
+  // Loose is cheapest; open, the bag shows what you pay and what that is per lb.
+  await expect(apples.locator(".riso-ing-sub")).toContainText("Super C");
+  await expect(apples.locator(".riso-ing-price")).toHaveText(/\$0\.99\s*per lb/);
+  const open = await openCard(page, "Mcintosh apples");
+  await expect(open.locator(".riso-ing-variant-price")).toHaveText([/\$0\.99\s*per lb/, /\$5\.99\s*\$2\.00\/lb/]);
 
-  // The import check: per-store counts, and the old per-lb price to fix.
+  // The import check (behind the settings button): per-store counts, and the old per-lb price to fix.
+  await page.getByRole("button", { name: "Flyer settings" }).click();
   await page.getByRole("button", { name: "Check import" }).click();
   const report = page.getByLabel("Import check");
   await expect(report.getByRole("row", { name: /Metro/ })).toContainText("100%");
@@ -494,83 +507,7 @@ test("every chart shows Quebec's monthly average for 6 months, and how many week
   }
 });
 
-test("categories fold away, stay folded, and a search opens them", async ({ page }) => {
-  const email = uniqueEmail();
-  await signUp(page, email);
-  const user = await prisma.user.findUniqueOrThrow({ where: { email } });
-  const base = { userId: user.id, store: "Metro", source: "Flipp", category: "other", price: "$3.99", unitPrice: 3.99, unitBasis: "each", isCurrent: true };
-  await prisma.flyerDeal.createMany({
-    data: [
-      { ...base, item: "Baby spinach", matchName: "spinach" },
-      { ...base, item: "Lean ground beef", matchName: "ground beef" },
-    ],
-  });
-  await openFlyers(page);
-  const produce = page.locator(".riso-ing-group-head", { hasText: "Fruits & vegetables" });
-  await expect(produce).toHaveAttribute("aria-expanded", "true");
-  await produce.click();
-  await expect(produce).toHaveAttribute("aria-expanded", "false");
-  await expect(card(page, "Spinach")).toHaveCount(0);
-  await expect(card(page, "Ground beef")).toBeVisible();
-
-  // Remembered after a reload.
-  await page.reload();
-  await openFlyers(page);
-  await expect(card(page, "Spinach")).toHaveCount(0);
-
-  // A search opens it; Open all brings everything back.
-  await page.getByLabel("Search flyer items").fill("spinach");
-  await expect(card(page, "Spinach")).toBeVisible();
-  await page.getByLabel("Search flyer items").fill("");
-  await page.getByRole("button", { name: "Fold all" }).click();
-  await expect(page.locator(".riso-ing-card")).toHaveCount(0);
-  await page.getByRole("button", { name: "Open all" }).click();
-  await expect(page.locator(".riso-ing-card")).toHaveCount(2);
-});
-
-test("Jump to takes you straight to a category, opening it if it's folded", async ({ page }) => {
-  const email = uniqueEmail();
-  await signUp(page, email);
-  const user = await prisma.user.findUniqueOrThrow({ where: { email } });
-  const base = { userId: user.id, store: "Metro", source: "Flipp", category: "other", price: "$3.99", unitPrice: 3.99, unitBasis: "each", isCurrent: true };
-  const fruit = ["apples", "pears", "plums", "kiwis", "lemons", "limes", "oranges", "grapes", "carrots", "onions", "leeks", "beets", "celery", "spinach", "lettuce", "cabbage"];
-  await prisma.flyerDeal.createMany({
-    data: [
-      ...fruit.map((f) => ({ ...base, item: f, matchName: f })),
-      { ...base, item: "Lean ground beef", matchName: "ground beef" },
-      { ...base, item: "Pork chops", matchName: "pork chops" },
-      { ...base, item: "Cheddar cheese", matchName: "cheddar cheese" },
-    ],
-  });
-  await openFlyers(page);
-  await page.getByRole("button", { name: "Open all" }).click();
-
-  const bar = page.getByRole("navigation", { name: "Jump to a category" });
-  await expect(bar.getByRole("button", { name: /Meat & poultry/ })).toBeVisible();
-  await bar.getByRole("button", { name: /Dairy & eggs/ }).click();
-  const dairy = page.locator(".riso-ing-group-head", { hasText: "Dairy & eggs" });
-  // On screen, just under the sticky bar (not hidden behind it).
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(200);
-  await expect(dairy).toBeInViewport();
-  const barBottom = await bar.evaluate((el) => el.getBoundingClientRect().bottom);
-  expect((await dairy.boundingBox()).y).toBeGreaterThanOrEqual(barBottom - 1);
-  // Not hidden under the sticky search panel either.
-  const panelBottom = await page.locator(".riso-flyer-controls").evaluate((el) => el.getBoundingClientRect().bottom);
-  expect(barBottom).toBeGreaterThanOrEqual(panelBottom - 1);
-  await expect(bar.getByRole("button", { name: /Dairy & eggs/ })).toHaveClass(/active/);
-  // The bar stays on screen while scrolled.
-  await expect(bar).toBeInViewport();
-
-  // A folded category opens when you jump to it.
-  const meat = page.locator(".riso-ing-group-head", { hasText: "Meat & poultry" });
-  await meat.click();
-  await expect(meat).toHaveAttribute("aria-expanded", "false");
-  await bar.getByRole("button", { name: /Meat & poultry/ }).click();
-  await expect(meat).toHaveAttribute("aria-expanded", "true");
-  await expect(card(page, "Ground beef")).toBeInViewport();
-});
-
-test("Sales only keeps what's really on sale, with its saving on the card and in the briefing", async ({ page }) => {
+test("a real sale shows its saving on the card", async ({ page }) => {
   const email = uniqueEmail();
   await signUp(page, email);
   const user = await prisma.user.findUniqueOrThrow({ where: { email } });
@@ -584,19 +521,10 @@ test("Sales only keeps what's really on sale, with its saving on the card and in
 
   await openFlyers(page);
   await expect(page.locator(".riso-ing-name")).toHaveCount(2);
-  await expect(card(page, "Wombat apples").locator(".riso-ing-save")).toHaveText("41% OFF");
+  await expect(card(page, "Wombat apples").locator(".riso-ing-save")).toHaveText("41% off the regular price");
   await expect(card(page, "Numbat wine").locator(".riso-ing-save")).toHaveCount(0);
-  await expect(page.locator(".riso-brief.accent .riso-brief-row")).toHaveText([/Wombat apples.*41% off the regular price.*Maxi/i]);
-
-  // Only the sale; remembered on this device.
-  await page.getByRole("button", { name: "Sales only" }).click();
-  await expect(page.locator(".riso-ing-name")).toHaveText(["Wombat apples"]);
-  await page.reload();
-  await page.getByRole("button", { name: "Flyers", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Sales only" })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator(".riso-ing-name")).toHaveText(["Wombat apples"]);
-  await page.getByRole("button", { name: "Sales only" }).click();
-  await expect(page.locator(".riso-ing-name")).toHaveCount(2);
+  // Biggest saving first.
+  await expect(page.locator(".riso-ing-name")).toHaveText(["Wombat apples", "Numbat wine"]);
 });
 
 test("a recipe's sale pill is only for a real sale and opens the deal; on hand needs the same cut; Makeable shows them only with Show sales on", async ({ page }) => {
@@ -665,10 +593,6 @@ test("each deal says whether to buy it, and Also on sale opens the other store's
   });
 
   await openFlyers(page);
-  // On the card: the plain answer.
-  await expect(card(page, "Wombat apples").locator(".riso-verdict b")).toHaveText("Stock up");
-  await expect(card(page, "Numbat wine").locator(".riso-verdict b")).toHaveText("Can't tell yet");
-
   // In the open card, with why; Also on sale opens the other store's card.
   await openCard(page, "Wombat apples");
   await card(page, "Wombat apples").getByRole("button", { name: "Wombat apples details" }).click();

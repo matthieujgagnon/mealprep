@@ -156,6 +156,10 @@ test("every screen speaks French, with nothing left in English", async ({ page }
   await expect(page.locator(".riso-deal-detail")).toBeVisible();
   await expectAllFrench(page, "aubaine");
   await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Comparer ma liste" }).click();
+  await expectAllFrench(page, "circulaires-comparer");
+  await page.getByRole("button", { name: "Aubaines de la semaine" }).click();
+  await page.getByRole("button", { name: "Réglages des circulaires" }).click();
   await page.getByRole("button", { name: "Paramètres" }).click();
   await expect(page.locator(".riso-import-settings")).toBeVisible();
   await page.getByRole("button", { name: "Vérifier l'importation" }).click();

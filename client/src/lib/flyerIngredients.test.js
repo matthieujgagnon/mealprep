@@ -299,3 +299,15 @@ describe("in French", () => {
     expect(groups).toEqual([{ id: "produce", name: "Fruits et légumes", items: list }]);
   });
 });
+
+describe("dealKind", () => {
+  it("reads the plate part, fruit from its group, else other", async () => {
+    const { dealKind, buildIngredients } = await import("./flyerIngredients.js");
+    expect(dealKind({ plateKind: "protein", productGroup: "chicken-parts" })).toBe("protein");
+    expect(dealKind({ plateKind: null, productGroup: "fruit" })).toBe("fruit");
+    expect(dealKind({ productGroup: "dairy" })).toBe("other");
+    expect(dealKind({})).toBe("other");
+    const [g] = buildIngredients([{ id: 1, store: "Metro", item: "Rice", matchName: "rice", unitPrice: 2, unitBasis: "each", plateKind: "starch" }]);
+    expect(g.kind).toBe("starch");
+  });
+});

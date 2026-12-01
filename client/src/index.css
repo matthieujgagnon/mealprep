@@ -28297,3 +28297,380 @@ body.no-select {
   color: var(--riso-muted);
   margin: 0;
 }
+
+/* ---- Flyers revamp (Dec 2026, the "Flyers Revamp Mockup" Matt approved) ----
+   One quiet import line, a settings button for the import, a green strip with
+   the grocery list's cheapest store, the two views (This week's deals /
+   Compare my list), kind chips and photo deal cards. */
+.riso-flyers .riso-flyers-title {
+  font-size: clamp(36px, 6vw, 56px);
+  line-height: 1;
+}
+
+.riso-flyers-actions {
+  align-items: center;
+}
+
+.riso-flyers-gear {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--riso-ink);
+  border-radius: 999px;
+  background: var(--riso-surface);
+  color: var(--riso-ink);
+  cursor: pointer;
+}
+
+.riso-flyers-gear.on {
+  background: var(--riso-ink);
+  color: var(--riso-surface);
+}
+
+.riso-flyers-import-line {
+  margin: -10px 0 0;
+  font-size: 13px;
+  color: var(--riso-muted);
+}
+
+.riso-flyers-import-line.failed {
+  color: var(--riso-danger);
+}
+
+.riso-flyer-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 16px;
+  border: 2px solid var(--riso-ink);
+  border-radius: 22px;
+  background: var(--riso-surface);
+}
+
+.riso-flyer-settings > .riso-auto-import {
+  align-self: stretch;
+}
+
+.riso-flyers-strip {
+  display: flex;
+  background: var(--riso-green);
+  color: var(--riso-ink);
+  border: 2px solid var(--riso-ink);
+  border-radius: 24px;
+  box-shadow: var(--riso-shadow-lg);
+  overflow: hidden;
+}
+
+.riso-flyers-strip-cell {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 20px 24px;
+  min-width: 0;
+}
+
+.riso-flyers-strip-kicker {
+  font: 500 12px var(--riso-font-mono);
+  letter-spacing: 0.12em;
+}
+
+.riso-flyers-strip-amount {
+  font: 800 40px/1.05 var(--riso-font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.riso-flyers-strip-amount small {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.riso-flyers-strip-note {
+  font-size: 14px;
+}
+
+.riso-flyers-strip-link {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: 700 14px var(--riso-font-body, inherit);
+  color: var(--riso-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.riso-flyers-viewbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.riso-flyers-viewbar .riso-segmented button {
+  height: 44px;
+  padding: 0 20px;
+}
+
+.riso-flyers-sort {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--riso-muted);
+}
+
+.riso-flyers-sort select {
+  height: 40px;
+  padding: 0 14px;
+  border: 2px solid var(--riso-ink);
+  border-radius: 999px;
+  background: var(--riso-surface);
+  color: var(--riso-ink);
+  font: 700 14px var(--riso-font-display);
+}
+
+/* The deals' filters: no box, the search, the kind chips and the stores. */
+.riso-flyers .riso-flyer-controls {
+  position: static;
+  background: none;
+  border: 0;
+  padding: 0;
+  gap: 10px;
+}
+
+.riso-flyers .riso-flyer-controls .riso-flyer-search {
+  background: var(--riso-surface);
+  border: 2px solid var(--riso-ink);
+  max-width: 520px;
+}
+
+.riso-flyer-chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.riso-kind-chip {
+  height: 40px;
+  padding: 0 16px;
+  border: 2px solid var(--riso-ink);
+  border-radius: 999px;
+  background: var(--riso-surface);
+  color: var(--riso-ink);
+  font: 700 14px var(--riso-font-display);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.riso-kind-chip span {
+  font: 500 12px var(--riso-font-mono);
+  color: var(--riso-muted);
+  margin-left: 2px;
+}
+
+.riso-kind-chip.active {
+  background: var(--riso-yellow);
+  box-shadow: 2px 2px 0 var(--riso-ink);
+}
+
+.riso-kind-chip.active span {
+  color: var(--riso-ink);
+}
+
+.riso-flyers .riso-store-switch {
+  align-self: flex-start;
+}
+
+/* A deal card: photo, name, store, the price big, its saving, then the kind and + List. */
+.riso-flyers .riso-ing-grid {
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 18px;
+}
+
+.riso-ing-face {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.riso-ing-card.open .riso-ing-face {
+  flex: 0 0 300px;
+  border-right: 2px solid var(--riso-ink);
+}
+
+.riso-flyers .riso-ing-photo {
+  height: 150px;
+}
+
+.riso-flyers .riso-ing-cover-emoji {
+  font-size: 64px;
+}
+
+.riso-flyers .riso-ing-head {
+  padding: 12px 14px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.riso-flyers .riso-ing-name {
+  font-size: 16px;
+}
+
+.riso-flyers .riso-ing-sub {
+  margin: 0;
+  font-size: 13px;
+  color: var(--riso-muted);
+}
+
+.riso-ing-price {
+  margin: 2px 0 0;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.riso-ing-price b {
+  font: 800 28px/1.1 var(--riso-font-display);
+}
+
+.riso-ing-price span {
+  font-size: 13px;
+  color: var(--riso-muted);
+}
+
+.riso-flyers .riso-ing-save {
+  position: static;
+  align-self: flex-start;
+  border: 0;
+  padding: 3px 10px;
+  background: var(--riso-green-tint);
+  color: var(--riso-green-text);
+  font: 600 12.5px var(--riso-font-body, inherit);
+  white-space: normal;
+}
+
+.riso-flyers .riso-ing-save.low {
+  background: var(--riso-green);
+  color: var(--riso-ink);
+}
+
+.riso-ing-foot {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px 14px;
+}
+
+.riso-ing-kind {
+  font: 500 11px var(--riso-font-mono);
+  letter-spacing: 0.08em;
+  color: var(--riso-muted);
+}
+
+.riso-flyers .riso-ing-foot .riso-ing-more {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.riso-ing-quick {
+  margin-left: auto;
+  height: 40px;
+  padding: 0 14px;
+  border: 2px solid var(--riso-ink);
+  border-radius: 999px;
+  background: var(--riso-accent);
+  color: var(--riso-on-accent);
+  font: 700 14px var(--riso-font-display);
+  box-shadow: 2px 2px 0 var(--riso-ink);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.riso-ing-quick.on {
+  background: var(--riso-surface);
+  color: var(--riso-green-text);
+  box-shadow: none;
+}
+
+@media (max-width: 700px) {
+  .riso-flyers-viewbar .riso-segmented {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    width: 100%;
+  }
+  .riso-flyers-viewbar .riso-segmented button {
+    padding: 0 8px;
+  }
+  .riso-flyer-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin: 0 -16px;
+    padding: 2px 16px 6px;
+  }
+  .riso-flyers .riso-ing-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .riso-flyers .riso-ing-photo {
+    height: 104px;
+  }
+  .riso-flyers .riso-ing-cover-emoji {
+    font-size: 48px;
+  }
+  .riso-ing-price b {
+    font-size: 22px;
+  }
+  .riso-ing-foot {
+    flex-wrap: wrap;
+  }
+  .riso-ing-quick {
+    width: 100%;
+    margin-left: 0;
+  }
+  .riso-ing-card.open {
+    flex-direction: column;
+  }
+  .riso-ing-card.open .riso-ing-face {
+    flex: none;
+    border-right: 0;
+    border-bottom: 2px solid var(--riso-ink);
+  }
+  .riso-flyers-strip-amount {
+    font-size: 32px;
+  }
+}
+
+.riso-flyers .riso-flyer-controls .riso-flyer-search {
+  height: 44px;
+  min-height: 44px;
+  box-sizing: border-box;
+}
+
+.riso-flyers-strip-amount.small {
+  font-size: 30px;
+}
+
+@media (max-width: 700px) {
+  .riso-flyers .riso-store-switch {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  .riso-flyers .riso-flyer-controls .riso-flyer-search {
+    min-width: 0;
+    width: 100%;
+  }
+}

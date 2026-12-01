@@ -51,10 +51,10 @@ async function signUpWithRecipes(page, count = 40) {
   return email;
 }
 
-// Flyers is drawn and has its deals: its jump bar is there. (It used to scroll the page down to
-// that bar as soon as it appeared, so the top has to be read after that.)
+// Flyers is drawn and has its deals: its cards are there. (It used to scroll the page down to
+// its jump bar as soon as that appeared, so the top has to be read after that.)
 async function flyersLoaded(page) {
-  await expect(page.locator(".riso-jump-chip").first()).toBeVisible();
+  await expect(page.locator(".riso-ing-card").first()).toBeVisible();
   await page.waitForTimeout(400);
 }
 
@@ -186,7 +186,7 @@ test.describe("the scrolls that are on purpose stay", () => {
     expect(await scrollY(page)).toBeGreaterThan(100); // it scrolled to the banner, not to the top
   });
 
-  test("Recipes' Imported button and Flyers' back-to-top button still scroll on their own page", async ({ page }) => {
+  test("Recipes' Imported button still scrolls on its own page, and Flyers then opens at its top", async ({ page }) => {
     await signUpWithRecipes(page, 12);
     // A recipe in Imported (it has a source link) so that section has a heading to jump to.
     await page.request.post("/api/recipes", {
@@ -199,14 +199,8 @@ test.describe("the scrolls that are on purpose stay", () => {
     await page.locator(".rv2-tabs").getByRole("button", { name: /^Imported/ }).click();
     await expect.poll(() => scrollY(page)).toBeGreaterThan(100);
 
-    // Flyers: back-to-top (an arrow in the Jump to bar).
     await tab(page, "flyers").click();
     await flyersLoaded(page);
     expect(await scrollY(page)).toBe(0); // opened at its top, from the Imported section of Recipes
-    await page.getByRole("button", { name: "Open all" }).click();
-    await page.getByRole("navigation", { name: "Jump to a category" }).getByRole("button", { name: /Dairy & eggs/ }).click();
-    await expect.poll(() => scrollY(page)).toBeGreaterThan(200);
-    await page.getByRole("button", { name: "Back to the top" }).click();
-    await expect.poll(() => scrollY(page)).toBe(0);
   });
 });
