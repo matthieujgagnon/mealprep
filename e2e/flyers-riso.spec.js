@@ -126,17 +126,19 @@ test("real deals show as ingredient cards with a 6-month low and a freeze tip", 
   await expect(chicken.locator(".riso-ing-kind")).toHaveText("PROTEIN");
 
   const opened = await openCard(page, "Chicken breast");
-  // Price history: 6 monthly bars (this month green - a good price) and
-  // the lowest, average and highest prices.
-  await expect(opened.locator(".riso-ing-verdict")).toHaveText("6-MO LOW");
-  await expect(opened.locator(".riso-ing-bar-col")).toHaveCount(6);
-  await expect(opened.locator(".riso-ing-bar.good")).toHaveCount(1);
-  await expect(opened.locator(".riso-ing-stats")).toContainText("LOWEST$4.49");
-  await expect(opened.locator(".riso-ing-stats")).toContainText("HIGHEST$6.99");
+  // One verdict, then this store's weeks: one bar a week, this week green
+  // (a good price).
+  await expect(opened.locator(".riso-deal-verdict strong")).toHaveText("Stock up");
+  await expect(opened.locator(".riso-deal-verdict")).toContainText("Its lowest price in 6 months");
+  await expect(opened.locator(".riso-ing-weeks")).toContainText("This one at Metro");
+  await expect(opened.locator(".riso-ing-week")).toHaveCount(7);
+  await expect(opened.locator(".riso-ing-week-bar.good")).toHaveCount(1);
+  await expect(opened.locator(".riso-ing-week").last()).toContainText("$4.49This week");
+  await expect(opened.locator(".riso-ing-weeks")).toContainText("7 weeks of flyers so far.");
 
   const peppers = await openCard(page, "Bell peppers");
-  await expect(peppers.locator(".riso-ing-range-none")).toHaveText("No history for this item yet. It builds each week from the imports.");
-  await expect(peppers.locator(".riso-ing-bars")).toHaveCount(0);
+  await expect(peppers.locator(".riso-ing-weeks-note")).toHaveText("The first week we've seen it at IGA. More weeks fill in as flyers come.");
+  await expect(peppers.locator(".riso-ing-week")).toHaveCount(0);
 });
 
 test("the same ingredient at several stores is one card, cheapest tile in green", async ({ page }) => {
@@ -162,7 +164,7 @@ test("the same ingredient at several stores is one card, cheapest tile in green"
 
   // Open: every store's product, cheapest first.
   const opened = await openCard(page, "Bananas");
-  await expect(opened.locator(".riso-ing-variant-store")).toHaveText(["SUPER C", "MAXI", "METRO"]);
+  await expect(opened.locator(".riso-ing-variant-store")).toHaveText([/^SUPER C/, "MAXI", "METRO"]);
 
   // One store at a time: an ingredient it doesn't carry disappears.
   await page.locator(".riso-store-switch").getByRole("button", { name: "Super C" }).click();
@@ -289,13 +291,14 @@ test("a deal with no history yet is compared with Quebec's average price", async
     await openFlyers(page);
     const name = await page.locator(".riso-ing-name", { hasText: "Quokkafruit" }).innerText();
     const fruit = await openCard(page, name);
-    // The Quebec average banner, green for a good price.
-    const qc = fruit.locator(".riso-ing-qc");
-    await expect(qc).toHaveClass(/good/);
-    await expect(qc).toContainText("QUEBEC AVERAGE · AUG 2026");
-    await expect(qc).toContainText("$5.00/lb");
-    await expect(qc).toContainText("Stock-up price · 30% less than it usually costs in Quebec");
-    await expect(fruit.locator(".riso-ing-range-none")).toContainText("No history for this item yet");
+    // The verdict says it's under Quebec's average; that is never counted
+    // as money saved, so there's no "Save $" line. Quebec's average is one
+    // line under this store's (first) week.
+    await expect(fruit.locator(".riso-deal-verdict strong")).toHaveText("Stock up");
+    await expect(fruit.locator(".riso-deal-verdict")).toContainText("30% under Quebec's average");
+    await expect(fruit.locator(".riso-ing-saving")).toHaveCount(0);
+    await expect(fruit.locator(".riso-ing-weeks")).toContainText("The first week we've seen it at Metro.");
+    await expect(fruit.locator(".riso-ing-weeks")).toContainText("Quebec's average in Aug 2026: $5.00/lb (Statistics Canada).");
 
     await fruit.getByRole("button", { name: /Quokkafruit .* details/ }).click();
     const avg = page.getByRole("dialog").locator(".riso-deal-detail-avg");
@@ -359,7 +362,7 @@ test("search finds French or English names", async ({ page }) => {
   await expect(page.locator(".riso-ing-name")).toHaveText(["Ground beef"]);
 });
 
-test("a deal with no history at its own store is compared with other stores, per lb", async ({ page }) => {
+test("a deal with no history at its own store saves only against its own regular price, per lb", async ({ page }) => {
   const email = uniqueEmail();
   await signUp(page, email);
   const user = await prisma.user.findUniqueOrThrow({ where: { email } });
@@ -381,8 +384,10 @@ test("a deal with no history at its own store is compared with other stores, per
   await expect(butter.locator(".riso-ing-price")).toHaveText(/\$4\.49\s*\$4\.49\/lb/);
   const opened = await openCard(page, "Salted butter");
   await expect(opened.locator(".riso-ing-variant-fr")).toHaveText("Reg. $6.49 · 31% off");
-  await expect(opened.locator(".riso-ing-chart-head")).toContainText("cheapest store, 7 weeks of flyers · per lb");
-  await expect(opened.locator(".riso-ing-verdict")).toHaveText("LOWEST AROUND");
+  // Other stores' butter never sets Metro's usual price: the saving is
+  // against Metro's own printed regular price, and the weeks are Metro's.
+  await expect(opened.locator(".riso-ing-saving")).toHaveText("Save $2.00 · regular $6.49");
+  await expect(opened.locator(".riso-ing-weeks")).toContainText("The first week we've seen it at Metro.");
 });
 
 test("on the grocery list, a sale item's price shows where it's cheapest, wherever it's filed, and opens the flyer item", async ({ page }) => {
@@ -466,7 +471,7 @@ test("a bag of apples isn't compared as equal to loose apples per lb, and the im
   expect(fixed).toMatchObject({ unitBasis: "lb", price: "$1.09/lb" });
 });
 
-test("every chart shows Quebec's monthly average for 6 months, and how many weeks of flyers it rests on", async ({ page }) => {
+test("the open card shows this store's weeks and Quebec's latest average", async ({ page }) => {
   const email = uniqueEmail();
   await signUp(page, email);
   const user = await prisma.user.findUniqueOrThrow({ where: { email } });
@@ -497,11 +502,9 @@ test("every chart shows Quebec's monthly average for 6 months, and how many week
     await openFlyers(page);
     const shown = await page.locator(".riso-ing-name", { hasText: "Wombatberry" }).innerText();
     const opened = await openCard(page, shown);
-    await expect(opened.locator(".riso-ing-chart-head")).toContainText("cheapest store, 2 weeks of flyers · per lb");
-    await expect(opened.locator(".riso-ing-bar-col")).toHaveCount(6);
-    // The 5 Statistics Canada months inside the chart's 6 months.
-    await expect(opened.locator(".riso-ing-qc-mark")).toHaveCount(5);
-    await expect(opened.locator(".riso-ing-legend")).toContainText("Quebec average (Statistics Canada)");
+    await expect(opened.locator(".riso-ing-week")).toHaveCount(2);
+    await expect(opened.locator(".riso-ing-weeks")).toContainText("2 weeks of flyers so far.");
+    await expect(opened.locator(".riso-ing-weeks")).toContainText("$4.00/lb (Statistics Canada).");
   } finally {
     await prisma.priceBaseline.delete({ where: { product } });
   }

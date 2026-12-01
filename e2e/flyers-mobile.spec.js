@@ -36,7 +36,7 @@ test("an opened card's store rows fit a phone screen without overlapping", async
   await page.getByRole("button", { name: "Apples: every store's price" }).click();
   const rows = page.locator(".riso-ing-card.open .riso-ing-variant");
   await expect(rows).toHaveCount(3);
-  await expect(rows.locator(".riso-ing-variant-store")).toHaveText(["MAXI", "METRO", "SUPER C"]);
+  await expect(rows.locator(".riso-ing-variant-store")).toHaveText([/^MAXI/, /^METRO/, /^SUPER C/]);
 
   for (const row of await rows.all()) {
     const name = await row.locator(".riso-ing-variant-names").boundingBox();
