@@ -603,6 +603,15 @@ Every new account starts with **example recipes, a planned week and a stocked In
 - **No dates at setup** (Matt, Nov 30 2026): a first version had a "How fresh is it?" screen with three bands; it was taken out because a date asked at setup is a guess too. Asking "still good?" when a guessed date gets close belongs to the expired check-in.
 - The account menu's "Fill my kitchen" opens the same flow at the picker (`start="pick"`). Any new quick way of entering many foods extends this flow; do not build a second picker.
 
+## Still good?
+
+`components/StillGood.jsx`, rules in `lib/stillGood.js` (unit-tested). The check-in the app opens with, at most once a Quebec day per device (`askedToday` / `rememberAsked`, localStorage), when an Inventory food's use-by has passed or is within `SOON_DAYS` (`itemsToCheck`: never an example, `MAX_ASKED` at a time, soonest first). Drawn on the first open's page (`.fo`, plus `.sg-*`); design: the "Cookbook | Check-in" canvas, screen 1.
+
+- One card per food (the shared `ItemPhoto`), three answers: Ate it, Still good, Tossed. An answered card has Undo, which only takes the answer back; nothing changes until the screen is left.
+- `App.jsx` `finishStillGood` applies the answers with what Inventory already has: `handleConsumePantryItems` ("consumed" / "wasted", so Recently removed and Put back work) and `handleUpdatePantryItem` (use-by `EXTRA_DAYS` from today). It adds nothing, so it needs no confirmation sheet.
+- The server says whether it may open (`user.checkIn`; `STILL_GOOD_CHECK=off` turns it off, which the browser tests' main server does). It never opens over the first open.
+- Pickup days and "What goes where" (the same canvas, screens 2 and 3) are the next steps and extend this, not a second check-in.
+
 ## Account menu
 
 The avatar circle at the right of the header opens one small menu, on a computer and on a phone: a small avatar and the account's name, then the entries of `accountActions` (`App.jsx`) as plain rows with a line icon (`StatsIcon`), in groups split by a dashed rule. Each entry names its `group`: **kitchen** (Fill my kitchen; **Remove examples** « Retirer les exemples » while the account has examples, or **Add examples** « Ajouter des exemples » when it has none, `examplesAction`, see Examples), **help** (Help, **Send feedback** « Envoyer un commentaire », which opens the Feedback form over the page you are on, so it is never the "open page", and Privacy), then **Sharing usage** (« Partage de l'utilisation ») as the shared `Switch`, which flips without closing the menu, then **admin**, only when the server says the account is an admin (`user.isAdmin` from `/api/auth/me`): a dashed box headed "Admin · only you see this" with three tiles, Tools (the Admin page), Inbox (Feedback inbox) and Stats, and **logout**, Log out alone and always last. A new entry is added to that list with its group and icon, nowhere else. The row or tile of the page that is open is filled ink (`aria-current="page"`). Two taps reach the feedback form: the avatar, then Send feedback.

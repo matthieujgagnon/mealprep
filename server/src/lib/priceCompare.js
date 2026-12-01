@@ -24,13 +24,16 @@ const SIZE_RE = new RegExp(
 const num = (s) => Number(String(s).replace(",", "."));
 
 // The package's total weight (grams) or volume (mL) from its name, or null.
-// "12 × 355 mL" (or "12/355 mL") is 4,260 mL; a "650-750 g" range counts
-// as 700 g.
+// "12 × 355 mL" (or "12/355 mL") is 4,260 mL; "2–175 g" is two packs, 350 g;
+// a "650-750 g" range counts as 700 g.
 export function packageSize(text) {
   const m = SIZE_RE.exec(String(text || ""));
   if (!m) return null;
   const [, multi, from, to, rawUnit] = m;
-  let amount = to ? (num(from) + num(to)) / 2 : num(from);
+  // "2–175 g" in a flyer is two packs of 175 g, not a range from 2 to 175:
+  // a small whole count before a size ten times bigger.
+  const packs = to && !multi && /^\d{1,2}$/.test(from) && num(from) >= 2 && num(from) <= 12 && num(to) >= num(from) * 10;
+  let amount = packs ? num(from) * num(to) : to ? (num(from) + num(to)) / 2 : num(from);
   if (multi) amount *= Number(multi);
   if (!(amount > 0)) return null;
   const unit = rawUnit.toLowerCase();

@@ -11,6 +11,10 @@ describe("package sizes and comparable prices", () => {
     expect(packageSize("Milk 2%, 4 L")).toEqual({ ml: 4000 });
     expect(packageSize("Coca-Cola, 12 × 355 mL")).toEqual({ ml: 4260 });
     expect(packageSize("Superfries, 650–750 g")).toEqual({ grams: 700 });
+    // Two packs of 175 g, not a range from 2 to 175 g (it read as $41/lb).
+    expect(packageSize("the deli-shop smoked ham, 2–175 g")).toEqual({ grams: 350 });
+    expect(packageSize("Yogurt, 2-650 g")).toEqual({ grams: 1300 });
+    expect(packageSize("Cheese, 12-24 slices 400 g")).toEqual({ grams: 400 });
     expect(packageSize("Seedless navel oranges (3 lb)").grams).toBeCloseTo(1360.8, 0);
     expect(packageSize("Lemons")).toBeNull();
   });

@@ -48,6 +48,10 @@ function serializeUser(user, isAdmin = false) {
     weekendEve: user.weekendEve ?? true,
     shareUsage: Boolean(user.shareUsage),
     welcomePending: Boolean(user.welcomePending),
+    // Whether the app may open with "Still good?" (client lib/stillGood.js). On unless
+    // STILL_GOOD_CHECK=off, which the browser tests' main server sets: their Inventory items with a
+    // close use-by would otherwise all open the check-in over the page under test.
+    checkIn: String(process.env.STILL_GOOD_CHECK ?? "").trim().toLowerCase() !== "off",
     isAdmin,
   };
 }
