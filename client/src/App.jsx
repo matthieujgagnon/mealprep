@@ -1237,6 +1237,13 @@ export default function App({ user, onLogout }) {
     old.settled = true;
     return old.onGone?.();
   }
+  // Takes the toast away now, settled as if it had timed out (a sheet that
+  // opens over it, like Done shopping's "You saved", asks for this).
+  function hideToast() {
+    settleToast(toastRef.current);
+    toastRef.current = null;
+    setToast(null);
+  }
   function showToast(message, undo, { onGone, replace = false, variant } = {}) {
     const next = { id: Date.now() + Math.random(), message, onGone, replace, variant };
     if (undo)
@@ -1919,6 +1926,7 @@ export default function App({ user, onLogout }) {
             kitchen={kitchen}
             onRequestInventoryAdd={requestInventoryAdd}
             onToast={showToast}
+            onHideToast={hideToast}
             // The deal card's "See in Flyers →": that deal's card on Flyers.
             onOpenFlyerDeal={openFlyerDeal}
             // A By recipe heading names a planned recipe: open its card.

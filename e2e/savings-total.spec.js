@@ -56,6 +56,8 @@ for (const [label, viewport] of [
 
     await page.locator(".tabs .tab").nth(4).click();
     await expect(box(page, "Chicken breast")).toBeVisible();
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: `test-results/savings-grocery-${viewport.width}.png`, fullPage: viewport.width > 500 });
     await box(page, "Chicken breast").click();
     await box(page, "Basmati rice").click();
     await page.getByRole("button", { name: /^Done shopping/ }).first().click();
@@ -66,6 +68,8 @@ for (const [label, viewport] of [
     // The rice was at its normal price: it saved nothing and isn't listed.
     const sheet = page.getByRole("dialog", { name: "What this trip saved" });
     await expect(sheet).toBeVisible();
+    // The last tick's toast leaves, so it doesn't sit on the sheet.
+    await expect(page.locator(".riso-toast:not(.leaving)")).toHaveCount(0);
     await expect(sheet.locator(".riso-savings-title")).toHaveText("You saved $1.65");
     await expect(sheet.locator(".riso-savings-list li")).toHaveCount(2);
     await expect(sheet.locator(".riso-savings-list li").first()).toContainText("Chicken breast · Maxi");

@@ -276,6 +276,7 @@ export function GroceryList({
   kitchen, // App's { inventory }: what the list leaves for Inventory (lib/groceryAtHome.js)
   onRequestInventoryAdd,
   onToast,
+  onHideToast,
   onOpenRecipe, // (recipe title): the recipe's card, from a By recipe heading
   onOpenFlyerDeal, // (deal): the deal card's "See in Flyers →", that deal on the Flyers page
 }) {
@@ -776,7 +777,12 @@ export function GroceryList({
       // What the sale items bought on this trip saved (the savings total):
       // "You saved $X" when anything did.
       const saved = tripItems(sent, bestDeal, storeForItem);
-      if (saved.length) recordTrip(saved).then((trip) => trip && setTripSaved(trip)).catch(() => {});
+      if (saved.length) recordTrip(saved)
+          .then((trip) => {
+            if (!trip) return;
+            onHideToast?.();
+            setTripSaved(trip);
+          }).catch(() => {});
       return inInventory.length;
     } finally {
       doneShopping.current = false;
