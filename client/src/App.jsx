@@ -69,6 +69,9 @@ import { PRIVACY_PATH } from "./components/PrivacyPage.jsx";
 import { FirstOpen } from "./components/FirstOpen.jsx";
 import { isPlate } from "./lib/mealMaker.js";
 import { StillGood } from "./components/StillGood.jsx";
+import { BinNight } from "./components/BinNight.jsx";
+import { binNightRows, binsTomorrow, lastShown, rememberShown, shownToday } from "./lib/binNight.js";
+import { withFix } from "./lib/binRules.js";
 import { PickupDays } from "./components/PickupDays.jsx";
 import { EXTRA_DAYS, askedToday, itemsToCheck, rememberAsked } from "./lib/stillGood.js";
 import { dateFromDays } from "./lib/inventoryForm.js";
@@ -845,6 +848,7 @@ export default function App({ user, onLogout }) {
     if (!user.checkIn || user.welcomePending || askedToday(user.id)) return;
     const checks = itemsToCheck(items);
     if (checks.length > 0) setStillGood(checks);
+    else openBinNight(items);
   }
   // The answers, applied when the screen is left. Ate it and Tossed remove the food the way
   // Inventory's own Used up and Tossed do (so it is in Recently removed, with Put back); Still good
@@ -852,14 +856,62 @@ export default function App({ user, onLogout }) {
   async function finishStillGood({ ate, good, tossed }) {
     setStillGood(null);
     rememberAsked(user.id);
-    if (ate.length + good.length + tossed.length === 0) return;
+    // What is left once the answers are applied: what "What goes where" looks at next.
+    const gone = new Set([...ate, ...tossed].map((item) => item.id));
+    const kept = new Set(good.map((item) => item.id));
+    const left = pantryInventory.filter((item) => !gone.has(item.id)).map((item) => (kept.has(item.id) ? { ...item, expiresAt: dateFromDays(EXTRA_DAYS) } : item));
+    if (ate.length + good.length + tossed.length === 0) return openBinNight(left);
     try {
       if (ate.length > 0) await handleConsumePantryItems(ate.map((item) => item.id), "consumed");
       if (tossed.length > 0) await handleConsumePantryItems(tossed.map((item) => item.id), "wasted");
       for (const item of good) await handleUpdatePantryItem(item.id, { expiresAt: dateFromDays(EXTRA_DAYS) });
       showToast(t("stillGood.saved"));
+      openBinNight(left);
     } catch {
       showToast(t("stillGood.failed"));
+      api.listPantryInventory().then(setPantryInventory).catch(() => {});
+    }
+  }
+
+  // ---- "What goes where" ----------------------------------------------------------------------
+  // The evening before a pickup day, at most once a day, after "Still good?" when both are due
+  // (lib/binNight.js, components/BinNight.jsx): the foods past their date and the ones tossed since
+  // it was last shown, each with where the food and its packaging go (lib/binRules.js). Off where
+  // the check-in is off (`user.checkIn`). Nothing is ever added here.
+  const [binNight, setBinNight] = useState(null); // { rows, bins }
+  const [binFixes, setBinFixes] = useState(user.binFixes || {});
+  async function openBinNight(items) {
+    if (!user.checkIn || user.welcomePending || shownToday(user.id)) return;
+    const bins = binsTomorrow(pickup);
+    if (bins.length === 0) return;
+    const removed = await api.listRemovedPantryItems().catch(() => []);
+    const rows = binNightRows(items, removed, { since: lastShown(user.id) });
+    if (rows.length > 0) setBinNight({ rows, bins });
+  }
+  // A correction for the person's town: saved on the account at once, the whole set each time.
+  async function fixBin(part, bin) {
+    const before = binFixes;
+    const next = withFix(before, part, bin);
+    setBinFixes(next);
+    try {
+      const saved = await api.saveBinFixes(next);
+      setBinFixes(saved.binFixes || {});
+      showToast(t("binNight.fixed"));
+    } catch {
+      setBinFixes(before);
+      showToast(t("binNight.failed"));
+    }
+  }
+  // The ticked foods leave Inventory the way Tossed does (Recently removed, with Put back).
+  async function finishBinNight({ out }) {
+    setBinNight(null);
+    rememberShown(user.id);
+    if (out.length === 0) return;
+    try {
+      await handleConsumePantryItems(out.map((item) => item.id), "wasted");
+      showToast(t("binNight.saved"));
+    } catch {
+      showToast(t("binNight.failed"));
       api.listPantryInventory().then(setPantryInventory).catch(() => {});
     }
   }
@@ -2081,6 +2133,7 @@ export default function App({ user, onLogout }) {
         )}
         {pickupOpen && pickup && <PickupDays pickup={pickup} onSave={savePickup} onClose={() => setPickupOpen(false)} />}
         {stillGood && !firstOpen && <StillGood checks={stillGood} onDone={finishStillGood} />}
+        {binNight && !stillGood && !firstOpen && <BinNight rows={binNight.rows} bins={binNight.bins} fixes={binFixes} onFix={fixBin} onDone={finishBinNight} />}
         {firstOpen && (
           <FirstOpen
             start={firstOpen}

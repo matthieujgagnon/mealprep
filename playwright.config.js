@@ -49,10 +49,11 @@ export default defineConfig({
   // that asks a new account how it wants to start).
   // The main server also runs with STILL_GOOD_CHECK=off: the specs fill Inventory with items whose
   // use-by is close or past, and "Still good?" would open over the page under test. Its own spec,
-  // e2e/still-good.spec.js, runs on the second server.
+  // e2e/still-good.spec.js, runs on the second server, and so does e2e/what-goes-where.spec.js (the
+  // screen that follows it the evening before a pickup day).
   projects: [
-    { name: "app", testIgnore: /(examples|first-open|still-good)\.spec\.js/ },
-    { name: "examples", testMatch: /(examples|first-open|still-good)\.spec\.js/, use: { baseURL: "http://localhost:4001" } },
+    { name: "app", testIgnore: /(examples|first-open|still-good|what-goes-where)\.spec\.js/ },
+    { name: "examples", testMatch: /(examples|first-open|still-good|what-goes-where)\.spec\.js/, use: { baseURL: "http://localhost:4001" } },
   ],
   webServer: [
     { ...server(4000), env: { ...serverEnv, PORT: "4000", NEW_ACCOUNT_EXAMPLES: "off", STILL_GOOD_CHECK: "off" } },

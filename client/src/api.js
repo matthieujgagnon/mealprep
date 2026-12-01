@@ -59,6 +59,8 @@ export const api = {
   saveShareUsage: (shareUsage) => request("/auth/me", { method: "PATCH", body: JSON.stringify({ shareUsage }) }),
   // The account menu's "Pickup days": { compost?, recycling?, garbage? } (0 = Monday ... 6 = Sunday, or null) and remind.
   savePickup: (pickup) => request("/auth/me", { method: "PATCH", body: JSON.stringify({ pickup }) }),
+  // "What goes where": the whole set of the account's bin corrections ({ "food:meat": "garbage" }).
+  saveBinFixes: (binFixes) => request("/auth/me", { method: "PATCH", body: JSON.stringify({ binFixes }) }),
   saveWeekend: (weekend) => request("/auth/me", { method: "PATCH", body: JSON.stringify(weekend) }),
   login: (email, password) =>
     request("/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }),

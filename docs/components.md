@@ -620,7 +620,16 @@ Every new account starts with **example recipes, a planned week and a stocked In
 - One card per food (the shared `ItemPhoto`), three answers: Ate it, Still good, Tossed. An answered card has Undo, which only takes the answer back; nothing changes until the screen is left.
 - `App.jsx` `finishStillGood` applies the answers with what Inventory already has: `handleConsumePantryItems` ("consumed" / "wasted", so Recently removed and Put back work) and `handleUpdatePantryItem` (use-by `EXTRA_DAYS` from today). It adds nothing, so it needs no confirmation sheet.
 - The server says whether it may open (`user.checkIn`; `STILL_GOOD_CHECK=off` turns it off, which the browser tests' main server does). It never opens over the first open.
-- "What goes where" (the same canvas, screen 3) is the next step and extends this, not a second check-in.
+- "What goes where" (below) follows it the evening before a pickup day and reuses its cards; it is not a second check-in.
+
+## What goes where
+
+`components/BinNight.jsx`, on the first open's page (`.fo`) with the check-in's cards (`.sg-*`) plus `.bn-*`; design: the "Cookbook | Check-in" canvas, screen 3. What the app opens with the evening before a pickup day (`lib/binNight.js`, unit-tested: `binsTomorrow` reads the account's Pickup days, from `EVENING_HOUR` Quebec time, reminder on; once a Quebec day per device), after "Still good?" when both are due, and only when there is something to put out (`binNightRows`: foods past their date still in Inventory, then the ones tossed since it was last shown, `MAX_SHOWN` at most, never an example).
+
+- **One rules table**: `lib/binRules.js` (`FOOD_RULES`, `PACK_RULES`, `binParts(item, fixes)`), written by hand from public Quebec guidance (its header names the pages). Never a second list of "where does this go", and never an AI at run time. Names are read in English through the ingredient names table, so no French word goes in it.
+- Each card shows a pill per part ("Yogurt → Compost", "Tub, rinsed → Recycling"). A pill for one of the three bins opens "In my town, … goes in:"; the choice is saved on the account at once (`User.binFixes`, `PATCH /api/auth/me { binFixes }`, server `lib/binFixes.js`) under the part's kind (`food:meat`, `pack:tray`) and wins from then on. The sink (liquids) and the deposit return are not bins and cannot be corrected.
+- A food still in Inventory has a tick; `App.jsx` `finishBinNight` removes the ticked ones with `handleConsumePantryItems(ids, "wasted")`, so Recently removed and Put back work. It adds nothing, so it needs no confirmation sheet.
+- Phone notifications are not part of it: the reminder is this screen.
 
 ## Pickup days
 
