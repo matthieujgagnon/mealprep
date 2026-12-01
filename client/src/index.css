@@ -12708,7 +12708,7 @@ button.riso-deal-detail-other:focus-visible {
 
 .riso-grocery-sale {
   position: relative;
-  background: var(--riso-green);
+  background: var(--riso-flash);
   color: var(--riso-ink);
   border: 2px solid var(--riso-ink);
   border-radius: 24px;
@@ -28672,5 +28672,163 @@ body.no-select {
   .riso-flyers .riso-flyer-controls .riso-flyer-search {
     min-width: 0;
     width: 100%;
+  }
+}
+
+/* ---------- Grocery: what the list saves (design: Cookbook | Grocery Savings, Dec 2026) ----------
+   Calm on purpose: the dollars are green text, never a green pill or block. */
+
+/* A sale row: the usual price crossed out after the sale price, and "Save $2.50" under it;
+   once checked, "Saved $3.00" alone in the slot. */
+.riso-row-slot.saves {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0;
+}
+
+.riso-row-deal-usual {
+  flex: none;
+  font: 500 12px var(--riso-font-mono);
+  color: var(--riso-muted);
+}
+
+.riso-row-save {
+  padding-left: 16px;
+  font: 600 12px var(--riso-font-body);
+  color: var(--riso-green-text);
+  white-space: nowrap;
+}
+
+.riso-row-save.done {
+  padding-left: 0;
+  font-size: 13px;
+}
+
+/* The card at the top of the side column (on a phone, above the cart bar). */
+.riso-grocery-savings {
+  background: var(--riso-surface);
+  color: var(--riso-ink);
+  border: var(--riso-border) solid var(--riso-ink);
+  border-radius: var(--riso-radius-card);
+  box-shadow: var(--riso-shadow);
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.riso-grocery-savings.phone {
+  padding: 14px 16px;
+  margin-bottom: 12px;
+}
+
+.riso-grocery-savings-top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.riso-grocery-savings-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.riso-grocery-savings-amt {
+  font: 800 46px/1 var(--riso-font-display);
+  color: var(--riso-green-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.riso-grocery-savings.phone .riso-grocery-savings-amt {
+  font-size: 36px;
+}
+
+.riso-grocery-savings-why {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--riso-soft);
+}
+
+.riso-grocery-savings-track {
+  height: 10px;
+  border-radius: var(--riso-radius-pill);
+  background: var(--riso-track);
+  border: 1px solid var(--riso-dash);
+  overflow: hidden;
+}
+
+.riso-grocery-savings-track > div {
+  height: 100%;
+  border-radius: var(--riso-radius-pill);
+  background: var(--riso-green);
+  transition: width 300ms ease-out;
+}
+
+.riso-grocery-savings-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.riso-grocery-savings-sofar {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.riso-grocery-savings-sofar.side {
+  font-size: 13px;
+  text-align: right;
+  color: var(--riso-soft);
+}
+
+.riso-grocery-savings-note {
+  color: var(--riso-muted);
+}
+
+/* Under a store's items in By store. */
+.riso-group-savings {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 20px;
+  border-top: 1px solid var(--riso-dash);
+  background: var(--riso-green-tint);
+  font-size: 13.5px;
+  color: var(--riso-soft);
+}
+
+.riso-group-savings-amt {
+  font-weight: 600;
+  color: var(--riso-green-text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* A phone: the slot dissolves like it always has (the sale price sits left of the number,
+   and only when the phone is sideways); "Save $2.50" stays in both, so the dollars show
+   even upright. */
+@media (max-width: 767px) {
+  .riso-row-slot.saves {
+    display: contents;
+  }
+
+  .riso-row-save {
+    flex: none;
+    margin-right: 6px;
+    padding-left: 0;
+    font-size: 11.5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .riso-grocery-savings-track > div {
+    transition: none;
   }
 }
