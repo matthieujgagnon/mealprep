@@ -4,6 +4,7 @@ import { buildGroceryList, capitalize } from "../lib/groceryList.js";
 import { BOUGHT, QUEUED, TO_BUY, nextStep } from "../lib/groceryChecks.js";
 import { EASE, T, flash, play, prefersReducedMotion, whenDone } from "../lib/motion.js";
 import { t } from "../i18n/index.js";
+import { formatMoney } from "../i18n/format.js";
 
 // The pieces of the Grocery page that aren't a row (design:
 // docs/design/riso-v2-grocery/README.md): the cart, a group's "Add to
@@ -345,6 +346,62 @@ export function GroceryHowItWorks() {
           <span>{t("grocery.hint.tipSale")}</span>
         </p>
       </div>
+    </div>
+  );
+}
+
+// What the list saves: the dollars its sale items save against their usual price
+// (`total`), and how much of that is already in the cart (`saved`, the items checked
+// off), with a bar between the two. On a computer it's the first card of the side
+// column; on a phone it sits above the cart bar. Nothing on sale: nothing drawn.
+// The amounts come from lib/savings.js, the same count Done shopping records and
+// Flyers and Home show. Design: Cookbook | Grocery Savings (Dec 2026).
+export function ListSavings({ total, saved, count, phone = false }) {
+  if (!(total > 0)) return null;
+  const pct = Math.min(100, Math.round((saved / total) * 100));
+  return (
+    <section className={`riso-grocery-savings${phone ? " phone" : ""}`} aria-label={t("grocery.savingsAria")}>
+      <div className="riso-grocery-savings-top">
+        <div className="riso-grocery-savings-head">
+          <span className="riso-eyebrow">{t("grocery.savingsEyebrow")}</span>
+          <span className="riso-grocery-savings-amt">{formatMoney(total)}</span>
+        </div>
+        {phone && (
+          <span className="riso-grocery-savings-sofar side">{t("grocery.savingsSoFar", { amount: formatMoney(saved) })}</span>
+        )}
+      </div>
+      {!phone && <p className="riso-grocery-savings-why">{t("grocery.savingsWhy", { count })}</p>}
+      <div
+        className="riso-grocery-savings-track"
+        role="img"
+        aria-label={t("grocery.savingsBarAria", { saved: formatMoney(saved), total: formatMoney(total) })}
+      >
+        <div style={{ width: `${pct}%` }} />
+      </div>
+      {!phone && (
+        <div className="riso-grocery-savings-foot">
+          <span className="riso-grocery-savings-sofar">{t("grocery.savingsSoFar", { amount: formatMoney(saved) })}</span>
+          <span className="riso-grocery-savings-note">{t("grocery.savingsSoFarNote")}</span>
+        </div>
+      )}
+    </section>
+  );
+}
+
+// Under a store's items in By store: what its sale items save, quietly. "Saved at IGA
+// $3.00 · $2.50 to go" once something is checked, "Sale savings at Maxi · $4.00 to save"
+// before. Nothing on sale there: nothing drawn.
+export function StoreSavings({ store, total, saved }) {
+  if (!(total > 0)) return null;
+  const left = Math.max(0, total - saved);
+  let amount;
+  if (saved > 0 && left > 0.004) amount = t("grocery.storeSavedToGo", { saved: formatMoney(saved), left: formatMoney(left) });
+  else if (saved > 0) amount = formatMoney(saved);
+  else amount = t("grocery.storeToSave", { amount: formatMoney(total) });
+  return (
+    <div className="riso-group-savings">
+      <span>{t(saved > 0 ? "grocery.storeSaved" : "grocery.storeSaleSavings", { store })}</span>
+      <span className="riso-group-savings-amt">{amount}</span>
     </div>
   );
 }
