@@ -3,7 +3,7 @@ import { useDraggable } from "@dnd-kit/core";
 import { formatFractionQuantity, parseQuantityInput, unitLabel } from "../lib/units.js";
 import { UnitSelect } from "./UnitSelect.jsx";
 import { daysUntil } from "../lib/pantryInventory.js";
-import { lineForDays, qtyStep } from "../lib/inventoryForm.js";
+import { freshWords, lineForDays, qtyStep } from "../lib/inventoryForm.js";
 import { ItemPhoto } from "./ItemPhoto.jsx";
 import { t } from "../i18n/index.js";
 import { isMealItem, isPreparedMeal } from "../lib/mealItem.js";
@@ -12,10 +12,11 @@ import { storageLabelOf } from "../lib/shelves.js";
 
 // One Inventory item, in the two views of Matt's design
 // (docs/design/riso-v2-inventory-compact-tiles/README.md):
-//  - Compact: a 48px row with the shelf-life strip down its left edge, the
-//    thumbnail, the name (and the Expired pill under it), the amount and the box.
-//  - Tiles: a white photo well with the box and the Expired tag on it, a two-line
-//    name, the amount, and the shelf-life bar along the bottom.
+//  - Compact: a 48px row with the thumbnail, the name, the freshness pill
+//    (FreshTag), the amount and, in Select mode, the box.
+//  - Tiles: a white photo well (the box on it in Select mode), a two-line
+//    name, the amount and the freshness pill.
+// The life strip and bar of the first design became the freshness words (Matt, Dec 2026).
 // Days left are Quebec days (`daysUntil`): the use-by day says "today" and is not
 // expired; Expired is from the day after. The strip and the bar show the life left
 // (`lineForDays`). Clicking an item opens the item pop-up; the box only selects.
@@ -25,7 +26,7 @@ export function daysLeftOf(item) {
   return item.expiresAt ? daysUntil(item.expiresAt) : null;
 }
 
-// What a screen reader hears after the name, and the leftover line shows.
+// What a screen reader hears after the name.
 function daysLabel(days) {
   if (days == null) return "";
   if (days < 0) return t("inventory.expired");
@@ -175,8 +176,12 @@ function photoItemOf(item, recipe) {
   return item.isLeftover && !item.imageUrl && recipe?.photoUrl ? { ...item, imageUrl: recipe.photoUrl } : item;
 }
 
-function ExpiredTag() {
-  return <span className="inv-expired">{t("inventory.expiredTag")}</span>;
+// How fresh it is, in words on a soft pill (pink, yellow or green): "Eat today", "4 days",
+// "3 weeks", "Keeps", "Expired" (lib/inventoryForm.js freshWords). Nothing without a date.
+export function FreshTag({ days, className = "" }) {
+  const fresh = freshWords(days);
+  if (!fresh) return null;
+  return <span className={`inv-fresh ${fresh.tone} ${className}`.trim()}>{t(`inventory.fresh.${fresh.kind}`, { count: fresh.count })}</span>;
 }
 
 // The small tag on a meal in Inventory, Home's Use it up and the item pop-up's
@@ -192,7 +197,7 @@ export function MealTag({ item }) {
 
 // The item as Compact draws it (a row) or Tiles (a tile). `drag` is the
 // draggable's props, or null for a copy that doesn't drag (the drag preview).
-function ItemFace({ item, view, line, days, recipe, selected, onToggleSelect, onUpdate, drag, className, onClick, label, shelfIds }) {
+function ItemFace({ item, view, days, recipe, selected, onToggleSelect, onUpdate, drag, className, onClick, label, shelfIds }) {
   const [editing, setEditing] = useState(false);
   const leftover = !!item.isLeftover;
   const meal = isMealItem(item);
@@ -210,9 +215,8 @@ function ItemFace({ item, view, line, days, recipe, selected, onToggleSelect, on
           {item.isExample === true && <ExampleTag sticker className="inv-tile-example" />}
         </div>
         {onToggleSelect && <SelectBox item={item} selected={selected} onToggle={onToggleSelect} />}
-        {(line?.expired || leftover) && (
+        {leftover && (
           <span className="inv-tile-tags">
-            {line?.expired && <ExpiredTag />}
             <MealTag item={item} />
           </span>
         )}
@@ -223,37 +227,29 @@ function ItemFace({ item, view, line, days, recipe, selected, onToggleSelect, on
             {item.quantity != null && unit && <span className="inv-qty-unit"> {unit}</span>}
           </span>
           {kept && <StorageLabel storage={kept} className="inv-tile-kept" />}
+          <FreshTag days={days} className="inv-tile-fresh" />
         </div>
-        <span className="inv-tile-bar" aria-hidden="true">
-          {line && <span className={`inv-life ${line.color}`} style={{ width: line.width }} />}
-        </span>
       </div>
     );
   }
 
   return (
     <div {...drag} className={`inv-row ${className}${editing ? " editing" : ""}`} onClick={onClick} aria-label={label}>
-      {line?.height && (
-        <span className="inv-row-strip" aria-hidden="true">
-          <span className={`inv-life ${line.color}`} style={{ height: line.height }} />
-        </span>
-      )}
       <div className="inv-row-body">
         <span className="inv-row-thumb">
           <ItemPhoto item={photoItem} />
         </span>
         <div className="inv-row-main">
           <span className="inv-row-name">{item.name}</span>
-          {(line?.expired || meal || kept || item.isExample === true) && (
+          {(meal || kept || item.isExample === true) && (
             <span className="inv-row-tags">
-              {line?.expired && <ExpiredTag />}
               <MealTag item={item} />
               {item.isExample === true && <ExampleTag />}
               {kept && <StorageLabel storage={kept} />}
-              {leftover && days != null && days >= 0 && <span className="inv-row-where">{daysLabel(days)}</span>}
             </span>
           )}
         </div>
+        <FreshTag days={days} className="inv-row-fresh" />
         {onUpdate ? (
           <CardQuantity item={item} onUpdate={onUpdate} onEditing={setEditing} />
         ) : (
@@ -291,7 +287,6 @@ export function InventoryItem({ item, view, active, selected, onSelect, onToggle
     <ItemFace
       item={item}
       view={view}
-      line={line}
       days={days}
       recipe={recipe}
       shelfIds={shelfIds}
@@ -312,7 +307,7 @@ export function InventoryDragPreview({ item, view = "compact", recipe }) {
   const days = daysLeftOf(item);
   return (
     <div className={`riso-theme inv-drag-preview ${view}`} data-theme="light">
-      <ItemFace item={item} view={view} line={lineForDays(days)} days={days} recipe={recipe} drag={{}} className="lifted" />
+      <ItemFace item={item} view={view} days={days} recipe={recipe} drag={{}} className="lifted" />
     </div>
   );
 }

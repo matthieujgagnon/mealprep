@@ -1,4 +1,5 @@
 import { expect, mondayAfter, test } from "./spec-clock.js";
+import { arrangeShelves } from "./inventory-form.js";
 
 // One way to move a whole section: a shelf on Inventory moves like a store on
 // Grocery (components/ReorderSections.jsx). The ⠿ lifts the section itself, the
@@ -19,6 +20,7 @@ async function openInventory(page) {
   await page.reload();
   await page.getByRole("button", { name: "Inventory", exact: true }).click();
   await expect(page.locator(".inv-shelf").first()).toBeVisible();
+  await arrangeShelves(page); // the shelves' grips show in Arrange
 }
 
 const order = (page) => page.locator(".inv-shelf").evaluateAll((els) => els.map((e) => e.dataset.sectionId));

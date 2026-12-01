@@ -44,3 +44,18 @@ export async function pickCompact(page) {
   await compact.click();
   await expect(compact).toHaveAttribute("aria-pressed", "true");
 }
+
+// Inventory's shelf tools (move, rename, resize, delete, + Add section) show only in Arrange, and the
+// items' select boxes only in Select (Matt's Inventory refresh, Dec 2026). Each turns its mode on
+// (a no-op when it is already on).
+export async function arrangeShelves(page) {
+  const button = page.locator(".inv-mode-btn", { hasText: /^(Arrange|Organiser)$/ });
+  if (await button.count()) await button.click();
+  await expect(page.locator(".inv-mode-btn.on", { hasText: /^(Done arranging|Fin de l'organisation)$/ })).toBeVisible();
+}
+
+export async function selectItems(page) {
+  const button = page.locator(".inv-mode-btn", { hasText: /^(Select|Sélectionner)$/ });
+  if (await button.count()) await button.click();
+  await expect(page.locator(".inv-mode-btn.on", { hasText: /^(Done selecting|Fin de la sélection)$/ })).toBeVisible();
+}

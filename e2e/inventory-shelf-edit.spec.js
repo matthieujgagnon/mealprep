@@ -1,4 +1,5 @@
 import { expect, specNow, test } from "./spec-clock.js";
+import { arrangeShelves } from "./inventory-form.js";
 import { PrismaClient } from "@prisma/client";
 import { quebecDayIn } from "./quebec-day.js";
 
@@ -29,6 +30,8 @@ const openInventory = async (page) => {
   await page.goto("/");
   await page.getByRole("button", { name: /^(Inventory|Inventaire)$/ }).first().click();
   await expect(page.locator(".inv-shelf").first()).toBeVisible();
+  // The shelf tools (pencil, grip, + Add section) show in Arrange.
+  await arrangeShelves(page);
 };
 const add = async (page, data) => (await page.request.post("/api/pantry-inventory", { data })).json();
 const find = async (page, name) => (await (await page.request.get("/api/pantry-inventory")).json()).find((i) => i.name === name);

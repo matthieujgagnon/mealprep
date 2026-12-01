@@ -1903,17 +1903,206 @@ button.inv-qty:focus-visible {
   font-size: 12.5px;
 }
 
-.inv-tile-bar {
-  height: 5px;
+/* How fresh an item is, in words (FreshTag): a soft pill, pink within 3 days or expired,
+   yellow within a week, green after (Matt's Inventory refresh, Dec 2026). */
+.inv-fresh {
   flex: none;
-  box-sizing: content-box;
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 999px;
+  box-sizing: border-box;
+  white-space: nowrap;
+  font: 600 11.5px var(--riso-font-body);
+}
+
+.inv-fresh.pink {
+  background: var(--riso-hot-tint);
+  color: #a3125e;
+}
+
+.inv-fresh.yellow {
+  background: #fff4c2;
+  color: #6b5200;
+}
+
+.inv-fresh.green {
+  background: var(--riso-green-tint);
+  color: var(--riso-green-text);
+}
+
+.inv-tile-fresh {
+  align-self: flex-start;
+  margin-top: 3px;
+}
+
+/* Eat first: the food to use in the next 3 days, on top of the page. */
+.inv-eatfirst {
+  background: var(--riso-surface);
+  border: 2px solid var(--riso-ink);
+  border-radius: 20px;
+  padding: 14px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.inv-eatfirst-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.inv-eatfirst-title {
+  margin: 0;
+  font: 700 22px/1 var(--riso-font-display);
+}
+
+.inv-eatfirst-note {
+  font: 500 11.5px var(--riso-font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--riso-muted);
+}
+
+.inv-eatfirst-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 2px;
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+}
+
+.inv-eatfirst-food {
+  width: 104px;
+  min-height: 116px;
+  padding: 10px 6px;
+  border: none;
+  border-radius: 14px;
   background: var(--riso-canvas);
-  border-top: 2px solid var(--riso-ink);
+  color: var(--riso-ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.inv-eatfirst-food:hover,
+.inv-eatfirst-food:focus-visible {
+  background: var(--riso-track);
+}
+
+.inv-eatfirst-photo {
+  width: 44px;
+  height: 44px;
   display: flex;
 }
 
-.inv-tile-bar .inv-life {
+.inv-eatfirst-photo .inv-card-photo {
+  width: 100%;
   height: 100%;
+  border: none;
+  border-radius: 8px;
+  object-fit: contain;
+  padding: 0;
+  background: transparent;
+}
+
+.inv-eatfirst-photo .inv-card-photo.placeholder {
+  font-size: 30px;
+}
+
+.inv-eatfirst-name {
+  max-width: 100%;
+  font: 700 12.5px/1.2 var(--riso-font-display);
+  text-align: center;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: break-word;
+}
+
+.inv-eatfirst-cook {
+  align-self: flex-start;
+}
+
+/* The row above the shelves: Compact / Tiles, then Select and Arrange. */
+.inv-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+
+.inv-toolbar-spacer {
+  flex: 1;
+}
+
+.inv-mode-btn {
+  min-height: 36px;
+  padding: 0 2px;
+  border: none;
+  background: none;
+  color: var(--riso-ink);
+  font: 600 14px var(--riso-font-display);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.inv-mode-btn.on {
+  padding: 0 14px;
+  border-radius: 18px;
+  background: var(--riso-ink);
+  color: var(--riso-surface);
+  text-decoration: none;
+}
+
+/* The shelf tabs on a phone (one shelf on screen at a time; Arrange shows them all). */
+.inv-tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  margin-right: -16px;
+  padding-right: 16px;
+}
+
+.inv-tab {
+  flex: none;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 2px solid var(--riso-ink);
+  background: var(--riso-surface);
+  color: var(--riso-ink);
+  font: 600 13.5px var(--riso-font-display);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.inv-tab.on {
+  background: var(--riso-ink);
+  color: var(--riso-surface);
+}
+
+.inv-tab-count {
+  font-size: 11.5px;
+  color: var(--riso-muted);
+}
+
+.inv-tab.on .inv-tab-count {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--riso-yellow);
+  color: var(--riso-ink);
 }
 
 /* Recently removed, under the shelves (the shared RemovedStrip). */

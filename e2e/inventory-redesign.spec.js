@@ -1,6 +1,6 @@
 import { expect, specNow, test } from "./spec-clock.js";
 import { waitForClicksAfterDrop } from "./after-drop.js";
-import { addInventoryItem, fillAddForm, itemForm, pickCompact, shelfCard } from "./inventory-form.js";
+import { addInventoryItem, arrangeShelves, fillAddForm, itemForm, pickCompact, selectItems, shelfCard } from "./inventory-form.js";
 import { quebecDayIn } from "./quebec-day.js";
 
 // Covers the Inventory page (Matt's Compact + Tiles design,
@@ -124,6 +124,7 @@ test("selecting items shows the floating action bar, and Used up removes them", 
   await expect(page.getByText("Rice", { exact: true })).toBeVisible();
 
   await expect(page.locator(".inv-action-bar")).toHaveCount(0);
+  await selectItems(page);
   await page.locator(".inv-check").first().click();
   await expect(page.locator(".inv-action-bar")).toBeVisible();
   await expect(page.locator(".inv-action-count")).toHaveText("1 selected");
@@ -137,9 +138,10 @@ test("custom sections can be added, used, and removed (hidden: their items show 
   await signUp(page, uniqueEmail());
   await page.getByRole("button", { name: "Inventory", exact: true }).click();
 
-  // A shelf is added from "+ Add section" in the title row, even with zero items;
-  // it asks for the name first, so nothing is made by accident.
-  await expect(page.locator(".riso-inv-header-actions").getByRole("button", { name: "+ Add section" })).toBeVisible();
+  // A shelf is added from "+ Add section", which Arrange shows on the row above the shelves, even
+  // with zero items; it asks for the name first, so nothing is made by accident.
+  await arrangeShelves(page);
+  await expect(page.locator(".inv-toolbar").getByRole("button", { name: "+ Add section" })).toBeVisible();
   await page.getByRole("button", { name: "+ Add section" }).click();
   await page.getByLabel("Shelf name").press("Escape");
   await expect(page.locator(".inv-shelf")).toHaveCount(5); // Fridge, Freezer, Pantry, Leftovers, Prepared meals
@@ -177,6 +179,7 @@ test("sections can be renamed, dragged to move and resized, and the layout is sa
   await page.setViewportSize({ width: 1280, height: 1000 });
   await signUp(page, uniqueEmail());
   await page.getByRole("button", { name: "Inventory", exact: true }).click();
+  await arrangeShelves(page);
   const order = () => page.locator(".inv-shelf").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")));
   await expect.poll(order).toEqual(["Fridge section", "Freezer section", "Pantry section", "Leftovers section", "Prepared meals section"]);
   // No arrow or size buttons any more.
@@ -309,7 +312,7 @@ test("dragging a card from one shelf to another moves it", async ({ page }) => {
   await expect(page.locator(".inv-shelf", { hasText: "Fridge" }).getByText("Shrimp")).toHaveCount(0);
 });
 
-test("Compact rows and Tiles: photo, name and amount; the life-left strip and bar; a quiet Expired tag", async ({ page }) => {
+test("Compact rows and Tiles: photo, name and amount; how fresh in words; Eat first", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Sign up" }).click();
   const email = `inv-cards+${Date.now()}@example.com`;
@@ -340,26 +343,20 @@ test("Compact rows and Tiles: photo, name and amount; the life-left strip and ba
   await pickCompact(page);
   await expect(page.locator(".riso-inv-summary")).toHaveText("6 items1 to use soon1 expired"); // three parts, the dots between them are drawn by CSS
   const card = (name) => page.locator(".inv-row").filter({ hasText: name });
-  // Expired (the day after the use-by day): pink-tinted row, the quiet pill, and
-  // the strip full and pink.
+  // Expired (the day after the use-by day): pink-tinted row and the pink Expired label.
   await expect(card("Bbq sauce")).toHaveClass(/expired/);
-  await expect(card("Bbq sauce").locator(".inv-expired")).toHaveText("Expired");
-  await expect(card("Bbq sauce").locator(".inv-row-strip .inv-life.pink")).toHaveAttribute("style", /height: 100%/);
+  await expect(card("Bbq sauce").locator(".inv-fresh.pink")).toHaveText("Expired");
   await expect(card("Bbq sauce").locator(".inv-qty")).toHaveText("¼ cup");
-  // Days left set the strip's colour: pink within 3 days, yellow within a week, blue after.
-  await expect(card("Cilantro").locator(".inv-life.pink")).toHaveCount(1);
-  await expect(card("Greek yogurt").locator(".inv-life.yellow")).toHaveCount(1);
-  await expect(card("Eggs").locator(".inv-life.blue")).toHaveCount(1);
-  // It shows the life left: the more days, the fuller (at least 8%).
-  const fill = async (name) => parseFloat(await card(name).locator(".inv-row-strip .inv-life").evaluate((el) => el.style.height));
-  expect(await fill("Cilantro")).toBeLessThan(await fill("Greek yogurt"));
-  expect(await fill("Greek yogurt")).toBeLessThan(await fill("Eggs"));
-  expect(await fill("Cilantro")).toBeGreaterThanOrEqual(8);
-  expect(await fill("Eggs")).toBe(50);
-  await expect(card("Cilantro").locator(".inv-expired")).toHaveCount(0);
-  // No strip from 28 days on, or with no date.
-  await expect(card("Basmati rice").locator(".inv-row-strip")).toHaveCount(0);
-  await expect(card("Xylo widget").locator(".inv-row-strip")).toHaveCount(0);
+  // How fresh, in words: pink within 3 days, yellow within a week, green after; Keeps from 2 months.
+  await expect(card("Cilantro").locator(".inv-fresh.pink")).toHaveText("2 days");
+  await expect(card("Greek yogurt").locator(".inv-fresh.yellow")).toHaveText("6 days");
+  await expect(card("Eggs").locator(".inv-fresh.green")).toHaveText("2 weeks");
+  await expect(card("Basmati rice").locator(".inv-fresh.green")).toHaveText("Keeps");
+  // No date, no label. The old life strip is gone.
+  await expect(card("Xylo widget").locator(".inv-fresh")).toHaveCount(0);
+  await expect(page.locator(".inv-row-strip")).toHaveCount(0);
+  // Eat first, on top: the one to use in the next 3 days.
+  await expect(page.locator(".inv-eatfirst-name")).toHaveText(["Cilantro"]);
   // Soonest first, expired at the top, no date last.
   await expect(page.locator('.inv-shelf[data-section-id="fridge"] .inv-row-name')).toHaveText(["Bbq sauce", "Cilantro", "Greek yogurt", "Eggs"]);
   await expect(page.locator('.inv-shelf[data-section-id="pantry"] .inv-row-name')).toHaveText(["Basmati rice", "Xylo widget"]);
@@ -377,22 +374,23 @@ test("Compact rows and Tiles: photo, name and amount; the life-left strip and ba
   expect(new Set(heights).size).toBe(1);
   expect(heights[0]).toBe(48);
 
-  // Tiles: the white photo well, the Expired tag, and the bar along the bottom
-  // (full from 28 days on and when expired, empty with no date).
+  // Tiles: the white photo well and the same freshness words under the amount.
   await page.getByRole("button", { name: "Tiles" }).click();
   const tile = (name) => page.locator(".inv-tile").filter({ hasText: name });
-  await expect(tile("Bbq sauce").locator(".inv-expired")).toHaveText("Expired");
-  await expect(tile("Bbq sauce").locator(".inv-tile-bar .inv-life.pink")).toHaveAttribute("style", /width: 100%/);
-  await expect(tile("Basmati rice").locator(".inv-tile-bar .inv-life.blue")).toHaveAttribute("style", /width: 100%/);
-  await expect(tile("Xylo widget").locator(".inv-tile-bar .inv-life")).toHaveCount(0);
-  await expect(tile("Eggs").locator(".inv-tile-bar .inv-life")).toHaveAttribute("style", /width: 50%/);
+  await expect(tile("Bbq sauce").locator(".inv-fresh.pink")).toHaveText("Expired");
+  await expect(tile("Basmati rice").locator(".inv-fresh.green")).toHaveText("Keeps");
+  await expect(tile("Xylo widget").locator(".inv-fresh")).toHaveCount(0);
+  await expect(tile("Eggs").locator(".inv-fresh")).toHaveText("2 weeks");
   expect(await tile("Basmati rice").locator(".inv-tile-well").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(255, 255, 255)");
   await expect(tile("Basmati rice").locator("img.inv-card-photo")).toHaveCSS("object-fit", "contain");
-  // The box only selects; the rest of the tile opens the pop-up.
+  // No boxes until Select; then the box only selects, and the rest of the tile opens the pop-up.
+  await expect(page.locator(".inv-check")).toHaveCount(0);
+  await selectItems(page);
   await tile("Eggs").locator(".inv-check").click();
   await expect(page.locator(".inv-action-count")).toHaveText("1 selected");
   await expect(itemForm(page)).toHaveCount(0);
   await tile("Eggs").locator(".inv-check").click();
+  await page.getByRole("button", { name: "Done selecting" }).click();
   await page.getByRole("button", { name: "Compact" }).click();
 
   // A photo added in the item form shows in its preview, and on the card once saved.

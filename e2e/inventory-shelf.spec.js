@@ -277,6 +277,7 @@ test.describe("on a phone, in French", () => {
       await add(page, { name, quantity: 1, unit: "unit", location, isPreparedMeal: true });
     }
     await openInventory(page);
+    await page.getByRole("tab", { name: /^(Meals|Repas)/ }).click(); // on a phone the shelves are tabs: Prepared meals is under Meals
     const prepared = shelf(page, "prepared");
     await expect(prepared.locator(".inv-tile")).toHaveCount(3);
     // (in the order of their use-by dates, whichever that is)
