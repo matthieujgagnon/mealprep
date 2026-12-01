@@ -7,9 +7,13 @@
 // tapping a price says which. The cheapest store for an item has its price in
 // green; the cheapest store overall is outlined in green, first.
 // Design: the "Store compare" mockup Matt approved (Nov 30 2026).
+// Over the cards, StoreSplit: the stores you'll go to, the cheapest single
+// store and the cheapest split (the "Split Stores" mockup, Dec 1 2026); the
+// cards then show only the stores you ticked.
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../api.js";
-import { compareStores } from "../lib/storeCompare.js";
+import { compareStores, loadSplitPrefs, saveSplitPrefs, splitStores } from "../lib/storeCompare.js";
+import { StoreSplit } from "./StoreSplit.jsx";
 import { colorOfStore, readStoreColors, textOn } from "../lib/storeColors.js";
 import { displayQuantity } from "../lib/groceryQuantity.js";
 import { capitalize, formatAmount } from "../lib/groceryList.js";
@@ -77,20 +81,58 @@ function PriceCell({ row, low }) {
   );
 }
 
+// The split rules (stores you skip, most stops, the minimum an extra stop
+// saves), kept in this browser and shared by every Compare on the page.
+let splitPrefs = null;
+const prefListeners = new Set();
+export function useSplitPrefs() {
+  const [prefs, setPrefs] = useState(() => (splitPrefs ??= loadSplitPrefs()));
+  useEffect(() => {
+    prefListeners.add(setPrefs);
+    return () => prefListeners.delete(setPrefs);
+  }, []);
+  const update = (next) => {
+    splitPrefs = next;
+    saveSplitPrefs(next);
+    for (const fn of prefListeners) fn(next);
+  };
+  return [prefs, update];
+}
+
+// The list as Compare prices it: { key, core, name, label, size, parts }.
+export function compareItems(items) {
+  return items.map((i) => ({ key: i.key, core: i.core, name: i.name, label: capitalize(i.label ?? i.name), size: sizeOf(i), parts: i.parts }));
+}
+
+// The list's cheapest split for the grocery list's "Save $X" line: null until
+// the prices are in, else splitStores' answer.
+export function useStoreSplit(items, deals) {
+  const prices = useComparePrices();
+  const [prefs] = useSplitPrefs();
+  const list = useMemo(() => compareItems(items), [items]);
+  return useMemo(() => {
+    if (!prices || list.length === 0) return null;
+    const result = compareStores(list, { deals, lastSeen: prices.lastSeen, quebec: prices.quebec });
+    return splitStores(list, result, prefs);
+  }, [list, prices, deals, prefs]);
+}
+
 // items: the shopping list's items; deals: this week's deals still running
-// (the list's own, from useDeals).
-export function StoreCompare({ items, deals }) {
+// (the list's own, from useDeals). onUseSplit(split, list): "Use this split"
+// (a promise; no button without it).
+export function StoreCompare({ items, deals, onUseSplit }) {
   const prices = useComparePrices();
   const colors = useMemo(readStoreColors, []);
+  const [prefs, setPrefs] = useSplitPrefs();
+  const [using, setUsing] = useState(false);
 
-  const list = useMemo(
-    () => items.map((i) => ({ key: i.key, name: i.name, label: capitalize(i.label ?? i.name), size: sizeOf(i), parts: i.parts })),
-    [items],
-  );
+  const list = useMemo(() => compareItems(items), [items]);
   const result = useMemo(
     () => (prices ? compareStores(list, { deals, lastSeen: prices.lastSeen, quebec: prices.quebec }) : null),
     [list, prices, deals],
   );
+  const split = useMemo(() => (result ? splitStores(list, result, prefs) : null), [list, result, prefs]);
+  const labels = useMemo(() => new Map(list.map((i) => [i.key, i.label])), [list]);
 
   if (!result) {
     return (
@@ -104,8 +146,29 @@ export function StoreCompare({ items, deals }) {
   if (result.stores.length === 0) return <p className="riso-empty">{t("grocery.compare.noStores")}</p>;
 
   const bestTotal = result.stores.find((s) => s.store === result.best)?.total;
+  const shown = result.stores.filter((s) => !prefs.skip.includes(s.store));
+  const takeSplit =
+    onUseSplit &&
+    (async () => {
+      setUsing(true);
+      try {
+        await onUseSplit(split.split, list);
+      } finally {
+        setUsing(false);
+      }
+    });
   return (
     <div className="riso-compare">
+      <StoreSplit
+        stores={result.stores.map((s) => s.store)}
+        split={split}
+        prefs={prefs}
+        onPrefs={setPrefs}
+        labelOf={(key) => labels.get(key) ?? key}
+        onUse={takeSplit}
+        using={using}
+      />
+      {shown.length > 0 && <h3 className="riso-split-every">{t("grocery.compare.split.everyStore")}</h3>}
       <div className="riso-compare-key">
         <span>
           <i className="sale" />
@@ -119,7 +182,7 @@ export function StoreCompare({ items, deals }) {
       </div>
       <div className="riso-compare-scroller" tabIndex={0} aria-label={t("grocery.compare.aria")}>
         <div className="riso-compare-stores">
-          {result.stores.map((s) => {
+          {shown.map((s) => {
             const best = s.store === result.best;
             const color = colorOfStore(colors, s.store);
             return (
