@@ -155,6 +155,8 @@ describe("freshWords", () => {
     expect(freshWords(8)).toEqual({ kind: "days", count: 8, tone: "green" });
     expect(freshWords(14)).toEqual({ kind: "weeks", count: 2, tone: "green" });
     expect(freshWords(59)).toEqual({ kind: "weeks", count: 8, tone: "green" });
-    expect(freshWords(60)).toEqual({ kind: "keeps", tone: "green" });
+    expect(freshWords(60)).toEqual({ kind: "months", count: 2, tone: "green" });
+    expect(freshWords(364)).toEqual({ kind: "months", count: 12, tone: "green" });
+    expect(freshWords(365)).toEqual({ kind: "year", tone: "green" });
   });
 });

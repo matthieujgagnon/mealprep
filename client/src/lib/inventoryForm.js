@@ -101,7 +101,8 @@ export function lineForDays(days) {
 // The freshness word on an Inventory row or tile, and its soft colour (Matt's Inventory refresh,
 // Dec 2026: words instead of the life strip). The same bands as `lineForDays`: pink within 3 days
 // (the use-by day itself included) or expired, yellow within a week, green after. `kind` picks the
-// words: expired, today, days (up to 13), weeks (up to 59 days), keeps (60 days or more).
+// words: expired, today, days (up to 13), weeks (up to 59 days), months (up to a year), year
+// (a year or more: "1 year +"). Matt found "Keeps" unclear, so a long date says how long too.
 // No date, null: no label.
 export function freshWords(days) {
   if (days == null) return null;
@@ -110,7 +111,8 @@ export function freshWords(days) {
   if (days === 0) return { kind: "today", tone };
   if (days < 14) return { kind: "days", count: days, tone };
   if (days < 60) return { kind: "weeks", count: Math.floor(days / 7), tone };
-  return { kind: "keeps", tone };
+  if (days < 365) return { kind: "months", count: Math.floor(days / 30), tone };
+  return { kind: "year", tone };
 }
 
 // Which sentence goes under the use-by chips.

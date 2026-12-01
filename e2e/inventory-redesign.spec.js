@@ -347,11 +347,11 @@ test("Compact rows and Tiles: photo, name and amount; how fresh in words; Eat fi
   await expect(card("Bbq sauce")).toHaveClass(/expired/);
   await expect(card("Bbq sauce").locator(".inv-fresh.pink")).toHaveText("Expired");
   await expect(card("Bbq sauce").locator(".inv-qty")).toHaveText("¼ cup");
-  // How fresh, in words: pink within 3 days, yellow within a week, green after; Keeps from 2 months.
+  // How fresh, in words: pink within 3 days, yellow within a week, green after; months from 2 months, then "1 year +".
   await expect(card("Cilantro").locator(".inv-fresh.pink")).toHaveText("2 days");
   await expect(card("Greek yogurt").locator(".inv-fresh.yellow")).toHaveText("6 days");
   await expect(card("Eggs").locator(".inv-fresh.green")).toHaveText("2 weeks");
-  await expect(card("Basmati rice").locator(".inv-fresh.green")).toHaveText("Keeps");
+  await expect(card("Basmati rice").locator(".inv-fresh.green")).toHaveText("1 year +");
   // No date, no label. The old life strip is gone.
   await expect(card("Xylo widget").locator(".inv-fresh")).toHaveCount(0);
   await expect(page.locator(".inv-row-strip")).toHaveCount(0);
@@ -378,7 +378,7 @@ test("Compact rows and Tiles: photo, name and amount; how fresh in words; Eat fi
   await page.getByRole("button", { name: "Tiles" }).click();
   const tile = (name) => page.locator(".inv-tile").filter({ hasText: name });
   await expect(tile("Bbq sauce").locator(".inv-fresh.pink")).toHaveText("Expired");
-  await expect(tile("Basmati rice").locator(".inv-fresh.green")).toHaveText("Keeps");
+  await expect(tile("Basmati rice").locator(".inv-fresh.green")).toHaveText("1 year +");
   await expect(tile("Xylo widget").locator(".inv-fresh")).toHaveCount(0);
   await expect(tile("Eggs").locator(".inv-fresh")).toHaveText("2 weeks");
   expect(await tile("Basmati rice").locator(".inv-tile-well").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(255, 255, 255)");

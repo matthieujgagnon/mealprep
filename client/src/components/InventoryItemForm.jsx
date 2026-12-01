@@ -419,11 +419,10 @@ export function InventoryItemForm({
       : leftoverRecipe?.fridgeLifeDays && leftoverRecipe.fridgeLifeDays !== FRIDGE_DAYS
       ? t("cooked.leftovers.keepDays", { count: leftoverKeepDays(leftoverRecipe, "fridge") })
       : t("cookMode.fridgeRange");
-  const cards = leftover
-    ? storage.filter((s) => s.id === "fridge" || s.id === "freezer")
-    : edit
-    ? storage.filter((s) => opts[s.id] || s.id === item.location)
-    : storage;
+  // Anything else can be kept in any of the three, editing too (Matt, Dec 1 2026: vol-au-vent
+  // shells live in the pantry even though the USDA only gives them a fridge and a freezer time).
+  // A place with no USDA time just shows no range.
+  const cards = leftover ? storage.filter((s) => s.id === "fridge" || s.id === "freezer") : storage;
   const canFreeze = edit && item.location !== "freezer" && (leftover || !!opts.freezer);
   const canThaw = edit && leftover && item.location === "freezer";
   const plannable = recipes.filter((r) => !r.isPlaceholder);
