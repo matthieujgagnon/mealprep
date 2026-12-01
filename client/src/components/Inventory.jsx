@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useDndMonitor } from "@dnd-kit/core";
 import { arrayMove } from "@dnd-kit/sortable";
 import { api } from "../api.js";
+import { useMediaQuery } from "../hooks/useMediaQuery.js";
+import { TOUCH_SCREEN } from "../lib/homeScreens.js";
 import { daysUntil } from "../lib/pantryInventory.js";
 import { leftoverExpiry } from "../lib/leftovers.js";
 import { onShelf, shelfSetOf } from "../lib/shelves.js";
@@ -131,6 +133,9 @@ function layoutPayload(sections, change) {
 // misread brand names) that nothing is added until each row has been checked,
 // edited or switched off there. Cancelling the sheet adds nothing, and the
 // items stay here to review again without reading the receipt twice.
+// The files the server's receipt reader takes (server/src/routes/receipts.js).
+const RECEIPT_TYPES = ["application/pdf", "image/jpeg", "image/png", "image/webp"];
+
 function ReceiptScanPanel({ onRequestInventoryAdd, onDone }) {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState(null);
@@ -144,10 +149,13 @@ function ReceiptScanPanel({ onRequestInventoryAdd, onDone }) {
     if (added?.length) onDone?.();
   }
 
-  async function handleFile(e) {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
+  // One reader for both ways in: the file picker and a file dropped on the zone.
+  async function readFile(file) {
+    if (!file || uploading) return;
+    if (!RECEIPT_TYPES.includes(file.type)) {
+      setError(t("inventory.receiptWrongType"));
+      return;
+    }
     setUploading(true);
     setError(null);
     try {
@@ -161,14 +169,72 @@ function ReceiptScanPanel({ onRequestInventoryAdd, onDone }) {
     }
   }
 
+  function handleFile(e) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    readFile(file);
+  }
+
+  // Drag and drop: the dashed zone takes a dropped photo or PDF. While the panel is
+  // open, a file dropped anywhere else is ignored instead of the browser opening it
+  // in place of the app.
+  const [dragging, setDragging] = useState(false);
+  const touchScreen = useMediaQuery(TOUCH_SCREEN); // a phone has nothing to drag, so its hint says choose
+  const dragDepth = useRef(0);
+  useEffect(() => {
+    const stop = (e) => {
+      if (e.dataTransfer?.types?.includes("Files")) e.preventDefault();
+    };
+    window.addEventListener("dragover", stop);
+    window.addEventListener("drop", stop);
+    return () => {
+      window.removeEventListener("dragover", stop);
+      window.removeEventListener("drop", stop);
+    };
+  }, []);
+  const hasFiles = (e) => e.dataTransfer?.types?.includes("Files");
+  const dropProps = {
+    onDragEnter: (e) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      dragDepth.current += 1;
+      setDragging(true);
+    },
+    onDragOver: (e) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = uploading ? "none" : "copy";
+    },
+    onDragLeave: () => {
+      dragDepth.current = Math.max(0, dragDepth.current - 1);
+      if (dragDepth.current === 0) setDragging(false);
+    },
+    onDrop: (e) => {
+      e.preventDefault();
+      dragDepth.current = 0;
+      setDragging(false);
+      readFile(e.dataTransfer.files?.[0]);
+    },
+  };
+
   return (
     <div className="riso-receipt">
-      <label className={`riso-receipt-drop${uploading ? " busy" : ""}`}>
-        <span className="riso-receipt-drop-title">{t("inventory.receiptLabel")}</span>
-        <span className="riso-receipt-drop-hint">{uploading ? t("inventory.reading") : t("inventory.receiptHint")}</span>
+      <label
+        className={`riso-receipt-drop${uploading ? " busy" : ""}${dragging ? " dragging" : ""}`}
+        {...dropProps}
+      >
+        <span className="riso-receipt-drop-icon" aria-hidden="true">⤓</span>
+        <span className="riso-receipt-drop-title">
+          {dragging ? t("inventory.receiptDropNow") : t("inventory.receiptLabel")}
+        </span>
+        <span className="riso-receipt-drop-hint">{uploading
+            ? t("inventory.reading")
+            : touchScreen
+              ? t("inventory.receiptHint")
+              : t("inventory.receiptHintDrop")}</span>
         <input
           type="file"
-          accept="application/pdf,image/jpeg,image/png,image/webp"
+          accept={RECEIPT_TYPES.join(",")}
           onChange={handleFile}
           disabled={uploading}
         />

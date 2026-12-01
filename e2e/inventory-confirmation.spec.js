@@ -116,6 +116,43 @@ test("a receipt goes through the same sheet, and cancelling it adds nothing", as
   expect((await inventory(page)).map((i) => i.name)).toEqual(["Milk"]);
 });
 
+// Drag and drop: a PDF dropped on the dashed zone is read like a chosen file; a file the
+// reader can't take is refused before anything is sent.
+test("a receipt dropped on the zone is read, and a wrong file is refused", async ({ page }) => {
+  await signUp(page);
+  let reads = 0;
+  await page.route("**/api/receipts/parse", (route) => {
+    reads += 1;
+    return route.fulfill({ json: { items: [{ name: "Milk", quantity: 1 }] } });
+  });
+  await page.getByRole("button", { name: "Inventory", exact: true }).click();
+  await page.getByRole("button", { name: "Scan receipt" }).click();
+  const zone = page.locator(".riso-receipt-drop");
+  await expect(zone).toContainText("Drag a photo or PDF of your receipt here");
+
+  const dropFile = async (name, type) => {
+    const dt = await page.evaluateHandle(([n, t]) => {
+      const d = new DataTransfer();
+      d.items.add(new File(["x"], n, { type: t }));
+      return d;
+    }, [name, type]);
+    await zone.dispatchEvent("dragenter", { dataTransfer: dt });
+    await expect(zone).toHaveClass(/dragging/);
+    await expect(zone).toContainText("Drop it here to read it");
+    await zone.dispatchEvent("drop", { dataTransfer: dt });
+  };
+
+  await dropFile("notes.txt", "text/plain");
+  await expect(page.locator(".riso-receipt .riso-confirm-error")).toContainText("That file can't be read");
+  expect(reads).toBe(0);
+
+  await dropFile("receipt.pdf", "application/pdf");
+  await expect(page.locator(".riso-confirm .riso-confirm-row")).toHaveCount(1);
+  expect(reads).toBe(1);
+  await cancelAdd(page);
+  expect(await inventory(page)).toHaveLength(0);
+});
+
 test.describe("grocery rows", () => {
   async function seed(page, userId) {
     const deal = await prisma.flyerDeal.create({

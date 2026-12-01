@@ -2232,6 +2232,18 @@ button.inv-qty:focus-visible {
   cursor: pointer;
 }
 
+.riso-receipt-drop.dragging {
+  border-color: var(--riso-accent);
+  border-style: solid;
+  background: var(--riso-accent-tint);
+  transform: scale(1.01);
+}
+
+.riso-receipt-drop-icon {
+  font-size: 22px;
+  line-height: 1;
+}
+
 .riso-receipt-drop.busy {
   opacity: 0.6;
   cursor: progress;
