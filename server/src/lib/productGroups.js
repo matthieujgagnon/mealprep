@@ -36,6 +36,7 @@ const PORK = String.raw`(pork|porc)`;
 const BREADED = String.raw`(breaded|battered|crusted|crispy|tempura|popcorn|coconut|panko|pane[es]?s?|enrobe[es]?s?|croustillant[es]?|nuggets?|croquettes?|fingers?|strips?|lanieres|bites|bouchees|fish ?(and|&) ?chips|fish sticks?|batonnets?)`;
 const COOKED = String.raw`(cooked|cuite?s?|roasted|roti[es]?s?|rotisserie|bbq|barbecue|grilled|grille[es]?s?|fully cooked|precooked|precuite?s?)`;
 
+const TURKEY = /(?<![a-z])(turkey|dinde|dindon)(?![a-z])/;
 const HAM = /(?<![a-z])(ham|jambon|picnic)(?![a-z])/;
 // A ham of 2.5 kg or more that doesn't say boneless is a whole ham.
 function bigHam(t) {
@@ -86,13 +87,23 @@ export const PRODUCT_GROUPS = [
   },
 
   // ---- Meat & poultry -------------------------------------------------------
+  // Sliced deli meats first (ham has its own deli group below): sliced
+  // turkey breast or roast beef is a cold cut, never raw turkey or a roast.
+  {
+    id: "cold-cuts", part: "protein", aisles: ["meat", "deli"],
+    test: (t) =>
+      !HAM.test(t) &&
+      /(?<![a-z])(sliced|shaved|thin sliced|tranche[es]?s?|en tranches|cold cuts|viandes? froides?|charcuteries?|smoked meat|viande fumee|pastrami|salami|pepperoni|prosciutto|bologna|baloney|mortadelle|mortadella|capicollo|cappicola|roast beef|rosbif|deli)(?![a-z])/.test(t),
+  },
   { id: "chicken-breaded", part: "protein", aisles: ["meat", "frozen", "deli"], test: (t) => has(CHICKEN).test(t) && (has(BREADED).test(t) || /(?<![a-z])(burgers?|kievs?|cordon bleu)(?![a-z])/.test(t)) },
   { id: "chicken-cooked", part: "protein", aisles: ["meat", "deli", "frozen"], test: (t) => has(CHICKEN).test(t) && has(COOKED).test(t) },
   { id: "chicken-wings", part: "protein", aisles: ["meat", "frozen"], test: (t) => has(CHICKEN).test(t) && /(?<![a-z])(wings?|ailes?|ailerons?)(?![a-z])/.test(t) },
   { id: "chicken-ground", part: "protein", aisles: ["meat", "frozen"], test: (t) => has(CHICKEN).test(t) && /(?<![a-z])(ground|hache)(?![a-z])/.test(t) },
   { id: "chicken-whole", part: "protein", aisles: ["meat", "frozen"], test: (t) => has(CHICKEN).test(t) && /(?<![a-z])(whole|entiers?|cornish hens?|poussins?)(?![a-z])/.test(t) },
   { id: "chicken-parts", part: "protein", aisles: ["meat", "frozen"], test: (t) => has(CHICKEN).test(t) || /(?<![a-z])(drumsticks?|pilons?|hauts? de cuisses?)(?![a-z])/.test(t) },
-  { id: "turkey", part: "protein", aisles: ["meat", "frozen"], test: (t) => /(?<![a-z])(turkey|dinde|dindon)(?![a-z])/.test(t) },
+  { id: "turkey-ground", part: "protein", aisles: ["meat", "frozen"], test: (t) => TURKEY.test(t) && /(?<![a-z])(ground|hachee?s?)(?![a-z])/.test(t) },
+  { id: "turkey-whole", part: "protein", aisles: ["meat", "frozen"], test: (t) => TURKEY.test(t) && /(?<![a-z])(whole|entieres?|young|grade a|catégorie a|categorie a)(?![a-z])/.test(t) && !/(?<![a-z])(breasts?|poitrines?|thighs?|cuisses?|drumsticks?|pilons?)(?![a-z])/.test(t) },
+  { id: "turkey", part: "protein", aisles: ["meat", "frozen"], test: (t) => TURKEY.test(t) },
   { id: "bacon", part: "protein", aisles: ["meat", "deli"], test: (t) => /(?<![a-z])(bacon|lardons?|pancetta)(?![a-z])/.test(t) },
   { id: "sausages", part: "protein", aisles: ["meat", "deli", "frozen"], test: (t) => /(?<![a-z])(sausages?|saucisses?|saucissons?|chorizo|merguez|wieners?|hot dogs?|kielbasa)(?![a-z])/.test(t) },
   // Ham by form: a ham steak, sliced deli ham, a bone-in whole ham and a
@@ -114,6 +125,7 @@ export const PRODUCT_GROUPS = [
   { id: "pork-ribs", part: "protein", aisles: ["meat", "frozen"], test: (t) => /(?<![a-z])(ribs?|cotes levees)(?![a-z])/.test(t) },
   { id: "pork-chops", part: "protein", aisles: ["meat", "frozen"], test: (t) => has(PORK).test(t) && /(?<![a-z])(chops?|cotelettes?)(?![a-z])/.test(t) },
   { id: "pork-roast", part: "protein", aisles: ["meat", "frozen"], test: (t) => has(PORK).test(t) && /(?<![a-z])(roasts?|roti|loin|longe|tenderloin|filet|shoulder|epaule|soc|butt)(?![a-z])/.test(t) },
+  { id: "pork-ground", part: "protein", aisles: ["meat", "frozen"], test: (t) => has(PORK).test(t) && /(?<![a-z])(ground|hache)(?![a-z])/.test(t) },
   { id: "pork", part: "protein", aisles: ["meat", "frozen"], test: (t) => has(PORK).test(t) },
   { id: "beef", part: "protein", aisles: ["meat", "frozen"], test: (t) => has(BEEF).test(t) },
   { id: "lamb", part: "protein", aisles: ["meat", "frozen"], test: (t) => /(?<![a-z])(lamb|agneau)(?![a-z])/.test(t) },

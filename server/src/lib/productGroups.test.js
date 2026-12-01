@@ -28,6 +28,17 @@ describe("product groups", () => {
     expect(group("Bone-in ham, half", "ham")).toBe("ham-whole");
   });
 
+  it("keeps sliced deli meats, ground meat and whole birds apart from raw cuts", () => {
+    expect(group("Poitrine de dinde tranchée, 175 g | Sliced turkey breast", "turkey breast")).toBe("cold-cuts");
+    expect(group("Roast beef, shaved, 300 g", "roast beef")).toBe("cold-cuts");
+    expect(group("Smoked meat Lester's, 375 g", "smoked meat")).toBe("cold-cuts");
+    expect(group("Poitrine de dinde | Turkey breast", "turkey breast")).toBe("turkey");
+    expect(group("Dinde entière congelée catégorie A | Frozen young turkey", "turkey")).toBe("turkey-whole");
+    expect(group("Dinde hachée extra-maigre | Extra lean ground turkey, 450 g", "ground turkey")).toBe("turkey-ground");
+    expect(group("Porc haché maigre | Lean ground pork", "ground pork")).toBe("pork-ground");
+    expect(group("Boeuf haché mi-maigre | Medium ground beef", "ground beef")).toBe("beef-ground");
+  });
+
   it("sorts fish and other seafood", () => {
     expect(group("Filet de saumon de l'Atlantique | Atlantic salmon fillet")).toBe("fish");
     expect(group("Saumon fumé, 200 g | Smoked salmon")).toBe("fish-smoked");
