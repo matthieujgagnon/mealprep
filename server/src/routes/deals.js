@@ -53,12 +53,16 @@ export function lastSixMonths(now = new Date()) {
 //                 monthly Quebec average) - the first one that exists
 //   history     - one bar per month for the detail chart; for "quebec",
 //                 StatCan's last six published months
-//   usualPrice  - the middle of the past weeks' prices, this week left out:
+//   usualPrice  - the middle of this store's past weeks' prices, this week left out:
 //                 what "save $X" is measured from when the flyer prints no
 //                 regular price (never the 6-month high)
-//   pastLow     - the lowest price before this week, so "lowest in 6
+//   pastLow     - this store's lowest price before this week, so "lowest in 6
 //                 months" means lower than every earlier week
 //   pastWeeks   - how many earlier weeks those two rest on
+//   storeWeeks  - this product at this deal's store only, one price per
+//                 week (the lowest that week), oldest first, up to 8 weeks,
+//                 this week last: the open card's history, which never
+//                 mixes in another store or an empty month
 //   isNew       - true when none of the three exists yet.
 // `fixes` are a person's corrections from the product database.
 export function withPriceHistory(deals, history, now = new Date(), baselines = [], fixes = null) {
@@ -73,18 +77,27 @@ export function withPriceHistory(deals, history, now = new Date(), baselines = [
   return deals.map((deal) => {
     const compare = comparablePrice(deal);
     if (!compare) return deal;
-    const base = { ...deal, comparePrice: compare.price, compareBasis: compare.basis };
-
     const found = findHistory(deal, index);
+    const base = {
+      ...deal,
+      comparePrice: compare.price,
+      compareBasis: compare.basis,
+      storeWeeks: storeWeeks(found ? found.entries : [], deal.store, thisWeek, compare.price),
+    };
+
     if (found) {
       const series = monthlySeries(found.entries, months);
       const last = series[series.length - 1];
       last.price = last.price == null ? compare.price : Math.min(last.price, compare.price);
       const prices = [...found.entries.map((e) => e.price), compare.price];
-      const past = found.entries.filter((e) => e.week !== thisWeek);
+      // What "usual" and "lowest before" mean is this store's own past
+      // weeks: another store's pack of the same food (a smaller, pricier
+      // one) never makes this one look like a saving.
+      const own = found.entries.filter((e) => e.store === deal.store);
+      const past = own.filter((e) => e.week !== thisWeek);
       return {
         ...base,
-        usualPrice: usualPrice(found.entries, thisWeek),
+        usualPrice: usualPrice(own, thisWeek),
         pastLow: past.length ? Math.min(...past.map((e) => e.price)) : null,
         pastWeeks: new Set(past.map((e) => e.week)).size,
         isNew: false,
@@ -117,6 +130,22 @@ export function withPriceHistory(deals, history, now = new Date(), baselines = [
     series[series.length - 1].price = compare.price;
     return { ...base, isNew: true, history: series };
   });
+}
+
+const STORE_WEEKS = 8;
+// One price per week at `store` (the lowest), this week's price last:
+// [{ week: "2026-11-26", price }]. The week is the day it starts, in UTC.
+export function storeWeeks(entries, store, thisWeek, price) {
+  const byWeek = new Map();
+  for (const e of entries) {
+    if (e.store !== store || e.week >= thisWeek) continue;
+    byWeek.set(e.week, Math.min(byWeek.get(e.week) ?? Infinity, e.price));
+  }
+  byWeek.set(thisWeek, price);
+  return [...byWeek.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .slice(-STORE_WEEKS)
+    .map(([week, p]) => ({ week: new Date(week * 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10), price: p }));
 }
 
 async function attachPriceHistory(userId, deals, baselines, fixes) {

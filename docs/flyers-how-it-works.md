@@ -56,7 +56,9 @@ If neither exists, the deal is marked **New · no history yet**.
 
 **Prices are compared on the same footing.** A pack price becomes a per-lb or per-L price from its size: *Butter, 454 g* at $4.99 is $4.99/lb. A counted bag becomes a price per item (new): a "5 un." avocado bag at $4.50 is $0.90 each. Eggs stay per dozen.
 
-**The 6-month chart** shows each month's lowest price. **Low / high** are the lowest and highest prices over those weeks, this week included. **Usual price** (`usualPrice`, new) is the middle of the past weeks' prices (each week counted once at its lowest), this week left out. **Past low** (`pastLow`) is the lowest price before this week, and `pastWeeks` says how many earlier weeks there are. With only this week's price there is no lowest, average or highest to show, so the card says so instead of repeating the same price three times.
+**Low / high** are the lowest and highest prices over those weeks, this week included (the range can span stores). **Usual price** (`usualPrice`) is the middle of **this store's own** past weeks' prices (each week counted once at its lowest), this week left out, and **past low** (`pastLow`, with `pastWeeks`) is this store's lowest before this week. Since Dec 1 2026 neither reads another store: a smaller, pricier pack of the same food at another store made a boneless ham look 52% off. A store with no weeks of its own has no usual price, so its saving can only come from the flyer's printed regular price.
+
+**The open card** (Deal card mockup, Dec 1 2026) shows, for the product it leads with: one verdict (`dealVerdict`) with the saving in dollars (`itemSaving`, `lib/savings.js`) and whether another store has the same kind for less; the same kind at every store, cheapest per lb first; the other kinds of the same food (cards split by product group) as links; and **this product's weeks at this store only** (`storeWeeks`, up to 8, this week last), with Quebec's latest average as one line. The 6 monthly bars and the Lowest / Average / Highest boxes are gone: empty months and another store's whole ham made them contradict the price.
 
 ## 3. How the deals actually work
 

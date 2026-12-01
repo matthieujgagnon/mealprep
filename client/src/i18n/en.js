@@ -1893,6 +1893,28 @@ export const en = {
     stripAt: "at {store}",
     stripItems: { one: "{count} item to buy", other: "{count} items to buy" },
     // A card split by product group is named after it (lib/flyerIngredients.js groupName).
+    // The open card (FlyerDeals.jsx IngredientCard): the verdict, the same
+    // kind at every store, other kinds, and this store's weeks.
+    card: {
+      save: "Save {amount}",
+      saveRegular: "Save {amount} · regular {price}",
+      saveUsual: "Save {amount} · usually {price}",
+      cheaper: "{store} has the same kind for less, below.",
+      cheaperPer: "{store} has the same kind for less {per}, below.",
+      cheapest: { one: "The cheapest this week.", other: "The cheapest of {count} stores this week." },
+      addAt: "+ Add to list at {store}",
+      onListAt: "✓ On your list at {store}",
+      sameKind: "{name} this week",
+      cheapestFirst: "cheapest first",
+      cheapestFirstPer: "cheapest {per} first",
+      thisOne: "this one",
+      otherKinds: "Other kinds on sale",
+      historyTitle: "This one at {store}",
+      thisWeek: "This week",
+      historyWeeks: { one: "1 week of flyers so far.", other: "{count} weeks of flyers so far. More fill in as flyers come." },
+      historyFirst: "The first week we've seen it at {store}. More weeks fill in as flyers come.",
+      quebec: "Quebec's average in {month}: {price} (Statistics Canada).",
+    },
     groupName: {
       "ham-steak": "Ham steak",
       "ham-deli": "Sliced ham",
@@ -2424,7 +2446,7 @@ export const en = {
           "The green strip at the top shows what the app saved you this month: the sale items you bought, counted at Done shopping on the Grocery list. [[everyTrip]] lists this month's trips and a bar for each of the last four months. Beside it are your last trip and what your grocery list costs now at its cheapest store (or how many items you have to buy, when no store prices them all); Compare → opens Compare my list.",
           "The settings button [[flyerSettings]] holds the import: under [[settings]], set your postal code and pick your stores. With auto-import on, the app imports every Thursday. [[importNow]] does it any time. [[checkImport]] shows what the last import found and what it could compare. The stores' own flyers and Clear all deals are there too. The line under the title says where the flyers come from and how the last import went (in red when it failed).",
           "There is one card per ingredient. It shows the store with the best price (its saving when it is on sale), the price, its saving ([[lowPill]] when it is the lowest in 6 months), what kind of food it is and how many other stores have it. [[quickList]] puts it on your grocery list under that store; again takes it off.",
-          "Tap a card to see every store, the French names and the 6-month price range, with + List for each store.",
+          "Tap a card to open it. On top, one verdict in plain words with the saving in dollars (against the flyer's regular price, or the store's usual price) and a button that adds it to your list at that store. Then the same kind of product at every store, cheapest per lb first, each with + List; the one the verdict is about is in yellow. Other kinds of the same food (whole ham next to sliced ham) are links that open their own card. At the bottom, this product's price at this store, one bar a week for the weeks we have, and Quebec's average when Statistics Canada has one.",
           "Pick a kind of food with [[kindChips]] (Protein, Starch, Veg, Fruit or Other), one store, or search the flyers. Sort by [[rankBest]], [[rankGap]], [[rankCheapest]] or [[rankAz]]. The page shows 24 cards, then Show more.",
           "A deal's details give a verdict: [[verdictStockUp]], [[verdictBuy]], [[verdictSkip]], [[verdictFair]] or [[verdictUnknown]]. The Questions and answers section explains how. Watch a deal there with the star [[watch]].",
           "[[uploadFlyer]] lets you add a store's flyer as a PDF or photo. Google Gemini reads it and pulls out the deals. Each account can have a limited number of files read a day, flyers and receipts together. The app says so when you reach it, and the count starts again the next day.",

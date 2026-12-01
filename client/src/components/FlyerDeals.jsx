@@ -10,6 +10,7 @@ import { quebecDay } from "../lib/quebecDay.js";
 import { StoreCompare, useComparePrices } from "./StoreCompare.jsx";
 import { applySplit } from "../lib/applySplit.js";
 import { SavingsHistorySheet, monthName, useSavingsSummary } from "./Savings.jsx";
+import { itemSaving } from "../lib/savings.js";
 import {
   brandOf,
   buildIngredients,
@@ -889,13 +890,6 @@ function CoverPhoto({ deal }) {
   );
 }
 
-// "30% UNDER QC AVG": a no-history deal against Quebec's average price.
-function baselineVerdict({ pct }) {
-  if (pct <= -1) return t("flyers.baselineUnder", { pct: -pct });
-  if (pct >= 1) return t("flyers.baselineOver", { pct });
-  return t("flyers.baselineSame");
-}
-
 // One test for "good price" everywhere a deal is judged: in the lowest 40%
 // of its own 6-month range when it has one, else well under Quebec's
 // average. The Quebec banner and the chart's verdict both use it, so they
@@ -912,143 +906,61 @@ function quebecHeadline(baseline, good) {
   return baseline.verdict === "high" ? t("flyers.headlinePricier") : t("flyers.headlineNear");
 }
 
-// Lowest / average / highest over the 6 months.
-function historyStats(deal) {
-  const history = deal.history || [];
-  const prices = history.map((m) => m.price).filter((p) => p != null);
-  return {
-    history,
-    low: deal.sixMonthLow ?? (prices.length ? Math.min(...prices) : null),
-    high: deal.sixMonthHigh ?? (prices.length ? Math.max(...prices) : null),
-    avg: prices.length ? prices.reduce((a, b) => a + b, 0) / prices.length : null,
-  };
+// "Save $3.50 · regular $15.49": the saving on one pack (or one lb for a
+// price per lb) in dollars, from the one savings count (lib/savings.js).
+function savingLine(deal) {
+  const s = itemSaving(deal);
+  if (!s) return null;
+  const per = deal.unitBasis && deal.unitBasis !== "each" ? `/${deal.unitBasis}` : "";
+  const amount = `${money(s.saved)}${per}`;
+  if (s.usual == null) return t("flyers.card.save", { amount });
+  return t(s.basis === "regular" ? "flyers.card.saveRegular" : "flyers.card.saveUsual", { amount, price: `${money(s.usual)}${per}` });
 }
 
-const BAR_MAX = 96;
-const BAR_MIN = 26;
+const HIST_MAX = 72;
+const HIST_MIN = 18;
 
-// The open card's price history (Flyers v4 update): Quebec's average,
-// the last 6 months as bars (0 to the 6-month high) and the lowest,
-// average and highest prices.
-function PriceHistory({ deal }) {
-  const meter = meterFor(deal);
-  const good = isGoodPrice(deal);
+// The open card's history: this product at this store only, one bar a week
+// (GET /api/deals storeWeeks), never an empty month or another store's
+// product. Quebec's average, when Statistics Canada has one, is one line.
+function StoreWeeks({ deal, good }) {
+  const weeks = deal.storeWeeks || [];
   const basis = compareBasisOf(deal);
-  const { history, low, high, avg } = historyStats(deal);
-  const quebecRange = deal.rangeSource === "quebec";
-  const ownHistory = !deal.isNew && !quebecRange && history.some((m) => m.price != null);
+  const max = Math.max(...weeks.map((w) => w.price), 0) || 1;
   const b = deal.baseline;
-  // Statistics Canada's monthly Quebec average, drawn as a line on each
-  // month, so every chart has 6 months to compare with from day one -
-  // even before the weekly imports have built a history of their own.
-  const qcByMonth = new Map(!quebecRange && b?.history ? b.history.map((m) => [m.month, m.price]) : []);
-  const qcPrices = [...qcByMonth.values()].filter((p) => p != null);
-  const showChart = ownHistory || quebecRange || qcPrices.length > 0;
-  const scaleMax = Math.max(high ?? 0, ...qcPrices, ...history.map((m) => m.price ?? 0)) || 1;
-  const height = (price) => Math.max(BAR_MIN, Math.round((price / scaleMax) * BAR_MAX));
-  const qcStats = qcPrices.length
-    ? { low: Math.min(...qcPrices), high: Math.max(...qcPrices), avg: qcPrices.reduce((a, c) => a + c, 0) / qcPrices.length }
-    : null;
-  const stats = ownHistory || quebecRange ? { low, avg, high, qc: false } : qcStats ? { ...qcStats, qc: true } : null;
-  const weeks = deal.historyWeeks;
-  const unit = unitLabel(basis);
-
   return (
-    <div className="riso-ing-history">
-      {b && (
-        <div className={`riso-ing-qc${good ? " good" : ""}`}>
-          <div className="riso-ing-qc-top">
-            <span className="riso-ing-qc-label">{t("flyers.quebecAverage", { month: monthLabel(b.month).toUpperCase() })}</span>
-            <strong>
-              {money(b.price)}/{b.basis || basis}
-            </strong>
-          </div>
-          <p className="riso-ing-qc-line">
-            <b>{quebecHeadline(b, good)}</b>
-            {" · "}
-            {quebecCompare(b)}
-          </p>
-          <p className="riso-ing-qc-source">{t("flyers.statcanSource", { product: statcanName(b) })}</p>
-        </div>
-      )}
-      {showChart ? (
+    <section className="riso-ing-weeks" aria-label={t("flyers.card.historyTitle", { store: deal.store })}>
+      <h5 className="riso-ing-section-title">
+        {t("flyers.card.historyTitle", { store: deal.store })} <small>· {unitLabel(basis)}</small>
+      </h5>
+      {weeks.length > 1 ? (
         <>
-          <div className="riso-ing-chart-head">
-            <span>
-              <strong>{quebecRange ? t("flyers.quebecLast6") : t("flyers.last6")}</strong>
-              <small>
-                {" "}
-                ·{" "}
-                {quebecRange
-                  ? t("flyers.statcan")
-                  : ownHistory
-                    ? weeks
-                      ? `${t("flyers.cheapestStore")}, ${t("flyers.weeksOfFlyers", { count: weeks })}`
-                      : t("flyers.cheapestStore")
-                    : t("flyers.thisWeeksFlyer")}{" "}
-                · {unit}
-              </small>
-            </span>
-            <span className={`riso-ing-verdict${good ? " good" : ""}`}>
-              {meter ? meter.verdict : b ? baselineVerdict(b) : t("flyers.noHistoryYet")}
-            </span>
-          </div>
-          <div className="riso-ing-bars">
-            {history.map((m, i) => {
-              const now = !quebecRange && i === history.length - 1;
-              const qc = qcByMonth.get(m.month);
+          <div className="riso-ing-week-bars">
+            {weeks.map((w, i) => {
+              const now = i === weeks.length - 1;
               return (
-                <div key={m.month} className="riso-ing-bar-col">
-                  <span className="riso-ing-bar-price">{m.price != null ? money(m.price) : "–"}</span>
-                  <span className="riso-ing-bar-slot">
-                    <span
-                      className={`riso-ing-bar${m.price == null ? " empty" : ""}${now && good ? " good" : ""}`}
-                      style={{ height: m.price != null ? height(m.price) : 24 }}
-                    />
-                    {qc != null && (
-                      <span
-                        className="riso-ing-qc-mark"
-                        style={{ bottom: height(qc) }}
-                        title={t("flyers.qcMarkTitle", { price: `${money(qc)}/${basis}` })}
-                        aria-label={t("flyers.qcMarkAria", { price: money(qc) })}
-                      />
-                    )}
-                  </span>
-                  <span className="riso-ing-bar-month">{monthShort(m.month)}</span>
+                <div key={w.week} className="riso-ing-week">
+                  <span className="riso-ing-week-price">{money(w.price)}</span>
+                  <span
+                    className={`riso-ing-week-bar${now ? " now" : ""}${now && good ? " good" : ""}`}
+                    style={{ height: Math.max(HIST_MIN, Math.round((w.price / max) * HIST_MAX)) }}
+                  />
+                  <span className="riso-ing-week-when">{now ? t("flyers.card.thisWeek") : shortDate(w.week)}</span>
                 </div>
               );
             })}
           </div>
-          {qcByMonth.size > 0 && (
-            <p className="riso-ing-legend">
-              <span className="riso-ing-legend-bar" /> {t("flyers.legendBar")}
-              <span className="riso-ing-legend-mark" /> {t("flyers.legendMark")}
-            </p>
-          )}
-          {stats && (
-            <div className="riso-ing-stats">
-              <div>
-                <span>{stats.qc ? t("flyers.qcLowest") : t("flyers.lowest")}</span>
-                <strong className="good">{stats.low != null ? money(stats.low) : "—"}</strong>
-              </div>
-              <div>
-                <span>{stats.qc ? t("flyers.qcAverage") : t("flyers.average")}</span>
-                <strong>{stats.avg != null ? money(stats.avg) : "—"}</strong>
-              </div>
-              <div>
-                <span>{stats.qc ? t("flyers.qcHighest") : t("flyers.highest")}</span>
-                <strong>{stats.high != null ? money(stats.high) : "—"}</strong>
-              </div>
-            </div>
-          )}
-          {!ownHistory && !quebecRange && (
-            <p className="riso-ing-range-none">{t("flyers.noFlyerHistory")}</p>
-          )}
+          <p className="riso-ing-weeks-note">{t("flyers.card.historyWeeks", { count: weeks.length })}</p>
         </>
       ) : (
-        <p className="riso-ing-range-none">{t("flyers.noHistory")}</p>
+        <p className="riso-ing-weeks-note">{t("flyers.card.historyFirst", { store: deal.store })}</p>
       )}
-    </div>
+      {b && (
+        <p className="riso-ing-weeks-note">
+          {t("flyers.card.quebec", { month: monthLabel(b.month), price: `${money(b.price)}/${b.basis || basis}` })}
+        </p>
+      )}
+    </section>
   );
 }
 
@@ -1058,7 +970,7 @@ function PriceHistory({ deal }) {
 // product, cheapest first, with + List and the 6-month range.
 // "Stock up · Its lowest price in 6 months, and it freezes." - the plain
 // answer to "would I buy it?" (see dealVerdict).
-function Verdict({ deal, compact = false }) {
+function Verdict({ deal, compact = false, children }) {
   const v = dealVerdict(deal);
   if (!v) return null;
   if (compact) {
@@ -1073,20 +985,30 @@ function Verdict({ deal, compact = false }) {
       <span className="riso-deal-verdict-label">{t("flyers.wouldIBuy")}</span>
       <strong>{v.label}</strong>
       <p>{v.reason}</p>
+      {children}
     </div>
   );
 }
 
-function IngredientCard({ g, open, onToggle, isListedAt, onList, onOpenDeal }) {
+function IngredientCard({ g, open, onToggle, isListedAt, onList, onOpenDeal, kin = [], onOpenKin }) {
   const low = g.low;
   const names = ingredientNames(g);
   // The product the card leads with: the one with the real saving, else the cheapest.
   const lead = g.saving?.deal || g.best;
   const shelf = shelfPrice(lead);
-  const sub = [lead.store, names.sub, g.freeze ? t("flyers.freezesShort", { range: g.freeze }) : null].filter(Boolean).join(" · ");
+  // A card split by product group names the product it prices, in the app's
+  // language, never another store's product.
+  const leadHalves = splitBilingual(lead.item);
+  const subName = g.key.includes("#") ? (getLang() === "fr" ? leadHalves.fr || leadHalves.en : leadHalves.en || leadHalves.fr) : names.sub;
+  const sub = [lead.store, subName, g.freeze ? t("flyers.freezesShort", { range: g.freeze }) : null].filter(Boolean).join(" · ");
   const pill = low ? t("flyers.lowPill") : g.saving ? savingText(g.saving) : null;
   const others = g.tiles.length - 1;
   const listed = isListedAt(g, lead.store);
+  // Same kind of product for less at another store, on the card's footing.
+  const leadP = tilePrice(lead);
+  const bestP = tilePrice(g.best);
+  const cheaper = g.best.id !== lead.id && leadP && bestP && leadP.basis === bestP.basis && bestP.price < leadP.price;
+  const perBasis = g.mainBasis && g.mainBasis !== "each" ? unitLabel(g.mainBasis) : null;
 
   return (
     <article id={cardId(g.key)} className={`riso-ing-card${open ? " open" : ""}${low ? " low" : ""}`} data-kind={g.kind}>
@@ -1146,16 +1068,39 @@ function IngredientCard({ g, open, onToggle, isListedAt, onList, onOpenDeal }) {
       </div>
       {open && (
         <div className="riso-ing-panel">
-          <p className="riso-ing-panel-label">{t("flyers.allStores")}</p>
+          <Verdict deal={lead}>
+            {savingLine(lead) && <p className="riso-ing-saving">{savingLine(lead)}</p>}
+            {cheaper ? (
+              <p>{t(perBasis ? "flyers.card.cheaperPer" : "flyers.card.cheaper", { store: g.best.store, per: perBasis })}</p>
+            ) : g.tiles.length > 1 ? (
+              <p>{t("flyers.card.cheapest", { count: g.tiles.length })}</p>
+            ) : null}
+          </Verdict>
+          <button
+            type="button"
+            className={`riso-ing-add${listed ? " on" : ""}`}
+            aria-pressed={listed}
+            onClick={() => onList(g, lead)}
+          >
+            {listed ? t("flyers.card.onListAt", { store: lead.store }) : t("flyers.card.addAt", { store: lead.store })}
+          </button>
+          <h5 className="riso-ing-section-title">
+            {t("flyers.card.sameKind", { name: names.name })}{" "}
+            <small>· {perBasis ? t("flyers.card.cheapestFirstPer", { per: perBasis }) : t("flyers.card.cheapestFirst")}</small>
+          </h5>
           {g.variants.map((d) => {
             const halves = splitBilingual(d.item);
             // Each product's name in the app's language first, the other under it.
             const [en, fr] = getLang() === "fr" && halves.fr ? [halves.fr, halves.en] : [halves.en, halves.fr];
             const listed = isListedAt(g, d.store);
+            const isLead = d.id === lead.id;
             return (
-              <div key={d.id} className="riso-ing-variant">
+              <div key={d.id} className={`riso-ing-variant${isLead ? " lead" : ""}`}>
                 <DealPhoto deal={d} size={40} />
-                <span className="riso-ing-variant-store">{d.store.toUpperCase()}</span>
+                <span className="riso-ing-variant-store">
+                  {d.store.toUpperCase()}
+                  {isLead && g.variants.length > 1 && <em>{t("flyers.card.thisOne")}</em>}
+                </span>
                 <button type="button" className="riso-ing-variant-names" aria-label={t("flyers.detailsAria", { item: d.item })} onClick={() => onOpenDeal(d)}>
                   <span className="riso-ing-variant-name">{en}</span>
                   {brandOf(d) && <span className="riso-ing-variant-brand">{brandOf(d)}</span>}
@@ -1164,7 +1109,7 @@ function IngredientCard({ g, open, onToggle, isListedAt, onList, onOpenDeal }) {
                 <span className="riso-ing-variant-price">
                   {shelfPrice(d).main}
                   {d.unitBasis === "each" && tilePrice(d) && tilePrice(d).basis !== "each" ? (
-                    <small className="per">{shelfPrice(d).unit}</small>
+                    <small className={`per${d.id === g.best.id && g.variants.length > 1 ? " low" : ""}`}>{shelfPrice(d).unit}</small>
                   ) : (
                     shelfPrice(d).unit && <small>{shelfPrice(d).unit}</small>
                   )}
@@ -1183,7 +1128,25 @@ function IngredientCard({ g, open, onToggle, isListedAt, onList, onOpenDeal }) {
               </div>
             );
           })}
-          <PriceHistory deal={g.best} />
+          {kin.length > 0 && (
+            <section className="riso-ing-kin" aria-label={t("flyers.card.otherKinds")}>
+              <h5 className="riso-ing-section-title">{t("flyers.card.otherKinds")}</h5>
+              <div className="riso-ing-kin-links">
+                {kin.map((k) => {
+                  const kl = k.saving?.deal || k.best;
+                  const kp = tilePrice(kl);
+                  const price = kp ? (kp.basis === "each" ? money(kp.price) : `${money(kp.price)}/${kp.basis}`) : shelfPrice(kl).main;
+                  return (
+                    <button key={k.key} type="button" className="riso-ing-kin-link" onClick={() => onOpenKin?.(k.key)}>
+                      <span>{ingredientNames(k).name} · {kl.store} · {price}</span>
+                      <span aria-hidden="true">›</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+          <StoreWeeks deal={lead} good={["stock-up", "buy"].includes(dealVerdict(lead)?.key)} />
         </div>
       )}
     </article>
@@ -1501,6 +1464,20 @@ export function FlyerDeals({
     });
   }
 
+  // The other kinds of the same food on this week's list (a card split by
+  // product group, lib/flyerIngredients.js: whole ham next to sliced ham).
+  function kinOf(g) {
+    const base = g.key.split("#")[0];
+    if (base === g.key) return [];
+    return ranked.filter((o) => o.key !== g.key && o.key.split("#")[0] === base);
+  }
+
+  // Opens another kind's card and brings it into view.
+  function openKin(key) {
+    setExpanded((prev) => new Set(prev).add(key));
+    requestAnimationFrame(() => document.getElementById(cardId(key))?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  }
+
   const stores = deals?.stores || [];
 
   // Recomputed only when the deals or the store change - not on every
@@ -1691,6 +1668,8 @@ export function FlyerDeals({
                   isListedAt={isListedAt}
                   onList={listAt}
                   onOpenDeal={(d) => setDetailId(d.id)}
+                  kin={expanded.has(g.key) ? kinOf(g) : []}
+                  onOpenKin={openKin}
                 />
               ))}
             </div>

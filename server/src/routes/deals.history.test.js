@@ -43,6 +43,26 @@ describe("withPriceHistory", () => {
     expect(deal).toMatchObject({ usualPrice: 6.49, pastLow: 5.99, pastWeeks: 3 });
   });
 
+  it("gives the open card this store's weeks only, one price a week, this week last", () => {
+    const current = row(4.49, "2026-09-25");
+    const history = [
+      row(5.99, "2026-09-03"),
+      row(6.49, "2026-09-04"), // same week: the lower one counts
+      row(3.99, "2026-09-10", { store: "Maxi" }), // another store: left out
+      row(6.99, "2026-09-17"),
+      current,
+    ];
+    const [deal] = withPriceHistory([current], history, NOW);
+    expect(deal.storeWeeks).toEqual([
+      { week: "2026-09-03", price: 5.99 },
+      { week: "2026-09-17", price: 6.99 },
+      { week: "2026-09-24", price: 4.49 },
+    ]);
+    // A product never seen before still has this week.
+    const [fresh] = withPriceHistory([row(2.99, "2026-09-25", { matchName: "kale", item: "Chou frisé" })], [], NOW);
+    expect(fresh.storeWeeks).toEqual([{ week: "2026-09-24", price: 2.99 }]);
+  });
+
   it("keeps one history per product across stores, never mixing groups", () => {
     const shrimp = (store, unitPrice, createdAt, item) => ({ store, unitPrice, unitBasis: "each", createdAt: new Date(createdAt), item, matchName: undefined });
     const raw = "Crevettes crues décortiquées 31/40, 340 g";
@@ -56,7 +76,10 @@ describe("withPriceHistory", () => {
       current,
     ];
     const [deal] = withPriceHistory([current], history, NOW);
-    expect(deal).toMatchObject({ rangeSource: "stores", pastLow: 13.33, sixMonthHigh: 14.66, usualPrice: 14, pastWeeks: 2 });
+    // The range spans the stores; the usual price and the past low are IGA's
+    // own weeks only, and IGA has none yet, so no saving is claimed from
+    // another store's price.
+    expect(deal).toMatchObject({ rangeSource: "stores", sixMonthHigh: 14.66, usualPrice: null, pastLow: null, pastWeeks: 0 });
   });
 
   it("marks a first-time price as new, with only this month filled in", () => {

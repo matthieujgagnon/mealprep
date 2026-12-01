@@ -30186,3 +30186,143 @@ button.bn-pill {
   font-weight: 600;
   white-space: nowrap;
 }
+
+/* ---- Open flyer card, clearer (Deal card mockup, Dec 2026): the verdict with
+   the saving in dollars, the same kind at every store, other kinds as links,
+   and this product's weeks at this store. ---- */
+.riso-ing-panel .riso-deal-verdict {
+  grid-template-columns: auto 1fr;
+}
+
+.riso-ing-panel .riso-deal-verdict > p:not(:first-of-type) {
+  grid-column: 1 / -1;
+}
+
+.riso-ing-saving {
+  font-weight: 700;
+  color: #00753f;
+}
+
+.riso-ing-add {
+  height: 42px;
+  margin: 4px 0 6px;
+  border-radius: 999px;
+  border: 2px solid var(--riso-ink);
+  background: var(--riso-accent);
+  color: #fff;
+  font: 700 14px var(--riso-font-display);
+  box-shadow: 2px 2px 0 var(--riso-ink);
+  cursor: pointer;
+}
+
+.riso-ing-add.on {
+  background: #e4e4ff;
+  color: var(--riso-ink);
+}
+
+.riso-ing-section-title {
+  margin: 10px 0 2px;
+  font: 700 16px var(--riso-font-display);
+}
+
+.riso-ing-section-title small {
+  font: 500 11px var(--riso-font-mono);
+  letter-spacing: 0.06em;
+  color: var(--riso-muted);
+}
+
+.riso-ing-variant.lead {
+  background: #fff6c2;
+  border-radius: 10px;
+  padding: 8px 8px 6px;
+}
+
+.riso-ing-variant-store em {
+  display: block;
+  font-style: normal;
+  color: var(--riso-muted);
+  text-transform: none;
+}
+
+.riso-ing-variant-price small.per.low {
+  background: var(--riso-green);
+}
+
+.riso-ing-kin-links {
+  display: flex;
+  flex-direction: column;
+}
+
+.riso-ing-kin-link {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 0;
+  border: none;
+  border-bottom: 1px dashed var(--riso-muted);
+  background: none;
+  color: var(--riso-ink);
+  font: 500 13.5px var(--riso-font-body);
+  text-align: left;
+  cursor: pointer;
+}
+
+.riso-ing-kin-link:hover span:first-child {
+  text-decoration: underline;
+}
+
+.riso-ing-weeks {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.riso-ing-week-bars {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+  min-height: 110px;
+}
+
+.riso-ing-week {
+  flex: 1;
+  max-width: 90px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.riso-ing-week-price {
+  font: 600 12.5px var(--riso-font-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.riso-ing-week-bar {
+  display: block;
+  width: 100%;
+  border: 2px solid var(--riso-ink);
+  border-radius: 6px;
+  background: var(--riso-surface);
+}
+
+.riso-ing-week-bar.now {
+  background: var(--riso-yellow);
+}
+
+.riso-ing-week-bar.now.good {
+  background: var(--riso-green);
+}
+
+.riso-ing-week-when {
+  font: 500 11px var(--riso-font-body);
+  color: var(--riso-muted);
+  white-space: nowrap;
+}
+
+.riso-ing-weeks-note {
+  margin: 0;
+  font: 500 13px/1.4 var(--riso-font-body);
+  color: var(--riso-muted);
+}
