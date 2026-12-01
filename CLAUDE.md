@@ -43,6 +43,9 @@ The exceptions, which count as Matt confirming:
   through `handleAddPantryItem` (the `addItem` that `App.jsx` gives `FirstOpen`), with no extra
   sheet, only the ticked foods, each where its tab keeps it, with the app's own use-by guess and no
   amount. It asks nothing about dates (Matt, Nov 30 2026): asking is for later, when a guess gets close.
+- « Encore bon? » / "Still good?" (`components/StillGood.jsx`, `lib/stillGood.js`) is not a way of
+  adding: it only removes a food (Ate it, Tossed, through the same routes as Inventory's Used up and
+  Tossed) or moves its use-by date (Still good), so it needs no sheet.
 - **Examples** (« Exemple », `server/src/lib/examples.js`, content in `server/src/lib/exampleContent.js`):
   - **The first open's "Look around first"** (« Jeter un coup d'œil », `components/FirstOpen.jsx`,
     `POST /api/auth/welcome`). A new account is asked once how it wants to start
