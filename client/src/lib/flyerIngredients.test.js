@@ -189,18 +189,19 @@ describe("what's really on sale", () => {
   const base = { store: "Metro", unitBasis: "lb" };
 
   it("reads the saving from the flyer's regular price, Quebec's average or the usual price", () => {
-    expect(dealSavings({ ...base, unitPrice: 0.99, regularPrice: 1.69 })).toEqual({ pct: expect.closeTo(0.414, 2), why: "off the regular price" });
-    expect(dealSavings({ ...base, unitPrice: 0.99, baseline: { pct: -64 } })).toEqual({ pct: 0.64, why: "under Quebec's average" });
+    expect(dealSavings({ ...base, unitPrice: 0.99, regularPrice: 1.69 })).toEqual({ pct: expect.closeTo(0.414, 2), why: "off the regular price", basis: "regular" });
+    expect(dealSavings({ ...base, unitPrice: 0.99, baseline: { pct: -64 } })).toEqual({ pct: 0.64, why: "under Quebec's average", basis: "quebec" });
     // Measured from the usual (middle) price, never from the highest week.
     expect(dealSavings({ ...base, unitPrice: 4.49, sixMonthLow: 4.49, sixMonthHigh: 6.99, usualPrice: 5.49, rangeSource: "store" })).toEqual({
       pct: expect.closeTo(0.182, 2),
       why: "under its usual price",
+      basis: "usual",
     });
     expect(dealSavings({ ...base, unitPrice: 4.49, sixMonthLow: 4.49, sixMonthHigh: 6.99, usualPrice: 4.59, rangeSource: "store" })).toBe(null);
     // The biggest of them wins.
     expect(dealSavings({ ...base, unitPrice: 0.99, regularPrice: 1.69, baseline: { pct: -64 } }).why).toBe("under Quebec's average");
     // An amount off with no price is still a sale.
-    expect(dealSavings({ ...base, unitPrice: null, unitBasis: null, price: "$3.00 off" })).toEqual({ pct: null, why: "$3.00 off" });
+    expect(dealSavings({ ...base, unitPrice: null, unitBasis: null, price: "$3.00 off" })).toEqual({ pct: null, why: "$3.00 off", basis: "off" });
   });
 
   it("doesn't call a regular price, or a price near Quebec's average, a sale", () => {

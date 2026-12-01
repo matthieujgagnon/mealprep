@@ -220,24 +220,25 @@ export function tilePrice(deal) {
 // regular price ("Reg. $6.99", "save $1"), a price at least 10% under
 // Quebec's average (Statistics Canada), or this week's price against its
 // usual price (the middle of its past weeks, GET /api/deals usualPrice) -
-// never against the highest week, which made every sale look bigger. { pct: 0-1, why } or null; an amount-off
+// never against the highest week, which made every sale look bigger. { pct: 0-1, why, basis:
+// "regular" | "quebec" | "usual" | "off" } or null; an amount-off
 // tile with no price ("$3.00 off") still counts as on sale, with no pct.
 export function dealSavings(deal) {
   if (!deal) return null;
-  if (deal.unitPrice == null && / off$/.test(deal.price || "")) return { pct: null, why: localizePrice(deal.price) };
+  if (deal.unitPrice == null && / off$/.test(deal.price || "")) return { pct: null, why: localizePrice(deal.price), basis: "off" };
   const options = [];
   if (deal.regularPrice > deal.unitPrice && deal.unitPrice != null) {
-    options.push({ pct: (deal.regularPrice - deal.unitPrice) / deal.regularPrice, why: t("deals.whyRegular") });
+    options.push({ pct: (deal.regularPrice - deal.unitPrice) / deal.regularPrice, why: t("deals.whyRegular"), basis: "regular" });
   }
   if (deal.baseline?.pct != null && deal.baseline.pct <= -10) {
-    options.push({ pct: -deal.baseline.pct / 100, why: t("deals.whyQuebec") });
+    options.push({ pct: -deal.baseline.pct / 100, why: t("deals.whyQuebec"), basis: "quebec" });
   }
   const cur = deal.comparePrice ?? deal.unitPrice;
   if (deal.rangeSource !== "quebec" && deal.usualPrice > cur && cur != null) {
-    options.push({ pct: (deal.usualPrice - cur) / deal.usualPrice, why: t("deals.whyUsual") });
+    options.push({ pct: (deal.usualPrice - cur) / deal.usualPrice, why: t("deals.whyUsual"), basis: "usual" });
   }
   const best = options.sort((a, b) => b.pct - a.pct)[0];
-  return best && best.pct >= 0.05 ? { pct: Math.min(best.pct, 0.95), why: best.why } : null;
+  return best && best.pct >= 0.05 ? { pct: Math.min(best.pct, 0.95), why: best.why, basis: best.basis } : null;
 }
 
 // "41% off the regular price" / "41 % de rabais sur le prix régulier";

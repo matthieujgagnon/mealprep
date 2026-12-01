@@ -65,6 +65,7 @@ model User {
   aiUsage               AiUsage[]
   exampleRemoval        ExampleRemoval?
   usageEvents           UsageEvent[]
+  savingsTrips          SavingsTrip[]
 
   @@index([inviteCodeId])
 }
@@ -711,4 +712,21 @@ model UsageEvent {
   @@index([createdAt])
   @@index([userId, createdAt])
   @@index([name, createdAt])
+}
+
+// What a shopping trip saved (the savings total: Flyers' strip, Done shopping,
+// Home). One row per "Done shopping" that bought a sale item: the sale items
+// bought at their sale's store, each with what it saved against its regular
+// (or usual) price. Kept as it was on the day, so a month's total never moves
+// when flyers change. Read by GET /api/savings (routes/savings.js).
+model SavingsTrip {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // [{ name, store, saved, paid, basis }] - see cleanTripItems in routes/savings.js
+  items     Json
+  total     Float
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
 }

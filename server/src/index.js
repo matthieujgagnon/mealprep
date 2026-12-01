@@ -29,6 +29,7 @@ import { ingredientNamesRouter } from "./routes/ingredientNames.js";
 import { feedbackRouter } from "./routes/feedback.js";
 import { inventoryLinksRouter } from "./routes/inventoryLinks.js";
 import { examplesRouter } from "./routes/examples.js";
+import { savingsRouter } from "./routes/savings.js";
 import { usageRouter } from "./routes/usage.js";
 import { cleanOldUsage, recordApiActions } from "./lib/usage.js";
 import { startFlyerScheduler } from "./lib/flyerImport.js";
@@ -78,6 +79,7 @@ app.use("/api/inventory-links", requireAuth, inventoryLinksRouter);
 app.use("/api/ingredient-names", requireAuth, ingredientNamesRouter);
 app.use("/api/examples", requireAuth, examplesRouter);
 app.use("/api/usage", requireAuth, usageRouter);
+app.use("/api/savings", requireAuth, savingsRouter);
 
 // Admin only: requireAdmin checks ADMIN_EMAILS on the server for every
 // /api/admin route and refuses everyone else with 403 (lib/admin.js).
