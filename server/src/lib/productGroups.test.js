@@ -16,6 +16,29 @@ describe("product groups", () => {
     expect(group("Crevettes cuites 31/40, 340 g | Cooked shrimp")).toBe("shrimp-cooked");
   });
 
+  it("tells ham apart by form: steak, sliced deli, bone-in whole, boneless", () => {
+    // The hams of one week's flyers (Nov 30 2026), once all one "ham" card.
+    expect(group("sugardale hickory smoked ham, 3.65 kg | Jambon fumé au noyer sugardale", "smoked ham")).toBe("ham-whole");
+    expect(group("Tranche de jambon fumé au noyer désossé cook's, 227 g", "ham")).toBe("ham-steak");
+    expect(group("selection boneless smoked ham, 1.4 kg | Jambon fumé désossé selection", "smoked ham")).toBe("ham-boneless");
+    expect(group("irrésistible artisan half moon smoked ham | Jambon fumé demi-lune désossé irrésistible artisan", "smoked ham")).toBe("ham-boneless");
+    expect(group("Jambon fumé p'tit caprice Lafleur, 550 g", "smoked ham")).toBe("ham-boneless");
+    expect(group("the deli-shop smoked ham, 2–175 g | Jambon cuit haché le petit charcutier", "ham")).toBe("ham-deli");
+    expect(group("Black Forest ham, sliced, 175 g", "ham")).toBe("ham-deli");
+    expect(group("Bone-in ham, half", "ham")).toBe("ham-whole");
+  });
+
+  it("keeps sliced deli meats, ground meat and whole birds apart from raw cuts", () => {
+    expect(group("Poitrine de dinde tranchée, 175 g | Sliced turkey breast", "turkey breast")).toBe("cold-cuts");
+    expect(group("Roast beef, shaved, 300 g", "roast beef")).toBe("cold-cuts");
+    expect(group("Smoked meat Lester's, 375 g", "smoked meat")).toBe("cold-cuts");
+    expect(group("Poitrine de dinde | Turkey breast", "turkey breast")).toBe("turkey");
+    expect(group("Dinde entière congelée catégorie A | Frozen young turkey", "turkey")).toBe("turkey-whole");
+    expect(group("Dinde hachée extra-maigre | Extra lean ground turkey, 450 g", "ground turkey")).toBe("turkey-ground");
+    expect(group("Porc haché maigre | Lean ground pork", "ground pork")).toBe("pork-ground");
+    expect(group("Boeuf haché mi-maigre | Medium ground beef", "ground beef")).toBe("beef-ground");
+  });
+
   it("sorts fish and other seafood", () => {
     expect(group("Filet de saumon de l'Atlantique | Atlantic salmon fillet")).toBe("fish");
     expect(group("Saumon fumé, 200 g | Smoked salmon")).toBe("fish-smoked");

@@ -6,7 +6,7 @@
 import { canonicalize, capitalize } from "./groceryList.js";
 import { splitBilingual } from "./bilingual.js";
 import { daysBetween, quebecDay } from "./quebecDay.js";
-import { getLang, locale, t } from "../i18n/index.js";
+import { dict, getLang, locale, t } from "../i18n/index.js";
 import { formatDayRange, localizePrice } from "../i18n/format.js";
 
 export { splitBilingual };
@@ -347,6 +347,14 @@ export function dealKind(deal) {
   return deal?.productGroup === "fruit" ? "fruit" : "other";
 }
 
+// A card split by product group (see buildIngredients) is named after the
+// group in both languages (flyers.groupName.<id>, the server's group ids in
+// lib/productGroups.js), or null when the group has no name.
+function groupName(id) {
+  const en = dict("en").flyers?.groupName?.[id];
+  return en ? { en, fr: dict("fr").flyers?.groupName?.[id] || en } : null;
+}
+
 export function buildIngredients(deals, { store = null, storeOrder = [], today = new Date() } = {}) {
   const rows = (deals || []).filter((d) => !store || d.store === store);
   const keyed = rows.map((d) => ({ deal: d, key: ingredientKeyOf(d) }));
@@ -356,6 +364,19 @@ export function buildIngredients(deals, { store = null, storeOrder = [], today =
     const target = mergeTarget(key, keys);
     if (!groups.has(target)) groups.set(target, []);
     groups.get(target).push({ deal, own: key === target });
+  }
+  // One card is one product: when the products under one name fall in
+  // different product groups (server lib/productGroups.js: a bone-in whole
+  // ham, a boneless ham and sliced deli ham are all "smoked ham"), each group
+  // gets its own card, named after the group, so prices are only compared
+  // between the same kind of product.
+  for (const [target, members] of [...groups]) {
+    const ids = new Set(members.map((m) => m.deal.productGroup || ""));
+    if (ids.size < 2) continue;
+    groups.delete(target);
+    for (const id of ids) {
+      groups.set(`${target}#${id}`, members.filter((m) => (m.deal.productGroup || "") === id).map((m) => ({ ...m, groupName: id })));
+    }
   }
 
   const orderOf = (s) => {
@@ -398,7 +419,16 @@ export function buildIngredients(deals, { store = null, storeOrder = [], today =
     // one ("Bananas"), in its own words rather than the singular key.
     const own = members.find((m) => m.own)?.deal || best;
     const ownWords = productText(own);
-    const name = capitalize(canonicalize(ownWords).core === key ? ownWords : key);
+    const baseKey = key.split("#")[0];
+    const splitGroup = members[0].groupName;
+    // A card split by product group is named after its group ("Boneless
+    // ham") when the group has a name, else after its cheapest product.
+    const groupLabel = splitGroup ? groupName(splitGroup) : null;
+    const name = groupLabel
+      ? groupLabel.en
+      : splitGroup != null
+        ? capitalize(ownWords)
+        : capitalize(canonicalize(ownWords).core === baseKey ? ownWords : baseKey);
     // The French name from whichever store's product has one.
     const fr = all.map((d) => splitBilingual(d.item).fr).find(Boolean);
     const { en } = splitBilingual(own.item);
@@ -406,7 +436,7 @@ export function buildIngredients(deals, { store = null, storeOrder = [], today =
     // The card's title in French: the French half of the product's own name
     // when the flyer gives one.
     const frOwn = splitBilingual(own.item).fr;
-    const frName = frenchProductName(frOwn || fr);
+    const frName = groupLabel ? groupLabel.fr : frenchProductName(frOwn || fr);
 
     const endsList = all.map((d) => daysLeft(d.validUntil, today)).filter((n) => n != null && n >= 0);
     const freezeDeal = all.find((d) => d.freezeTip);

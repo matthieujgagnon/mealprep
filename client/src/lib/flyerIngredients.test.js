@@ -312,3 +312,25 @@ describe("dealKind", () => {
     expect(g.kind).toBe("starch");
   });
 });
+
+describe("one card per product group", () => {
+  it("splits products sharing a name into one card per group, named after the group", () => {
+    const base = { unitBasis: "lb", category: "meat" };
+    const groups = buildIngredients([
+      { id: 1, ...base, store: "Super C", item: "sugardale hickory smoked ham, 3.65 kg", matchName: "smoked ham", unitPrice: 3.49, productGroup: "ham-whole" },
+      { id: 2, ...base, store: "Super C", item: "selection boneless smoked ham, 1.4 kg", matchName: "smoked ham", unitPrice: 6.15, productGroup: "ham-boneless" },
+      { id: 3, ...base, store: "Metro", item: "Jambon fumé p'tit caprice Lafleur, 550 g", matchName: "smoked ham", unitPrice: 9.89, productGroup: "ham-boneless" },
+    ]);
+    const byName = Object.fromEntries(groups.map((g) => [g.name, g.variants.map((d) => d.id)]));
+    expect(byName).toEqual({ "Whole ham, bone-in": [1], "Boneless ham": [2, 3] });
+    expect(groups.find((g) => g.name === "Boneless ham").frName).toBe("Jambon désossé");
+  });
+
+  it("keeps one card when every product is in the same group", () => {
+    const groups = buildIngredients([
+      { id: 1, store: "Maxi", item: "Chicken breast", matchName: "chicken breast", unitPrice: 3.99, unitBasis: "lb", productGroup: "chicken-parts" },
+      { id: 2, store: "IGA", item: "Chicken breast", matchName: "chicken breast", unitPrice: 4.99, unitBasis: "lb", productGroup: "chicken-parts" },
+    ]);
+    expect(groups.map((g) => g.name)).toEqual(["Chicken breast"]);
+  });
+});
