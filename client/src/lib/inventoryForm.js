@@ -99,18 +99,18 @@ export function lineForDays(days) {
 }
 
 // The freshness word on an Inventory row or tile, and its soft colour (Matt's Inventory refresh,
-// Dec 2026: words instead of the life strip). The same bands as `lineForDays`: pink within 3 days
-// (the use-by day itself included) or expired, yellow within a week, green after. `kind` picks the
-// words: expired, today, days (up to 13), weeks (up to 59 days), keeps (60 days or more).
-// No date, null: no label.
+// Dec 2026). Only what is due in the next 2 weeks gets a word, so it can be planned into this
+// week or next (Matt, Dec 2 2026): pink within 3 days (the use-by day itself included) or
+// expired, yellow within a week, a faint blue "Next week" for 8 to 14 days. Past 2 weeks, or with
+// no date, null: no label (the date is still in the item sheet, and the shelf sorts it last).
+export const FRESH_DAYS = 14;
 export function freshWords(days) {
-  if (days == null) return null;
-  const tone = days <= 3 ? "pink" : days <= 7 ? "yellow" : "green";
+  if (days == null || days > FRESH_DAYS) return null;
+  const tone = days <= 3 ? "pink" : days <= 7 ? "yellow" : "blue";
   if (days < 0) return { kind: "expired", tone };
   if (days === 0) return { kind: "today", tone };
-  if (days < 14) return { kind: "days", count: days, tone };
-  if (days < 60) return { kind: "weeks", count: Math.floor(days / 7), tone };
-  return { kind: "keeps", tone };
+  if (days <= 7) return { kind: "days", count: days, tone };
+  return { kind: "nextWeek", tone };
 }
 
 // Which sentence goes under the use-by chips.

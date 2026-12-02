@@ -52,6 +52,11 @@ describe("everyday names", () => {
     expect(matchName("mango")).toMatch(/^Papaya, mango/);
     expect(matchName("sugar")).toBeUndefined();
     expect(suggestLocation("sugar")).toBe("pantry");
+    // Vol-au-vent shells are not eggs in the shell: no USDA product, kept in the pantry.
+    for (const name of ["Vol-au-vent shells", "vol-au-vent", "Coquilles à vol-au-vent"]) {
+      expect(matchName(name)).toBeUndefined();
+      expect(suggestLocation(name)).toBe("pantry");
+    }
   });
 
   it("uses the food's own freezer guidance for frozen items", () => {

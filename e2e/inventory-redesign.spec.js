@@ -347,11 +347,11 @@ test("Compact rows and Tiles: photo, name and amount; how fresh in words; Eat fi
   await expect(card("Bbq sauce")).toHaveClass(/expired/);
   await expect(card("Bbq sauce").locator(".inv-fresh.pink")).toHaveText("Expired");
   await expect(card("Bbq sauce").locator(".inv-qty")).toHaveText("¼ cup");
-  // How fresh, in words: pink within 3 days, yellow within a week, green after; Keeps from 2 months.
+  // How fresh, in words, only for the next 2 weeks: pink within 3 days, yellow within a week, a faint blue Next week.
   await expect(card("Cilantro").locator(".inv-fresh.pink")).toHaveText("2 days");
   await expect(card("Greek yogurt").locator(".inv-fresh.yellow")).toHaveText("6 days");
-  await expect(card("Eggs").locator(".inv-fresh.green")).toHaveText("2 weeks");
-  await expect(card("Basmati rice").locator(".inv-fresh.green")).toHaveText("Keeps");
+  await expect(card("Eggs").locator(".inv-fresh.blue")).toHaveText("Next week");
+  await expect(card("Basmati rice").locator(".inv-fresh")).toHaveCount(0); // keeps for more than 2 weeks
   // No date, no label. The old life strip is gone.
   await expect(card("Xylo widget").locator(".inv-fresh")).toHaveCount(0);
   await expect(page.locator(".inv-row-strip")).toHaveCount(0);
@@ -378,9 +378,9 @@ test("Compact rows and Tiles: photo, name and amount; how fresh in words; Eat fi
   await page.getByRole("button", { name: "Tiles" }).click();
   const tile = (name) => page.locator(".inv-tile").filter({ hasText: name });
   await expect(tile("Bbq sauce").locator(".inv-fresh.pink")).toHaveText("Expired");
-  await expect(tile("Basmati rice").locator(".inv-fresh.green")).toHaveText("Keeps");
+  await expect(tile("Basmati rice").locator(".inv-fresh")).toHaveCount(0);
   await expect(tile("Xylo widget").locator(".inv-fresh")).toHaveCount(0);
-  await expect(tile("Eggs").locator(".inv-fresh")).toHaveText("2 weeks");
+  await expect(tile("Eggs").locator(".inv-fresh")).toHaveText("Next week");
   expect(await tile("Basmati rice").locator(".inv-tile-well").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(255, 255, 255)");
   await expect(tile("Basmati rice").locator("img.inv-card-photo")).toHaveCSS("object-fit", "contain");
   // No boxes until Select; then the box only selects, and the rest of the tile opens the pop-up.

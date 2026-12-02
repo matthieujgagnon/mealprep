@@ -240,8 +240,8 @@ test("Edit: shelf, use-by date and amount save together with Save changes, and C
   await page.getByRole("button", { name: "Inventory", exact: true }).click();
   await card(page, "chicken breast").click();
   const form = itemForm(page);
-  // Only shelves that make sense for it.
-  await expect(form.locator(".riso-itemform-loc-name")).toHaveText(["Fridge", "Freezer", "Pantry"].slice(0, await form.locator(".riso-itemform-loc").count()));
+  // It can be kept in any of the three, even where the USDA gives it no time.
+  await expect(form.locator(".riso-itemform-loc-name")).toHaveText(["Fridge", "Freezer", "Pantry"]);
 
   await shelfCard(page, "freezer").click();
   await form.getByRole("button", { name: "3 months" }).click();

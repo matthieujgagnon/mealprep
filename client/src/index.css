@@ -1904,7 +1904,8 @@ button.inv-qty:focus-visible {
 }
 
 /* How fresh an item is, in words (FreshTag): a soft pill, pink within 3 days or expired,
-   yellow within a week, green after (Matt's Inventory refresh, Dec 2026). */
+   yellow within a week, a faint blue "Next week" for 8 to 14 days, nothing after
+   (Matt's Inventory refresh, Dec 2026). */
 .inv-fresh {
   flex: none;
   display: inline-flex;
@@ -1927,9 +1928,10 @@ button.inv-qty:focus-visible {
   color: #6b5200;
 }
 
-.inv-fresh.green {
-  background: var(--riso-green-tint);
-  color: var(--riso-green-text);
+/* Fainter than the selected-pill blue (--riso-accent-tint), so it never reads as "selected". */
+.inv-fresh.blue {
+  background: #f0f0ff;
+  color: #4646c8;
 }
 
 .inv-tile-fresh {

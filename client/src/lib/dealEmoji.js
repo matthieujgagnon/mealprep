@@ -20,7 +20,7 @@ const WORDS = [
   [/\b(butter|beurre)\b/, "🧈"],
   [/\b(yogh?urt|yogourt)\b/, "🥣"],
   [/\b(bread|pain|baguette|buns?|bagels?|toast)\b/, "🍞"],
-  [/\b(croissants?|pastr(?:y|ies)|viennoiseries?)\b/, "🥐"],
+  [/\b(croissants?|pastr(?:y|ies)|viennoiseries?|vol-au-vents?)\b/, "🥐"],
   [/\b(apples?|pommes?)\b(?! de terre)/, "🍎"],
   [/\b(bananas?|bananes?)\b/, "🍌"],
   [/\b(oranges?|clementines?|clémentines?|mandarins?|mandarines?)\b/, "🍊"],
