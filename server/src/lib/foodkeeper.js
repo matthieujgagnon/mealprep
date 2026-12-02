@@ -127,6 +127,14 @@ const ALIASES = {
   sugar: null,
   "brown sugar": null,
   "white sugar": null,
+  // Vol-au-vent shells: "shells" alone otherwise lands on eggs in the shell (Matt, Dec 1 2026:
+  // they showed as dairy, with a cheese picture). The baked shells sold in a box keep in the
+  // pantry, and no USDA product fits them (its Puff pastry is the frozen dough).
+  "vol-au-vent": null,
+  "vol-au-vent shell": null,
+  "coquille vol-au-vent": null,
+  "coquille à vol-au-vent": null,
+  "coquille de vol-au-vent": null,
 };
 const ENTRY_BY_ID = new Map(ENTRIES.map((e) => [e.id, e]));
 
@@ -255,6 +263,7 @@ export function suggestLocation(name) {
   if (/\b(canned|tinned|jarred|can of|jar of|dried)\b/i.test(name)) return "pantry";
   if (/\bfrozen\b/i.test(name)) return "freezer";
   if (/\b(sugar|salt|spices?)\b/i.test(name)) return "pantry";
+  if (/vol-au-vent/i.test(name)) return "pantry";
   const match = findBestMatch(name);
   if (!match) return "fridge";
   if (match.category === "Food Purchased Frozen") return "freezer";

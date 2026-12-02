@@ -176,8 +176,8 @@ function photoItemOf(item, recipe) {
   return item.isLeftover && !item.imageUrl && recipe?.photoUrl ? { ...item, imageUrl: recipe.photoUrl } : item;
 }
 
-// How fresh it is, in words on a soft pill (pink, yellow or green): "Eat today", "4 days",
-// "3 weeks", "Keeps", "Expired" (lib/inventoryForm.js freshWords). Nothing without a date.
+// How fresh it is, in words on a soft pill (pink, yellow or a faint blue): "Expired", "Eat today",
+// "4 days", "Next week" (lib/inventoryForm.js freshWords). Nothing past 2 weeks or without a date.
 export function FreshTag({ days, className = "" }) {
   const fresh = freshWords(days);
   if (!fresh) return null;

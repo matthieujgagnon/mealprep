@@ -145,18 +145,16 @@ describe("what gets saved", () => {
 });
 
 describe("freshWords", () => {
-  it("says how fresh an item is, in the same three colour bands as the life line", () => {
+  it("tags only what is due in the next 2 weeks: pink, yellow, then a faint blue Next week", () => {
     expect(freshWords(null)).toBeNull();
     expect(freshWords(-2)).toEqual({ kind: "expired", tone: "pink" });
     expect(freshWords(0)).toEqual({ kind: "today", tone: "pink" });
     expect(freshWords(3)).toEqual({ kind: "days", count: 3, tone: "pink" });
     expect(freshWords(4)).toEqual({ kind: "days", count: 4, tone: "yellow" });
     expect(freshWords(7)).toEqual({ kind: "days", count: 7, tone: "yellow" });
-    expect(freshWords(8)).toEqual({ kind: "days", count: 8, tone: "green" });
-    expect(freshWords(14)).toEqual({ kind: "weeks", count: 2, tone: "green" });
-    expect(freshWords(59)).toEqual({ kind: "weeks", count: 8, tone: "green" });
-    expect(freshWords(60)).toEqual({ kind: "months", count: 2, tone: "green" });
-    expect(freshWords(364)).toEqual({ kind: "months", count: 12, tone: "green" });
-    expect(freshWords(365)).toEqual({ kind: "year", tone: "green" });
+    expect(freshWords(8)).toEqual({ kind: "nextWeek", tone: "blue" });
+    expect(freshWords(14)).toEqual({ kind: "nextWeek", tone: "blue" });
+    expect(freshWords(15)).toBeNull();
+    expect(freshWords(400)).toBeNull();
   });
 });
