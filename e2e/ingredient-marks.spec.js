@@ -84,6 +84,9 @@ test("the recipe card and the planned meal's card agree on what you have", async
   await page.getByRole("button", { name: "Planner", exact: true }).click();
   await cell(page, today, "dinner").getByRole("button", { name: /Card Marks - open/ }).click();
   const planned = page.locator(".riso-slotcard");
+  // The planned meal's card says it in one line; the line unfolds the same marks.
+  await expect(planned.locator(".riso-plannedcard-summary")).toHaveText(/You have 1 · 1 to buy, all on your list/);
+  await planned.locator(".riso-plannedcard-summary").click();
   expect(await markColor(planned.locator(".ing-marks-have .riso-pill-mark"))).toBe(BLUE);
   await expect(planned.locator(".ing-marks-buy-pill", { hasText: "Quokka beans" })).toHaveAttribute("aria-pressed", "true");
 });

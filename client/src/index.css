@@ -30451,3 +30451,193 @@ button.bn-pill {
   font: 500 13px/1.4 var(--riso-font-body);
   color: var(--riso-muted);
 }
+
+/* ---------- The planned meal's card, slim (Dec 12 2026, Option A) ----------
+   The same buttons on a computer and a phone: Cook and I cooked this side by side,
+   then Use as a base and Replace as quiet links under a dashed line. On a computer
+   the photo sits beside the time and one ingredient line, which unfolds the pills. */
+.riso-slotcard.planned {
+  gap: 16px;
+}
+
+.riso-slotcard.planned .riso-plannedcard-body {
+  gap: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.riso-plannedcard-top {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.riso-plannedcard-top .riso-plannedcard-photo {
+  flex: none;
+  width: 96px;
+  height: 96px;
+  border-radius: 16px;
+}
+
+.riso-plannedcard-top .riso-plannedcard-facts {
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.riso-plannedcard-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.riso-plannedcard-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: -8px 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--riso-ink);
+  font: 500 14px/1.35 var(--riso-font-body);
+  text-align: left;
+  cursor: pointer;
+}
+
+.riso-plannedcard-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border: var(--riso-border-thin) solid var(--riso-ink);
+  border-radius: 50%;
+  background: var(--riso-yellow);
+}
+
+.riso-plannedcard-dot.ready {
+  background: var(--riso-green);
+}
+
+.riso-plannedcard-chevron {
+  color: var(--riso-accent);
+  font-weight: 700;
+}
+
+.riso-plannedcard-marks {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: var(--riso-border-thin) dashed var(--riso-dash);
+}
+
+.riso-plannedcard-main {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.riso-plannedcard-main.single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.riso-plannedcard-main .riso-plannedcard-btn {
+  min-height: 52px;
+  border-radius: 14px;
+  font-size: 15px;
+}
+
+.riso-plannedcard-main .riso-plannedcard-btn.primary {
+  box-shadow: var(--riso-shadow);
+}
+
+.riso-plannedcard-main .riso-plannedcard-btn.cooked {
+  background: var(--riso-yellow);
+  color: #16181f;
+}
+
+.riso-plannedcard-actions > .riso-plannedcard-cooked-tag {
+  align-self: flex-end;
+}
+
+.riso-plannedcard-more {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+  padding-top: 4px;
+  border-top: var(--riso-border-thin) dashed var(--riso-dash);
+}
+
+.riso-plannedcard-link {
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--riso-soft);
+  font: 700 14px var(--riso-font-display);
+  cursor: pointer;
+}
+
+.riso-plannedcard-link:hover {
+  color: var(--riso-accent);
+}
+
+@media (max-width: 767px) {
+  .pmi .riso-plannedcard-main .riso-plannedcard-btn {
+    flex-direction: row;
+    min-height: 52px;
+    font-size: 15px;
+  }
+}
+
+/* "Plan again" on a prepared meal's or a note's card: a full row over Save and Remove. */
+.riso-slotcard-actions:has(.riso-slotcard-again) {
+  flex-wrap: wrap;
+}
+
+.riso-slotcard-again {
+  order: -1;
+  flex: 1 1 100%;
+  height: 48px;
+  border: 2px solid var(--riso-ink);
+  border-radius: 24px;
+  background: var(--riso-yellow);
+  color: #16181f;
+  font: 800 16px var(--riso-font-display);
+  cursor: pointer;
+}
+
+/* The strip over the board while "Plan again" is on. */
+.riso-planagain {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 8px 8px 8px 16px;
+  border: 2px solid var(--riso-ink);
+  border-radius: 16px;
+  background: var(--riso-yellow);
+  color: #16181f;
+  box-shadow: var(--riso-shadow);
+}
+
+.riso-planagain-text {
+  font: 600 15px/1.35 var(--riso-font-body);
+}
+
+.riso-planagain-done {
+  flex: none;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 2px solid var(--riso-ink);
+  border-radius: 999px;
+  background: var(--riso-ink);
+  color: var(--riso-canvas);
+  font: 800 15px var(--riso-font-display);
+  cursor: pointer;
+}

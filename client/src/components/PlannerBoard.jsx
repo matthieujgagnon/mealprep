@@ -244,13 +244,13 @@ function PlannerCell({
           className={`riso-planner-cell-empty${selected ? " selected" : ""}${leftoverMode ? " leftover-target" : ""}`}
           aria-label={
             leftoverMode
-              ? t("planner.leftoversOnMealDay", { meal: MEAL_LABEL[mealType], day: DAY_SHORT[dayIndex] })
+              ? t(leftoverMode === "copy" ? "planner.copyOnMealDay" : "planner.leftoversOnMealDay", { meal: MEAL_LABEL[mealType], day: DAY_SHORT[dayIndex] })
               : t("planner.emptyAria", { meal: MEAL_LABEL[mealType], day: DAY_SHORT[dayIndex] })
           }
           onClick={(e) => onEmptyClick({ dayOfWeek: dayIndex, mealType }, cellOf(e), mealIndex)}
         >
           <span aria-hidden="true" className="riso-planner-cell-plus">
-            {leftoverMode ? t("planner.leftoversCell") : "+"}
+            {leftoverMode ? t(leftoverMode === "copy" ? "planner.copyCell" : "planner.leftoversCell") : "+"}
           </span>
         </button>
       ) : linked.has(entry.id) ? (
@@ -398,7 +398,7 @@ export function PlannerBoard({
                   linked={linked}
                   isPast={isPastDay(weekStart, dayIndex)}
                   selected={selectedSlot?.dayOfWeek === dayIndex && selectedSlot?.mealType === meal.id}
-                  leftoverMode={leftoverMode && !isPastDay(weekStart, dayIndex)}
+                  leftoverMode={!isPastDay(weekStart, dayIndex) && leftoverMode}
                   offset={{ x: layout.shiftX[dayIndex], y: layout.shiftY(dayIndex, mealIndex) }}
                   onCardClick={onCardClick}
                   onNoteClick={onNoteClick}

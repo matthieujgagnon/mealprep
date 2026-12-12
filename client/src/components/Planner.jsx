@@ -5,7 +5,7 @@ import { PlannerBoard } from "./PlannerBoard.jsx";
 import { PlannerBoardPhone } from "./PlannerBoardPhone.jsx";
 import { PlannerHeader } from "./PlannerHeader.jsx";
 import { TrashZone } from "./TrashZone.jsx";
-import { WeekendMenu } from "./PlannerExtras.jsx";
+import { PlanAgainBar, WeekendMenu } from "./PlannerExtras.jsx";
 import { PlannedCard, SlotCard } from "./PlannerCards.jsx";
 import { MealMaker } from "./MealMaker.jsx";
 import { useFinder } from "../hooks/useFinder.js";
@@ -81,6 +81,9 @@ export function Planner({
   const finder = useFinder();
   const [overlay, setOverlay] = useState(null);
   const [leftoverMode, setLeftoverMode] = useState(false);
+  // "Plan again" on a prepared meal's or a note's card: the planned entry being copied
+  // into each empty slot tapped next, until Done (or the week changes).
+  const [copySource, setCopySource] = useState(null);
   const boardRef = useRef(null);
 
   // A phone shows three days at a time: the page with today opens first (the
@@ -219,6 +222,10 @@ export function Planner({
   const isOpenSlot = (slot) => phone && overlay?.slot && overlay.slot.dayOfWeek === slot.dayOfWeek && overlay.slot.mealType === slot.mealType;
 
   function handleEmptyClick(slot, el, mealIndex) {
+    if (copySource) {
+      actions.copyNote(copySource, slot);
+      return;
+    }
     if (leftoverMode && mainRecipe) {
       placeLeftover(slot);
       return;
@@ -313,6 +320,15 @@ export function Planner({
           close();
           await actions.removeEntry(entryId);
         }}
+        onPlanAgain={
+          overlay.entryId
+            ? () => {
+                const source = entries.find((e) => e.id === overlay.entryId);
+                close();
+                if (source) setCopySource(source);
+              }
+            : undefined
+        }
         onClose={close}
       />
     ) : null;
@@ -358,6 +374,8 @@ export function Planner({
     ) : null;
   const inline = phone && (slotCard || plannedCard) ? { slot: overlay.slot, planned: !!plannedCard, node: slotCard || plannedCard } : null;
 
+  // The empty slots wait for a tap: "copy" while Plan again is on, else true in leftover mode.
+  const boardMode = copySource ? "copy" : leftoverMode;
   const summary = weekendSummary(weekend);
   const hintLines = [
     t("planner.hint1"),
@@ -374,6 +392,7 @@ export function Planner({
         onChangeWeek={(w) => {
           onChangeWeek(w);
           onTargetChange(null);
+          setCopySource(null);
           close();
         }}
         lastWeekCount={lastWeekCount}
@@ -384,6 +403,7 @@ export function Planner({
         weekend={weekend}
         onWeekendChange={onWeekendChange}
       />
+      {copySource && <PlanAgainBar entry={copySource} items={pantryInventory} onDone={() => setCopySource(null)} />}
       {phone ? (
         <PlannerBoardPhone
           entries={entries}
@@ -394,7 +414,7 @@ export function Planner({
           page={page}
           onPageChange={(p) => setPage(clampPage(p))}
           selectedSlot={overlay?.type === "slot" || overlay?.type === "planned" ? overlay.slot : target}
-          leftoverMode={leftoverMode}
+          leftoverMode={boardMode}
           onCardClick={handleCardClick}
           onNoteClick={handleNoteClick}
           onRemove={actions.removeEntry}
@@ -411,7 +431,7 @@ export function Planner({
           weekend={weekend}
           boardRef={boardRef}
           selectedSlot={overlay?.type === "slot" || overlay?.type === "planned" ? overlay.slot : target}
-          leftoverMode={leftoverMode}
+          leftoverMode={boardMode}
           onCardClick={handleCardClick}
           onNoteClick={handleNoteClick}
           onRemove={actions.removeEntry}

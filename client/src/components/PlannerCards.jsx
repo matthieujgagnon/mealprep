@@ -4,7 +4,6 @@ import { TimePill } from "./RisoPills.jsx";
 import { IngredientMarks } from "./IngredientMarks.jsx";
 import { recipeHave } from "../lib/inventoryMatch.js";
 import { formatRecipeTime, recipeSlotCaption, recipeTotalMinutes } from "../lib/mealSlots.js";
-import { stepIsHeading, stepText } from "../lib/steps.js";
 import { slotLabel } from "../lib/plannerSlots.js";
 import { placeBeside, viewSize } from "../lib/placeInWindow.js";
 import { RecipePhoto } from "./RecipePhoto.jsx";
@@ -112,7 +111,7 @@ const QUICK = ["q1", "q2", "q3", "q4"];
 
 // The empty slot's card. `note` is the existing note's text when a note slot
 // was clicked (the card opens on the Note tile with it filled in).
-export function SlotCard({ slot, mealIndex, anchor, board, inline = false, inlineTitle, note, onRecipe, onMeal, onSaveNote, onBlank, onRemoveNote, onClose }) {
+export function SlotCard({ slot, mealIndex, anchor, board, inline = false, inlineTitle, note, onRecipe, onMeal, onSaveNote, onBlank, onRemoveNote, onPlanAgain, onClose }) {
   const [mode, setMode] = useState(note != null ? "note" : null); // null | "note"
   const [text, setText] = useState(note || "");
   // "Nothing planned" asks twice: the first click turns the tile ink ("✓ Confirm",
@@ -225,6 +224,11 @@ export function SlotCard({ slot, mealIndex, anchor, board, inline = false, inlin
             <button type="button" className={`riso-slotcard-save${canSave ? " ready" : ""}`} disabled={!canSave} onClick={save}>
               {t("planner.saveNote")}
             </button>
+            {note != null && onPlanAgain && (
+              <button type="button" className="riso-slotcard-again" onClick={onPlanAgain}>
+                {t("planner.planAgain")}
+              </button>
+            )}
             {note != null && (
               <button type="button" className="riso-slotcard-remove" onClick={onRemoveNote}>
                 {t("planner.removeNote")}
@@ -257,15 +261,35 @@ export function SlotCard({ slot, mealIndex, anchor, board, inline = false, inlin
   );
 }
 
-// "I cooked this" on a planned meal: it always opens the finished view; once the
-// meal is cooked the card says so beside it.
-function CookedButton({ cooked, title, onClick }) {
+// The planned meal's buttons, the same on a computer and a phone (design: Option A
+// of the "Planner copy and meal card" canvas, Dec 12 2026): Cook (blue) and I cooked
+// this (yellow) side by side, then Use as a base and Replace as two quiet links under
+// a dashed line. A leftover has no I cooked this (`onCooked` is undefined): Cook
+// takes the whole row. Once the meal is cooked, a small tag says so under the row.
+function PlannedActions({ title, cooked, onCook, onCooked, onBase, onReplace }) {
   return (
-    <div className="riso-plannedcard-cooked">
-      <button type="button" className="riso-plannedcard-btn cooked" aria-label={t("cooked.buttonAria", { title })} onClick={onClick}>
-        {t("cooked.button")}
-      </button>
-      {cooked && <span className="riso-plannedcard-cooked-tag">{t("cooked.status")}</span>}
+    <div className="riso-plannedcard-actions">
+      <div className={`riso-plannedcard-main${onCooked ? "" : " single"}`}>
+        <button type="button" className="riso-plannedcard-btn primary" onClick={onCook}>
+          {t("planner.cook")}
+        </button>
+        {onCooked && (
+          <button type="button" className="riso-plannedcard-btn cooked" aria-label={t("cooked.buttonAria", { title })} onClick={onCooked}>
+            {t("cooked.button")}
+          </button>
+        )}
+      </div>
+      {onCooked && cooked && <span className="riso-plannedcard-cooked-tag">{t("cooked.status")}</span>}
+      <div className="riso-plannedcard-more">
+        <button type="button" className="riso-plannedcard-link" onClick={onBase}>
+          <span aria-hidden="true">↳ </span>
+          {t("planner.baseShort")}
+        </button>
+        <button type="button" className="riso-plannedcard-link" onClick={onReplace}>
+          <span aria-hidden="true">⇄ </span>
+          {t("planner.replaceShort")}
+        </button>
+      </div>
     </div>
   );
 }
@@ -278,21 +302,36 @@ function statusText(state, buyCount) {
   return buyCount === 0 ? t("planner.statusNothingToBuy") : t("planner.statusToBuy", { count: buyCount });
 }
 
-// The planned meal's card: a preview of the recipe, and three buttons. On a
-// phone (`inline`) it is the compact card under the row: the photo, the slot,
-// the name, the time and a status that is also a button: `state` ("none",
-// "leftover" or "have") says what the meal is marked as, and tapping the status
-// (`onCycle`) steps it plain -> leftovers -> already have -> plain (a computer
-// has the round ✓ on the card for that).
+// The one line that stands for the ingredients on a computer: "You have 3 · 8 to buy,
+// all on your list" (or "2 not on your list"). Clicking it unfolds the pills.
+function haveSummary(have, buy, isOnList) {
+  const parts = [];
+  if (have.length > 0) parts.push(t("planner.cardHave", { count: have.length }));
+  parts.push(buy.length === 0 ? t("planner.statusNothingToBuy") : t("planner.statusToBuy", { count: buy.length }));
+  let line = parts.join(" · ");
+  if (buy.length > 0) {
+    const off = buy.filter((item) => !isOnList(item.name)).length;
+    line += `, ${off === 0 ? t("planner.cardAllListed") : t("planner.cardNotListed", { count: off })}`;
+  }
+  return { line, ready: buy.length === 0 || buy.every((item) => isOnList(item.name)) };
+}
+
+// The planned meal's card: the photo, the time and one line for the ingredients,
+// then the buttons (PlannedActions). On a phone (`inline`) it is the compact card
+// under the row: the photo, the slot, the name, the time and a status that is also
+// a button: `state` ("none", "leftover" or "have") says what the meal is marked as,
+// and tapping the status (`onCycle`) steps it plain -> leftovers -> already have ->
+// plain (a computer has the round ✓ on the card for that). On a computer the
+// ingredient line unfolds the ingredient pills (tap one to put it on the list or
+// take it off); the steps are in Cook.
 // "I cooked this" (`onCooked`) opens the finished view; `cooked` says it was.
 export function PlannedCard({ slot, mealIndex, anchor, board, inline = false, inlineTitle, recipe, kitchen, grocery, state = "none", cooked = false, onCycle, onCook, onCooked, onBase, onReplace, onClose }) {
-  const { ref, style } = useBesideSlot({ anchor: inline ? null : anchor, board, mealIndex }, [recipe?.id]);
+  const [showMarks, setShowMarks] = useState(false);
+  const { ref, style } = useBesideSlot({ anchor: inline ? null : anchor, board, mealIndex }, [recipe?.id, showMarks]);
   useCloseOutside(ref, anchor, onClose, !inline);
   const { have, buy } = recipeHave(recipe, kitchen);
-  const steps = (recipe.instructions || []).filter((s) => stepText(s).trim());
-  const numbered = steps.filter((s) => !stepIsHeading(s));
   const slotName = recipeSlotCaption(recipe);
-  let n = 0;
+  const actions = <PlannedActions title={recipe.title} cooked={cooked} onCook={onCook} onCooked={onCooked} onBase={onBase} onReplace={onReplace} />;
 
   if (inline) {
     const status = statusText(state, buy.length);
@@ -316,62 +355,43 @@ export function PlannedCard({ slot, mealIndex, anchor, board, inline = false, in
             ✕
           </button>
         </div>
-        <div className="riso-plannedcard-actions inline">
-          <button type="button" className="riso-plannedcard-btn primary" onClick={onCook}>
-            <Glyph>▶</Glyph>
-            {t("planner.cook")}
-          </button>
-          <button type="button" className="riso-plannedcard-btn base" onClick={onBase}>
-            <Glyph>↳</Glyph>
-            {t("planner.baseShort")}
-          </button>
-          <button type="button" className="riso-plannedcard-btn" onClick={onReplace}>
-            <Glyph>⇄</Glyph>
-            {t("planner.replaceShort")}
-          </button>
-        </div>
-        {onCooked && <CookedButton cooked={cooked} title={recipe.title} onClick={onCooked} />}
+        {actions}
       </InlineShell>
     );
   }
 
+  const summary = haveSummary(have, buy, grocery.isOnList);
   return (
-    <CardShell cardRef={ref} style={style} label={recipe.title} caps={t("planner.plannedMeal")} title={slotLabel(slot)} onClose={onClose}>
+    <CardShell cardRef={ref} style={style} label={recipe.title} caps={slotLabel(slot).toUpperCase()} title={recipe.title} className="planned" onClose={onClose}>
       <div className="riso-plannedcard-body">
-        <div className="riso-plannedcard-photo">{recipe.photoUrl ? <RecipePhoto src={recipe.photoUrl} alt="" /> : null}</div>
-        <h3 className="riso-plannedcard-name">{recipe.title}</h3>
-        <div className="riso-plannedcard-facts">
-          <TimePill minutes={recipeTotalMinutes(recipe)} serves={recipe.baseServings} />
-          {slotName && <span className="riso-plannedcard-meal">{slotName}</span>}
+        <div className="riso-plannedcard-top">
+          <div className="riso-plannedcard-photo">{recipe.photoUrl ? <RecipePhoto src={recipe.photoUrl} alt="" /> : null}</div>
+          <div className="riso-plannedcard-facts">
+            <div className="riso-plannedcard-pills">
+              <TimePill minutes={recipeTotalMinutes(recipe)} serves={recipe.baseServings} />
+              {slotName && <span className="riso-plannedcard-meal">{slotName}</span>}
+            </div>
+            <button
+              type="button"
+              className="riso-plannedcard-summary"
+              aria-expanded={showMarks}
+              onClick={() => setShowMarks((on) => !on)}
+            >
+              <span className={`riso-plannedcard-dot${summary.ready ? " ready" : ""}`} aria-hidden="true" />
+              <span>{summary.line}</span>
+              <span className="riso-plannedcard-chevron" aria-hidden="true">
+                {showMarks ? "▴" : "▾"}
+              </span>
+            </button>
+          </div>
         </div>
-        <IngredientMarks have={have} buy={buy} isOnList={grocery.isOnList} onToggleList={grocery.toggle} headingTag="h4" />
-        {steps.length > 0 && (
-          <section className="riso-plannedcard-steps">
-            <h4 className="riso-plannedcard-stepshead">{t("finder.steps", { count: numbered.length })}</h4>
-            <ol className="riso-plannedcard-steplist">
-              {steps.map((step, i) =>
-                stepIsHeading(step) ? null : (
-                  <li key={i} value={(n += 1)}>
-                    {stepText(step)}
-                  </li>
-                )
-              )}
-            </ol>
-          </section>
+        {showMarks && (
+          <div className="riso-plannedcard-marks">
+            <IngredientMarks have={have} buy={buy} isOnList={grocery.isOnList} onToggleList={grocery.toggle} headingTag="h4" />
+          </div>
         )}
       </div>
-      <div className="riso-plannedcard-actions">
-        <button type="button" className="riso-plannedcard-btn primary" onClick={onCook}>
-          {t("planner.cook")}
-        </button>
-        <button type="button" className="riso-plannedcard-btn" onClick={onBase}>
-          {t("planner.useAsBase")}
-        </button>
-        <button type="button" className="riso-plannedcard-btn" onClick={onReplace}>
-          {t("planner.replaceRecipe")}
-        </button>
-        {onCooked && <CookedButton cooked={cooked} title={recipe.title} onClick={onCooked} />}
-      </div>
+      {actions}
     </CardShell>
   );
 }

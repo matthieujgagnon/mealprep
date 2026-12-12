@@ -1,6 +1,8 @@
 import { useEffect, useRef } from "react";
 import { Switch } from "./RisoControls.jsx";
 import { WEEKEND_PRESETS, presetIsOn, weekendSummary } from "../lib/weekend.js";
+import { linkedMeal } from "../lib/linkedMeal.js";
+import { isCustomNote } from "../lib/plannerSlots.js";
 import { dict, t } from "../i18n/index.js";
 
 // The weekend's settings, in one place: a switch to show the weekend, any days
@@ -92,6 +94,21 @@ export function WeekendMenu({ weekend, onChange, onClose }) {
     <div className="riso-weekendmenu" ref={ref} role="dialog" aria-label={t("planner.weekendTag")}>
       <WeekendSettings weekend={weekend} onChange={onChange} />
       <p className="riso-weekendmenu-note">{t("planner.weekendNote")}</p>
+    </div>
+  );
+}
+
+// The strip over the board while "Plan again" is on (a prepared meal's or a note's
+// card): each empty slot tapped gets a copy, until Done.
+export function PlanAgainBar({ entry, items, onDone }) {
+  const meal = linkedMeal(entry, items);
+  const title = meal?.name || (isCustomNote(entry) ? entry.recipe.title : t("planner.blankName"));
+  return (
+    <div className="riso-planagain" role="status">
+      <span className="riso-planagain-text">{t("planner.planAgainBanner", { title })}</span>
+      <button type="button" className="riso-planagain-done" onClick={onDone}>
+        {t("planner.planAgainDone")}
+      </button>
     </div>
   );
 }

@@ -67,7 +67,7 @@ test("a recipe saved in Edit recipe is the new one on the Planner card and in th
   const planned = page.locator(".riso-planner-card").first();
   await expect(planned).toContainText(edited);
   await planned.click();
-  await expect(page.locator(".riso-plannedcard-name")).toHaveText(edited);
+  await expect(page.locator(".riso-slotcard.planned .riso-slotcard-title")).toHaveText(edited);
 
   // The finished view is opened from the Planner's own copy of the meal: it says 5 days, not 3.
   await page.getByRole("button", { name: `I cooked ${edited}` }).click();

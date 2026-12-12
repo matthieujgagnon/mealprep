@@ -56,10 +56,10 @@ function PhoneCell({ day, meal, mealType, entry, staleIds, linked, isPast, selec
         type="button"
         className={`pmb-empty${leftoverMode ? " leftover-target" : ""}`}
         disabled={isPast}
-        aria-label={leftoverMode ? t("planner.leftoversOnMealDay", { meal: MEAL_LABEL[mealType], day: DAY_SHORT[day] }) : t("planner.emptyAria", { meal: MEAL_LABEL[mealType], day: DAY_SHORT[day] })}
+        aria-label={leftoverMode ? t(leftoverMode === "copy" ? "planner.copyOnMealDay" : "planner.leftoversOnMealDay", { meal: MEAL_LABEL[mealType], day: DAY_SHORT[day] }) : t("planner.emptyAria", { meal: MEAL_LABEL[mealType], day: DAY_SHORT[day] })}
         onClick={(e) => onEmptyClick({ dayOfWeek: day, mealType }, e.currentTarget.closest(".pmb-cell"), meal)}
       >
-        {leftoverMode ? t("planner.leftoversCell") : t("planner.addShort")}
+        {leftoverMode ? t(leftoverMode === "copy" ? "planner.copyCell" : "planner.leftoversCell") : t("planner.addShort")}
       </button>
     );
   } else if (linked.has(entry.id)) {
@@ -307,7 +307,7 @@ export function PlannerBoardPhone({
                 linked={linked}
                 isPast={isPastDay(weekStart, day)}
                 selected={selected(day, meal.id)}
-                leftoverMode={leftoverMode && !isPastDay(weekStart, day)}
+                leftoverMode={!isPastDay(weekStart, day) && leftoverMode}
                 x={dayX(day)}
                 y={geo.rowTop(mealIndex)}
                 onCardClick={onCardClick}
