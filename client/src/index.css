@@ -2565,19 +2565,48 @@ button.inv-qty:focus-visible {
     flex: 1.6;
   }
 
-  /* On a phone every field gets the full width, so nothing is cut ("Prepared meals", the units). */
+  /* On a phone: the tick beside the name, then every field under it at the card's full width (no
+     empty column under the tick), so nothing is cut ("Prepared meals", the units). Shelf and Stored
+     in share a row; the type steps down one size so the sheet fits the screen. */
+  .riso-confirm .riso-inv-form-title {
+    font-size: 26px;
+  }
+
+  .riso-confirm-intro {
+    font-size: 13.5px;
+    margin-bottom: 16px;
+  }
+
   .riso-confirm-row {
+    grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1fr);
     grid-template-areas:
       "on name name"
-      ". amount amount"
-      ". date date"
-      ". shelf shelf";
+      "amount amount amount"
+      "shelf shelf shelf"
+      "date date date";
     gap: 12px 10px;
-    padding: 14px 14px 16px;
+    padding: 14px;
+    border-radius: 18px;
+  }
+
+  .riso-confirm-on { margin-top: 14px !important; }
+
+  .riso-confirm .riso-confirm-namecell .riso-confirm-name {
+    height: 48px;
+    padding: 0 14px;
+    font-size: 18px;
   }
 
   .riso-confirm-shelfcell {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .riso-confirm input[type="text"],
+  .riso-confirm input[type="date"],
+  .riso-confirm select {
+    padding: 0 12px;
+    font-size: 14px;
   }
 }
 
