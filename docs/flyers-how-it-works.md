@@ -38,7 +38,11 @@ This explains where the flyer deals come from and where their past prices come f
        - "LAIT CONDENSÉ SUCRÉ" → *sweetened condensed milk*.
 
        Before this change, unknown words were dropped, so a pot pie, wings, burgers and cutlets all came out as plain *chicken*. That is why the Chicken card mixed them together.
-5. **Saving the week** (`server/src/lib/flyerImport.js`). The import runs every Thursday: hourly checks, plus a weekly GitHub Action that wakes the server. "Import now" on the Flyers page runs it on demand. This week's rows are saved as *current*. Last week's rows stay in the database as *past* rows, and those are the price history. After each import, and once each time the server starts, past rows are renamed with the current naming rules, so old and new weeks line up.
+5. **Saving the week** (`server/src/lib/flyerImport.js`). The import runs every Thursday: hourly checks, plus a weekly GitHub Action that wakes the server. "Import now" on the Flyers page runs it on demand. After each import, and once each time the server starts, stored rows are renamed with the current naming rules, so old and new weeks line up.
+   - **One copy for everyone (new, Dec 12 2026).** A Flipp flyer is the same for every account near the same stores, so each flyer is saved once (`FlyerDeal.shared`, no account, tagged with Flipp's flyer id in `flyerId`). An import lists the flyers for the account's postal code and stores, reads only the flyers nobody has saved yet, and remembers which flyers are this account's (`FlyerSettings.flyerIds`). Before this, each account kept its own copy: four accounts held the same 1,642 rows a week.
+   - **This week's deals** for an account are its own uploads plus the shared rows of its flyers. **Its price history** is its own rows plus every shared row from the stores it picked, whoever imported them, so a new account starts with the full history (`server/src/lib/sharedFlyers.js`).
+   - **Past weeks.** A flyer's rows stay saved after it ends; next week's flyer has a new id. Re-importing during the same week reuses the flyer already saved, so a fix to how items are read applies from the next flyer on.
+   - **Uploads** (a flyer photo or PDF) stay private to the account that uploaded them.
 
 ## 2. How the price history is pulled
 

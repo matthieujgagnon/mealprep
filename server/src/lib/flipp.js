@@ -509,10 +509,13 @@ export function normalizeFlippItem(item, flyer) {
 
 // Every priced item from the given stores' current grocery flyers near a
 // postal code. `stores` empty = every grocery flyer Flipp lists there.
-// Items repeated across a flyer's pages are kept once.
-export async function fetchFlippDeals({ postalCode, stores = [], fetchImpl = fetch, concurrency = 3 }) {
+// Items repeated across a flyer's pages are kept once. Each deal carries
+// its flyer's id (flyerId). A flyer whose id is in `known` (already saved,
+// from another account's import) is listed but its items aren't fetched.
+export async function fetchFlippDeals({ postalCode, stores = [], known = new Set(), fetchImpl = fetch, concurrency = 3 }) {
   const flyers = (await fetchFlyers(postalCode, { fetchImpl })).filter(isGroceryFlyer);
-  const wanted = stores.length ? flyers.filter((f) => stores.some((s) => merchantMatches(f.merchant, s))) : flyers;
+  const listed = stores.length ? flyers.filter((f) => stores.some((s) => merchantMatches(f.merchant, s))) : flyers;
+  const wanted = listed.filter((f) => !known.has(String(f.id)));
 
   // Name each deal after the store as the user wrote it ("Super C"), so
   // prices line up with the same store's history from other sources.
@@ -521,6 +524,7 @@ export async function fetchFlippDeals({ postalCode, stores = [], fetchImpl = fet
   const perFlyer = wanted.map(() => []); // kept in flyer order
   const failed = [];
   const failures = []; // the same, as { store, code, vars, message }
+  const failedIds = new Set();
   const queue = wanted.map((flyer, i) => ({ flyer, i }));
   const lookups = { tried: 0, found: 0 };
   async function worker() {
@@ -532,9 +536,10 @@ export async function fetchFlippDeals({ postalCode, stores = [], fetchImpl = fet
         const named = { ...flyer, merchant: storeFor(flyer.merchant) };
         for (const item of detailed) {
           const deal = normalizeFlippItem(item, named);
-          if (deal) perFlyer[i].push(deal);
+          if (deal) perFlyer[i].push({ ...deal, flyerId: String(flyer.id) });
         }
       } catch (err) {
+        failedIds.add(String(flyer.id));
         failed.push(`${flyer.merchant}: ${err.message}`);
         failures.push({ store: flyer.merchant, code: err.code || null, vars: err.vars || {}, message: err.message });
       }
@@ -552,7 +557,11 @@ export async function fetchFlippDeals({ postalCode, stores = [], fetchImpl = fet
   });
   return {
     deals: unique,
-    flyers: wanted.map((f) => ({ merchant: storeFor(f.merchant), validTo: isoDate(f.validTo) })),
+    // Every flyer listed for these stores: `known` ones (not fetched) and
+    // the fetched ones that could be read.
+    flyers: listed
+      .filter((f) => !failedIds.has(String(f.id)))
+      .map((f) => ({ id: String(f.id), merchant: storeFor(f.merchant), validTo: isoDate(f.validTo), known: known.has(String(f.id)) })),
     failed,
     failures,
   };

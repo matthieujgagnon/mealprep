@@ -444,9 +444,14 @@ test("a bag of apples isn't compared as equal to loose apples per lb, and the im
     data: [
       { ...base, store: "Metro", item: "McIntosh apples, 3 lb bag", matchName: "mcintosh apples", price: "$5.99", unitPrice: 5.99, unitBasis: "each", imageUrl: "https://example.com/a.jpg" },
       { ...base, store: "Super C", item: "McIntosh apples", matchName: "mcintosh apples", price: "$0.99/lb", unitPrice: 0.99, unitBasis: "lb" },
-      // Last week's Super C price, saved per item before the price reader was fixed.
-      { ...base, store: "Super C", item: "McIntosh apples", matchName: "mcintosh apples", price: "$1.09", unitPrice: 1.09, unitBasis: "each", isCurrent: false, createdAt: weeksAgo(1) },
     ],
+  });
+  // Last week's Super C price, saved per item before the price reader was fixed: a shared
+  // flyer row (every account's history), so it belongs to no account. One left by an
+  // earlier run that stopped halfway would show in every account's history: cleared first.
+  await prisma.flyerDeal.deleteMany({ where: { shared: true, store: "Super C", item: "McIntosh apples" } });
+  const past = await prisma.flyerDeal.create({
+    data: { ...base, userId: null, shared: true, store: "Super C", item: "McIntosh apples", matchName: "mcintosh apples", price: "$1.09", unitPrice: 1.09, unitBasis: "each", isCurrent: false, createdAt: weeksAgo(1) },
   });
 
   await openFlyers(page);
@@ -467,8 +472,9 @@ test("a bag of apples isn't compared as equal to loose apples per lb, and the im
   await report.getByRole("button", { name: "Mark them per lb" }).click();
   await expect(report).toContainText("Fixed 1 price.");
   await expect(report.locator(".riso-report-fix")).toHaveCount(0);
-  const fixed = await prisma.flyerDeal.findFirst({ where: { userId: user.id, isCurrent: false } });
+  const fixed = await prisma.flyerDeal.findUnique({ where: { id: past.id } });
   expect(fixed).toMatchObject({ unitBasis: "lb", price: "$1.09/lb" });
+  await prisma.flyerDeal.delete({ where: { id: past.id } });
 });
 
 test("the open card shows this store's weeks and Quebec's latest average", async ({ page }) => {

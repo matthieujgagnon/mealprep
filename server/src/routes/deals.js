@@ -10,6 +10,7 @@ import { groupWithFixes, plateKindOf } from "../lib/productGroups.js";
 import { loadProductFixes } from "../lib/productMatches.js";
 import { checkDealPhoto, loadDealPhoto } from "../lib/dealPhoto.js";
 import { fail } from "../lib/i18n.js";
+import { currentWhere, flyerScope, historyWhere, pastWhere, visibleWhere } from "../lib/sharedFlyers.js";
 
 export const dealsRouter = Router();
 
@@ -148,13 +149,13 @@ export function storeWeeks(entries, store, thisWeek, price) {
     .map(([week, p]) => ({ week: new Date(week * 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10), price: p }));
 }
 
-async function attachPriceHistory(userId, deals, baselines, fixes) {
+async function attachPriceHistory(userId, scope, deals, baselines, fixes) {
   const eligible = deals.filter((d) => d.unitPrice != null && d.unitBasis);
   if (eligible.length === 0) return deals;
 
   const cutoff = new Date(Date.now() - SIX_MONTHS_MS);
   const history = await prisma.flyerDeal.findMany({
-    where: { userId, unitPrice: { not: null }, unitBasis: { not: null }, createdAt: { gte: cutoff } },
+    where: { ...historyWhere(userId, scope), unitPrice: { not: null }, unitBasis: { not: null }, createdAt: { gte: cutoff } },
     // category: the aisle (and so the product group) falls back on it.
     select: { matchName: true, item: true, store: true, category: true, unitBasis: true, unitPrice: true, createdAt: true },
   });
@@ -226,9 +227,14 @@ const MOCK_DEALS = [
 const dealsCache = new Map(); // userId -> { sig, full, lite }
 const MAX_CACHED_USERS = 50;
 
-async function dealsSignature(userId) {
-  const [groups, base, fixes] = await Promise.all([
+async function dealsSignature(userId, scope) {
+  const [groups, shared, base, fixes] = await Promise.all([
     prisma.flyerDeal.groupBy({ by: ["isCurrent"], where: { userId }, _count: { _all: true }, _max: { createdAt: true } }),
+    // Shared flyers from this account's stores: another account's import
+    // adds this week's deals or history here too.
+    scope.stores.length
+      ? prisma.flyerDeal.aggregate({ where: { shared: true, store: { in: scope.stores } }, _count: { _all: true }, _max: { createdAt: true } })
+      : null,
     prisma.priceBaseline.aggregate({ _count: { _all: true }, _max: { updatedAt: true } }),
     // A fix in the product database changes which prices compare.
     prisma.productMatch.aggregate({ where: { source: { not: "rule" } }, _count: { _all: true }, _max: { updatedAt: true } }),
@@ -239,7 +245,8 @@ async function dealsSignature(userId) {
     .join("|");
   // The date matters too: "ends in 2 days" and the 6 months shift daily.
   const fixSig = `${fixes._count._all}:${fixes._max.updatedAt?.getTime() ?? 0}`;
-  return `${deals}#${base._count._all}:${base._max.updatedAt?.getTime() ?? 0}#${fixSig}#${new Date().toISOString().slice(0, 10)}`;
+  const sharedSig = shared ? `${scope.flyerIds.join(",")}:${shared._count._all}:${shared._max.createdAt?.getTime() ?? 0}` : "";
+  return `${deals}#${sharedSig}#${base._count._all}:${base._max.updatedAt?.getTime() ?? 0}#${fixSig}#${new Date().toISOString().slice(0, 10)}`;
 }
 
 // The other tabs only need each deal's price and how it compares, not the
@@ -251,9 +258,9 @@ const liteDeal = (deal) => {
   return lite;
 };
 
-async function buildDeals(userId, timer) {
+async function buildDeals(userId, scope, timer) {
   const found = await prisma.flyerDeal.findMany({
-    where: { userId, isCurrent: true },
+    where: currentWhere(userId, scope),
     orderBy: { createdAt: "desc" },
   });
   timer.mark("query");
@@ -286,7 +293,7 @@ async function buildDeals(userId, timer) {
   const stores = [...new Set(rows.map((r) => r.store))];
   const baselines = await loadBaselines();
   timer.mark("baselines");
-  const withHistory = await attachPriceHistory(userId, rows, baselines, fixes);
+  const withHistory = await attachPriceHistory(userId, scope, rows, baselines, fixes);
   timer.mark("history");
   const withTips = attachFreezeTips(withHistory);
   timer.mark("freeze");
@@ -301,14 +308,15 @@ async function buildDeals(userId, timer) {
 }
 
 async function getDeals(userId, timer) {
-  const sig = await dealsSignature(userId);
+  const scope = await flyerScope(userId);
+  const sig = await dealsSignature(userId, scope);
   timer.mark("check");
   const kept = dealsCache.get(userId);
   if (kept && kept.sig === sig) {
     timer.mark("cached");
     return kept;
   }
-  const built = { sig, ...(await buildDeals(userId, timer)) };
+  const built = { sig, ...(await buildDeals(userId, scope, timer)) };
   dealsCache.delete(userId);
   dealsCache.set(userId, built);
   if (dealsCache.size > MAX_CACHED_USERS) dealsCache.delete(dealsCache.keys().next().value);
@@ -382,7 +390,7 @@ dealsRouter.get("/compare-prices", async (req, res) => {
   const cutoff = new Date(Date.now() - SIX_MONTHS_MS);
   const [rows, baselines] = await Promise.all([
     prisma.flyerDeal.findMany({
-      where: { userId: req.userId, isCurrent: false, unitPrice: { not: null }, unitBasis: { not: null }, createdAt: { gte: cutoff } },
+      where: { ...pastWhere(req.userId, await flyerScope(req.userId)), unitPrice: { not: null }, unitBasis: { not: null }, createdAt: { gte: cutoff } },
       orderBy: { createdAt: "desc" },
       select: { id: true, store: true, item: true, matchName: true, price: true, unitPrice: true, unitBasis: true, imageUrl: true, createdAt: true },
     }),
@@ -417,7 +425,7 @@ dealsRouter.post("/aisles", (req, res) => {
 // fetched; the page then shows a food emoji instead.
 dealsRouter.get("/:id/photo", async (req, res) => {
   const deal = await prisma.flyerDeal.findFirst({
-    where: { id: req.params.id, userId: req.userId },
+    where: visibleWhere(req.userId, req.params.id),
     select: { imageUrl: true },
   });
   const photo = deal?.imageUrl ? await loadDealPhoto(deal.imageUrl) : null;
@@ -431,7 +439,7 @@ dealsRouter.get("/:id/photo", async (req, res) => {
 // address tried and what it answered. Shown in the deal's detail view.
 dealsRouter.get("/:id/photo-check", async (req, res) => {
   const deal = await prisma.flyerDeal.findFirst({
-    where: { id: req.params.id, userId: req.userId },
+    where: visibleWhere(req.userId, req.params.id),
     select: { imageUrl: true },
   });
   if (!deal) return res.status(404).json(fail(req, "notFound.deal"));
