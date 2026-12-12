@@ -1,6 +1,8 @@
 // Imports this week's flyers for an account from Flipp: every item from the
-// chosen stores' flyers. Each week's prices are kept, and those past weeks
-// are the price history. Runs on demand (Flyers -> Import now) and on its
+// chosen stores' flyers. Each flyer is saved once for every account (see
+// lib/sharedFlyers.js): a flyer another account's import already saved is
+// only linked, not read again. Each week's prices are kept, and those past
+// weeks are the price history. Runs on demand (Flyers -> Import now) and on its
 // own each week (see runDueImports and startFlyerScheduler below).
 import { prisma } from "./prisma.js";
 import { fetchFlippDeals, isValidPostalCode, normalizePostalCode, toMatchName } from "./flipp.js";
@@ -96,27 +98,59 @@ export async function updateSettings(userId, { postalCode, stores, autoImport })
   return prisma.flyerSettings.update({ where: { userId }, data });
 }
 
-// Writes this week's Flipp deals, keeping earlier weeks' as price history
-// (isCurrent false) - see FlyerDeal.isCurrent.
-async function saveCurrentDeals(userId, deals) {
-  const stores = [...new Set(deals.map((d) => d.store))];
-  const retire = { userId, isCurrent: true, source: { in: [FLIPP_SOURCE, LEGACY_LE_RABAIS_SOURCE] } };
-  // Deals imported earlier this same flyer week are replaced, not kept as
-  // history - re-importing the same flyer would otherwise look like weeks
-  // of prices.
-  await prisma.$transaction([
-    prisma.flyerDeal.deleteMany({ where: { ...retire, createdAt: { gte: latestFlyerStart() } } }),
-    prisma.flyerDeal.updateMany({ where: retire, data: { isCurrent: false } }),
-    ...(deals.length ? [prisma.flyerDeal.createMany({ data: deals.map((d) => ({ ...d, userId, source: FLIPP_SOURCE })) })] : []),
-  ]);
+// Flyers saved in the last 5 weeks: an import for another account near
+// the same stores reuses them instead of reading each item again.
+const KNOWN_FLYER_MS = 35 * 24 * 60 * 60 * 1000;
+async function savedFlyerIds(db = prisma) {
+  const rows = await db.flyerDeal.groupBy({
+    by: ["flyerId"],
+    where: { shared: true, flyerId: { not: null }, createdAt: { gte: new Date(Date.now() - KNOWN_FLYER_MS) } },
+  });
+  return new Set(rows.map((r) => r.flyerId));
+}
+
+// Saves newly read flyers once, shared by every account. A flyer another
+// import saved meanwhile is left as it is.
+async function saveSharedDeals(deals) {
+  if (deals.length === 0) return;
+  await prisma.$transaction(async (tx) => {
+    const already = await savedFlyerIds(tx);
+    const fresh = deals.filter((d) => !already.has(d.flyerId));
+    if (fresh.length) {
+      await tx.flyerDeal.createMany({
+        data: fresh.map((d) => ({ ...d, userId: null, shared: true, isCurrent: true, source: FLIPP_SOURCE })),
+      });
+    }
+  }, { timeout: 20000 });
   await keepProductMatches(deals);
-  return stores;
+}
+
+// The account's own Flipp rows from before flyers were shared: this
+// week's are replaced by the shared copy; Le Rabais rows are kept as
+// history, no longer current.
+async function retireOwnRows(userId) {
+  await prisma.$transaction([
+    prisma.flyerDeal.deleteMany({ where: { userId, source: FLIPP_SOURCE } }),
+    prisma.flyerDeal.updateMany({ where: { userId, isCurrent: true, source: LEGACY_LE_RABAIS_SOURCE }, data: { isCurrent: false } }),
+  ]);
+}
+
+// Shared rows whose flyer has ended are no longer anyone's current deals.
+async function endPastFlyers(now = new Date()) {
+  const today = now.toISOString().slice(0, 10);
+  await prisma.flyerDeal.updateMany({ where: { shared: true, isCurrent: true, validUntil: { lt: today } }, data: { isCurrent: false } });
 }
 
 export async function importFlipp(userId, settings, { fetchImpl = fetch } = {}) {
   const stores = parseStores(settings.stores);
-  const result = await fetchFlippDeals({ postalCode: settings.postalCode, stores, fetchImpl });
-  if (result.deals.length === 0) {
+  const known = await savedFlyerIds();
+  const result = await fetchFlippDeals({ postalCode: settings.postalCode, stores, known, fetchImpl });
+  await saveSharedDeals(result.deals);
+  const flyerIds = result.flyers.map((f) => f.id);
+  const mine = flyerIds.length
+    ? await prisma.flyerDeal.findMany({ where: { shared: true, flyerId: { in: flyerIds } }, select: { store: true, imageUrl: true } })
+    : [];
+  if (mine.length === 0) {
     const why = result.failed.length
       ? result.failed.join("; ")
       : result.flyers.length
@@ -130,12 +164,14 @@ export async function importFlipp(userId, settings, { fetchImpl = fetch } = {}) 
     else Object.assign(err, { code: "noFlyers", vars: { postal: settings.postalCode } });
     throw err;
   }
-  const saved = await saveCurrentDeals(userId, result.deals);
-  const repaired = await repairPastFlippRows(userId, result.deals.map((d) => ({ ...d, source: FLIPP_SOURCE })));
+  await retireOwnRows(userId);
+  await endPastFlyers();
+  const repaired = result.deals.length ? await repairPastFlippRows(result.deals.map((d) => ({ ...d, source: FLIPP_SOURCE }))) : 0;
   return {
-    count: result.deals.length,
-    photos: countPhotos(result.deals),
-    stores: saved,
+    count: mine.length,
+    photos: countPhotos(mine),
+    stores: [...new Set(mine.map((d) => d.store))],
+    flyerIds,
     failed: result.failed,
     failures: result.failures || [],
     repaired,
@@ -147,9 +183,9 @@ export async function importFlipp(userId, settings, { fetchImpl = fetch } = {}) 
 // past weeks line up with this week's same products - and this week's
 // rows pick up a naming fix without waiting for the next import. Returns
 // how many were renamed.
-async function renamePastFlippRows(userId) {
+async function renamePastFlippRows() {
   const rows = await prisma.flyerDeal.findMany({
-    where: { ...(userId ? { userId } : {}), source: FLIPP_SOURCE, createdAt: { gte: new Date(Date.now() - HISTORY_WINDOW_MS) } },
+    where: { source: FLIPP_SOURCE, createdAt: { gte: new Date(Date.now() - HISTORY_WINDOW_MS) } },
     select: { id: true, item: true, matchName: true },
   });
   const renames = rows
@@ -161,25 +197,27 @@ async function renamePastFlippRows(userId) {
   return renames.length;
 }
 
-// Every user's Flipp rows, renamed once at start-up so a deploy that
-// changes how names are read applies to what's already stored.
+// Every Flipp row, renamed once at start-up so a deploy that changes how
+// names are read applies to what's already stored.
 export function renameAllFlippRows() {
-  return renamePastFlippRows(null);
+  return renamePastFlippRows();
 }
 
 // Past weeks' Flipp rows saved before the import read each item's own page
-// got per-lb prices as "each" and amounts off as prices. Once this week's
-// import reads the same product at the same store correctly, those past
-// rows are corrected to match, so the 6-month history lines up.
-export async function repairPastFlippRows(userId, current) {
-  await renamePastFlippRows(userId);
+// got per-lb prices as "each" and amounts off as prices. Once a newer
+// flyer reads the same product at the same store correctly, those past
+// shared rows are corrected to match, so the 6-month history lines up.
+// `current` are the newer deals (each with its flyerId).
+export async function repairPastFlippRows(current) {
+  await renamePastFlippRows();
+  const currentIds = [...new Set(current.map((d) => d.flyerId).filter(Boolean))];
   const history = await prisma.flyerDeal.findMany({
     where: {
-      userId,
-      isCurrent: false,
+      shared: true,
       source: FLIPP_SOURCE,
       unitBasis: "each",
       createdAt: { gte: new Date(Date.now() - HISTORY_WINDOW_MS) },
+      OR: [{ flyerId: null }, { flyerId: { notIn: currentIds } }],
     },
     select: { id: true, store: true, source: true, item: true, matchName: true, price: true, unitPrice: true, unitBasis: true },
   });
@@ -229,6 +267,7 @@ export async function runImportForUser(userId, { fetchImpl = fetch } = {}) {
     return serializeSettings(
       await record(userId, {
         lastImportOk: true,
+        flyerIds: JSON.stringify(result.flyerIds),
         lastImportCount: result.count,
         lastImportSource: FLIPP_SOURCE,
         lastImportMessage: JSON.stringify(info),

@@ -294,8 +294,21 @@ describe("fetchFlippDeals", () => {
     const failing = (url) =>
       url.includes("/flyers/104") ? Promise.resolve({ ok: false, status: 500 }) : fakeFetch(url);
     const result = await fetchFlippDeals({ postalCode: "H2T2S3", fetchImpl: failing });
-    expect(result.flyers.map((f) => f.merchant)).toEqual(["Metro", "Super C", "IGA"]);
+    // The flyer that couldn't be read isn't one of this account's flyers.
+    expect(result.flyers.map((f) => f.merchant)).toEqual(["Metro", "Super C"]);
     expect(result.failed).toEqual(["IGA: Flipp answered 500 for /flipp/flyers/104"]);
+  });
+
+  it("tags each deal with its flyer, and only lists a flyer that's already saved", async () => {
+    const asked = [];
+    const counting = (url) => {
+      asked.push(new URL(url).pathname);
+      return fakeFetch(url);
+    };
+    const result = await fetchFlippDeals({ postalCode: "H2T2S3", stores: ["Metro", "Super C"], known: new Set(["101"]), fetchImpl: counting });
+    expect(result.flyers.map((f) => [f.id, f.merchant, f.known])).toEqual([["101", "Metro", true], [expect.any(String), "Super C", false]]);
+    expect(asked.some((p) => p.endsWith("/flyers/101"))).toBe(false);
+    expect(result.deals.map((d) => [d.store, d.flyerId])).toEqual([["Super C", result.flyers[1].id]]);
   });
 });
 
