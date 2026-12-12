@@ -2237,15 +2237,14 @@ button.inv-qty:focus-visible {
   z-index: 300;
 }
 
+/* One layout on every screen (Matt, Dec 12 2026: the computer sheet should match the phone's):
+   each item is a stacked card, the name on top, then the amount, then shelf and use-by side by side. */
 .riso-confirm {
-  max-width: 920px;
   width: 100%;
 }
 
-/* .modal-content comes later and says 640px, which left the Shelf column too narrow for « Prepared
-   meals » and the Stored in choice under it. */
 .riso-confirm.modal-content {
-  max-width: 780px;
+  max-width: 540px;
 }
 
 .riso-confirm-intro {
@@ -2256,15 +2255,25 @@ button.inv-qty:focus-visible {
   color: var(--riso-soft);
 }
 
-.riso-confirm-head,
 .riso-confirm-row {
   display: grid;
-  grid-template-columns: 22px minmax(0, 1.4fr) minmax(160px, 1.1fr) minmax(150px, 0.9fr) 148px;
-  gap: 10px;
-  align-items: center;
+  grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas:
+    "on name name"
+    ". amount amount"
+    ". shelf date";
+  gap: 8px 10px;
+  align-items: start;
 }
 
+.riso-confirm-on { grid-area: on; align-self: center; }
+.riso-confirm-namecell { grid-area: name; }
+.riso-confirm-amount { grid-area: amount; }
+.riso-confirm-shelfcell { grid-area: shelf; }
+.riso-confirm-date { grid-area: date; }
+
 .riso-confirm-head {
+  display: none;
   padding-bottom: 6px;
   border-bottom: 2px solid var(--riso-ink);
   font-family: var(--riso-font-mono);
@@ -2280,7 +2289,7 @@ button.inv-qty:focus-visible {
 }
 
 .riso-confirm-row {
-  padding: 10px 0;
+  padding: 12px 0;
   border-top: 1.5px dashed var(--riso-dash-strong);
 }
 
@@ -2524,26 +2533,6 @@ button.inv-qty:focus-visible {
 }
 
 @media (max-width: 767px) {
-  .riso-confirm-head {
-    display: none;
-  }
-
-  .riso-confirm-row {
-    grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas:
-      "on name name"
-      ". amount amount"
-      ". shelf date";
-    row-gap: 8px;
-    padding: 12px 0;
-  }
-
-  .riso-confirm-on { grid-area: on; }
-  .riso-confirm-namecell { grid-area: name; }
-  .riso-confirm-amount { grid-area: amount; }
-  .riso-confirm-shelfcell { grid-area: shelf; }
-  .riso-confirm-date { grid-area: date; }
-
   .riso-confirm {
     padding: 22px 16px;
     max-height: 92vh;

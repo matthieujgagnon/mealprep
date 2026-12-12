@@ -40,6 +40,8 @@ test("a Metro link opens the sheet with its name as a prepared meal; cancel adds
   await cancelAdd(page);
   expect(await inventory(page)).toHaveLength(0);
 
+  await page.getByRole("button", { name: "Paste a link" }).click();
+  await page.getByLabel("Link to a product page").fill(METRO);
   await page.getByRole("button", { name: "Get it" }).click();
   await confirmAdd(page);
   const items = await inventory(page);

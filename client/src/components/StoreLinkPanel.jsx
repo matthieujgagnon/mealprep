@@ -28,7 +28,9 @@ export function StoreLinkPanel({ onRequestInventoryAdd, onDone }) {
     }
     setReading(false);
     const store = draft.store || t("inventory.storeLink.theStore");
-    const added = await onRequestInventoryAdd(
+    // The link box closes as the sheet opens, so only one window is on screen.
+    onDone?.();
+    await onRequestInventoryAdd(
       [
         {
           ref: 0,
@@ -49,7 +51,6 @@ export function StoreLinkPanel({ onRequestInventoryAdd, onDone }) {
           : t("inventory.storeLink.introLinkOnly", { store }),
       }
     );
-    if (added?.length) onDone?.();
   }
 
   return (
