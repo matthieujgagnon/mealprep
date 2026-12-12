@@ -123,7 +123,9 @@ function ConfirmRow({ row, sections, shelfIds, onChange }) {
         />
         {row.prepared && <PreparedTag size="s" className="riso-confirm-prepared" />}
       </span>
-      <span className="riso-confirm-amount">
+      <span className="riso-confirm-field riso-confirm-amountcell">
+        <span className="riso-confirm-label" aria-hidden="true">{t("inventoryConfirm.colAmount")}</span>
+        <span className="riso-confirm-amount">
         <input
           type="text"
           inputMode="decimal"
@@ -140,8 +142,11 @@ function ConfirmRow({ row, sections, shelfIds, onChange }) {
           emptyLabel={t("inventory.unitEmpty")}
           disabled={!row.on}
         />
+        </span>
       </span>
       <span className="riso-confirm-shelfcell">
+        <span className="riso-confirm-field">
+        <span className="riso-confirm-label" aria-hidden="true">{t("inventoryConfirm.colShelf")}</span>
         <select
           className="riso-confirm-shelf"
           aria-label={t("inventoryConfirm.shelfAria", { name: row.name })}
@@ -156,9 +161,10 @@ function ConfirmRow({ row, sections, shelfIds, onChange }) {
             </option>
           ))}
         </select>
+        </span>
         {showKept && (
-          <span className="riso-confirm-kept">
-            <span className="riso-confirm-kept-label">{t("inventory.form.stepStored")}</span>
+          <span className="riso-confirm-field riso-confirm-kept">
+            <span className="riso-confirm-label riso-confirm-kept-label">{t("inventory.form.stepStored")}</span>
             <select
               aria-label={t("inventory.form.keptAria", { name: row.name })}
               value={row.location}
@@ -175,15 +181,17 @@ function ConfirmRow({ row, sections, shelfIds, onChange }) {
           </span>
         )}
       </span>
+      <span className="riso-confirm-field riso-confirm-date">
+      <span className="riso-confirm-label" aria-hidden="true">{t("inventoryConfirm.colDate")}</span>
       <input
         type="date"
-        className="riso-confirm-date"
         aria-label={t("inventoryConfirm.dateAria", { name: row.name })}
         title={suggesting ? t("inventory.lookingUp") : t("inventory.expirationDate")}
         value={row.expiresAt}
         disabled={!row.on}
         onChange={(e) => onChange({ expiresAt: e.target.value, dateTouched: true })}
       />
+      </span>
     </li>
   );
 }
