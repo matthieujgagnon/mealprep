@@ -276,6 +276,8 @@ export const api = {
     ),
   // The last few distinct foods you added or used up, for the Add item form's Recent chips.
   listRecentPantryItems: () => request("/pantry-inventory/recent"),
+  // "Paste a store link": one draft for the confirmation sheet (nothing is saved).
+  readStoreLink: (url) => request("/pantry-inventory/from-link", { method: "POST", body: JSON.stringify({ url }) }),
   addPantryInventoryItem: (item) =>
     request("/pantry-inventory", { method: "POST", body: JSON.stringify(item) }),
   updatePantryInventoryItem: (id, payload) =>
