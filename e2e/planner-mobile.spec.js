@@ -284,8 +284,10 @@ test("a planned meal's card: the status steps plain -> leftovers -> already have
   await expect(card).toBeVisible();
   await expect(card.locator(".pmi-name")).toHaveText("Roast chicken");
   await expect(card.getByRole("button", { name: "Cook", exact: true })).toHaveCSS("background-color", BLUE);
-  await expect(card.getByRole("button", { name: "Use as a base" })).toHaveCSS("background-color", YELLOW);
-  await expect(card.getByRole("button", { name: "Replace" })).toHaveCSS("background-color", "rgb(255, 253, 248)");
+  // The same buttons as a computer's card: Cook blue beside I cooked this yellow, then two quiet links.
+  await expect(card.getByRole("button", { name: "I cooked Roast chicken" })).toHaveCSS("background-color", YELLOW);
+  await expect(card.getByRole("button", { name: "Use as a base" })).toHaveClass(/riso-plannedcard-link/);
+  await expect(card.getByRole("button", { name: "Replace" })).toHaveClass(/riso-plannedcard-link/);
 
   // The status says what there is to buy, and is a button with a ⟳.
   const status = card.locator(".pmi-status");
