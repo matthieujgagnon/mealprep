@@ -95,6 +95,8 @@ test.describe("on a computer, in English", () => {
     await tab(page, "Planner").click();
     await page.locator(".riso-planner-cell").nth(2 * 7 + day).locator(".riso-planner-card").click();
     const planned = page.getByRole("dialog", { name: TITLE });
+    // The ingredient pills are folded under the card's one line: unfold them.
+    await planned.locator(".riso-plannedcard-summary").click();
     await expect(planned.locator(".ing-marks-have .riso-pill")).toHaveCount(8);
     await expect(planned.locator(".ing-marks-buy-pill")).toHaveCount(1);
     await expect(planned.locator(".ing-marks-buy-pill")).toContainText(/lime/i);

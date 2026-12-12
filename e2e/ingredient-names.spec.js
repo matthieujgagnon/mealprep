@@ -155,6 +155,8 @@ test.describe("in French", () => {
     await tab(page, "Planificateur");
     await page.locator(".riso-planner-cell").filter({ hasText: RECIPE.title }).first().getByRole("button").first().click();
     const planned = page.locator(".riso-slotcard");
+    // The ingredient pills are folded under the card's one line: unfold them.
+    await planned.locator(".riso-plannedcard-summary").click();
     await expect(planned.locator(".ing-marks-buy-pill", { hasText: "Oignons rouges" })).toBeVisible();
     await expect(planned.locator(".ing-marks-buy-pill", { hasText: "Red onions" })).toHaveCount(0);
     await page.keyboard.press("Escape");
