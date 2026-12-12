@@ -11,6 +11,7 @@ import { looksLikeReadyMeal } from "../lib/dealAisle.js";
 import { photoUrl, realPhoto } from "../lib/itemPhoto.js";
 import { isStorage, readPlacement, restorePlacement } from "../lib/shelves.js";
 import { isPreparedMeal } from "../lib/mealItem.js";
+import { readStoreLink } from "../lib/storeLink.js";
 
 export const pantryInventoryRouter = Router();
 
@@ -95,6 +96,18 @@ pantryInventoryRouter.get("/recent", async (req, res) => {
     prisma.pantryConsumptionLog.findMany({ where: { userId: req.userId }, orderBy: { createdAt: "desc" }, take: 40 }),
   ]);
   res.json(mergeRecent(items, logs));
+});
+
+// POST /api/pantry-inventory/from-link { url } - "Paste a store link": reads a grocery store's
+// product link into ONE draft for the confirmation sheet ({ name, quantity, unit, size, imageUrl,
+// location?, isPreparedMeal, store, barcode, pageRead }). Nothing is saved here: the client sends
+// the draft through requestInventoryAdd like every other way of adding (CLAUDE.md).
+pantryInventoryRouter.post("/from-link", async (req, res) => {
+  const url = typeof req.body.url === "string" ? req.body.url.trim() : "";
+  if (!url || url.length > 2000) return res.status(400).json(fail(req, "storeLinkInvalid"));
+  const draft = await readStoreLink(/^https?:\/\//i.test(url) ? url : `https://${url}`);
+  if (!draft) return res.status(422).json(fail(req, "storeLinkUnreadable"));
+  res.json(draft);
 });
 
 // POST /api/pantry-inventory { name, quantity?, unit?, location?, category?, purchasedAt?, expiresAt?, imageUrl? }

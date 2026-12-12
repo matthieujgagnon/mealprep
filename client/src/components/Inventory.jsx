@@ -17,6 +17,7 @@ import { toUseItems } from "../lib/homeWeek.js";
 import { isMealItem } from "../lib/mealItem.js";
 import { InventoryItem, InventoryDragPreview, FreshTag } from "./InventoryItems.jsx";
 import { InventoryItemForm } from "./InventoryItemForm.jsx";
+import { StoreLinkPanel } from "./StoreLinkPanel.jsx";
 import { Segmented } from "./RisoControls.jsx";
 import { RemovedStrip } from "./RemovedStrip.jsx";
 import { Pill } from "./RisoPills.jsx";
@@ -783,6 +784,7 @@ export function Inventory({
   // starts in the fridge).
   const [addLocation, setAddLocation] = useState("fridge");
   const [showScan, setShowScan] = useState(false);
+  const [showLink, setShowLink] = useState(false);
   const [view, setView] = useInventoryView(user.id);
   const [removed] = useRemovedItems();
   const [storageOpen, setStorageOpen] = useState(false);
@@ -1023,6 +1025,9 @@ export function Inventory({
           <button type="button" className="riso-inv-btn" onClick={() => setShowScan(true)}>
             {t("inventory.scanReceipt")}
           </button>
+          <button type="button" className="riso-inv-btn" onClick={() => setShowLink(true)}>
+            {t("inventory.storeLink.button")}
+          </button>
           <button
             type="button"
             className="riso-inv-btn primary"
@@ -1203,6 +1208,11 @@ export function Inventory({
       {showScan && (
         <Modal title={t("inventory.scanReceipt")} onClose={() => setShowScan(false)}>
           <ReceiptScanPanel onRequestInventoryAdd={onRequestInventoryAdd} onDone={() => setShowScan(false)} />
+        </Modal>
+      )}
+      {showLink && (
+        <Modal title={t("inventory.storeLink.title")} onClose={() => setShowLink(false)}>
+          <StoreLinkPanel onRequestInventoryAdd={onRequestInventoryAdd} onDone={() => setShowLink(false)} />
         </Modal>
       )}
     </div>

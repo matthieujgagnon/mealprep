@@ -170,6 +170,7 @@ export const HELP_COPIES = {
   // Inventory
   addItem: { kind: "pill", cls: "riso-inv-btn primary", label: "inventory.addItem", strong: true },
   scanReceipt: { kind: "pill", cls: "riso-inv-btn", label: "inventory.scanReceipt" },
+  storeLink: { kind: "pill", cls: "riso-inv-btn", label: "inventory.storeLink.button" },
   addAndNext: { kind: "pill", cls: "riso-itemform-btn", label: "inventory.form.addAndNext" },
   addToInventory: { kind: "pill", cls: "riso-itemform-btn primary", label: "inventory.form.addToInventory", strong: true },
   saveChanges: { kind: "pill", cls: "riso-itemform-btn primary", label: "inventory.form.saveChanges", strong: true },

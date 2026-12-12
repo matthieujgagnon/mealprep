@@ -2300,6 +2300,15 @@ button.inv-qty:focus-visible {
   min-width: 0;
 }
 
+.riso-confirm-photo {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+  border: 1.5px solid var(--riso-ink);
+  border-radius: 12px;
+  background: #fff;
+}
+
 .riso-confirm-namecell .riso-confirm-name {
   align-self: stretch;
 }
@@ -2457,6 +2466,45 @@ button.inv-qty:focus-visible {
   font-family: var(--riso-font-body);
   font-size: 13px;
   max-width: 100%;
+}
+
+.riso-storelink {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: min(440px, 100%);
+}
+
+.riso-storelink-label {
+  font-family: var(--riso-font-display);
+  font-weight: 800;
+  font-size: 17px;
+}
+
+.riso-storelink-row {
+  display: flex;
+  gap: 8px;
+}
+
+.riso-storelink-row input {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  border: 1.5px solid var(--riso-ink);
+  border-radius: 14px;
+  background: var(--riso-canvas);
+  font-family: var(--riso-font-body);
+  font-size: 15px;
+  color: var(--riso-ink);
+}
+
+.riso-storelink-hint {
+  margin: 0;
+  font-family: var(--riso-font-body);
+  font-size: 13px;
+  color: var(--riso-soft);
 }
 
 .riso-receipt-found {

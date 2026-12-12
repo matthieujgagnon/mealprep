@@ -16,7 +16,8 @@ import { t } from "../i18n/index.js";
 // them can be changed or the row switched off. Cancel adds nothing. (Typing
 // an item into Inventory's own add form already counts as confirming.)
 //
-// `drafts`: [{ ref, name, quantity?, unit?, location?, shelf?, expiresAt?, category?, isPreparedMeal?, on? }].
+// `drafts`: [{ ref, name, quantity?, unit?, location?, shelf?, expiresAt?, category?, isPreparedMeal?, imageUrl?, on? }].
+// `imageUrl` (a store link's product photo) is shown on the row and saved as the item's photo.
 // `ref` is handed back for each row that was added. `location` is where it is KEPT (fridge,
 // freezer, pantry: the use-by comes from it) and `shelf` the shelf it shows on (lib/shelves.js);
 // a row's Shelf choice is one control, and a second "Stored in" choice appears under it when the
@@ -46,6 +47,7 @@ function toRow(draft) {
     category: draft.category || null,
     // A prepared recipe's "I have it" adds a prepared meal (the row says so); anything else is an ingredient.
     prepared: draft.isPreparedMeal === true,
+    imageUrl: draft.imageUrl || null,
     // What the person typed wins over a later suggestion.
     locationTouched: isStorage(draft.location),
     dateTouched: !!draft.expiresAt,
@@ -110,6 +112,7 @@ function ConfirmRow({ row, sections, shelfIds, onChange }) {
         aria-label={t("inventoryConfirm.include", { name: row.name })}
       />
       <span className="riso-confirm-namecell">
+        {row.imageUrl && <img className="riso-confirm-photo" src={row.imageUrl} alt="" />}
         <input
           type="text"
           className="riso-confirm-name"
@@ -220,6 +223,7 @@ export function InventoryConfirmSheet({ drafts, sections, shelfIds, title, intro
             shelf: r.shelf || undefined,
             category: r.category || undefined,
             isPreparedMeal: r.prepared || undefined,
+            imageUrl: r.imageUrl || undefined,
             expiresAt: r.expiresAt || null,
           }))
       );
