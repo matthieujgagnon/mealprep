@@ -172,12 +172,16 @@ export function parsePage(html, url) {
 // itself could be opened (the sheet's intro says so when it couldn't).
 export async function readStoreLink(url, options) {
   const link = readLink(url);
-  if (!link) return null;
+  // Only a product's own page is opened: a link with no product name or code in it (a store's
+  // home page, an aisle) gives nothing, without any request.
+  if (!link || (!link.name && !link.barcode)) return null;
   let page = null;
-  try {
-    page = await readPage(url, options);
-  } catch {
-    page = null;
+  if (process.env.STORE_LINK_PAGES !== "off") {
+    try {
+      page = await readPage(url, options);
+    } catch {
+      page = null;
+    }
   }
   const pageName = page?.name ? cleanTitle(page.name, link.store) : "";
   const name = pageName || link.name;

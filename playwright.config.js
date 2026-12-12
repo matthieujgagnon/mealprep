@@ -6,6 +6,9 @@ const serverEnv = {
   FLYER_AUTO_IMPORT: "off",
   FLIPP_BASE_URL: "http://127.0.0.1:9/flipp",
   STATCAN_WDS_URL: "http://127.0.0.1:9/wds",
+  // "Paste a link" never opens a store's page in the tests: the row comes from the link itself
+  // (server/src/lib/storeLink.js), as when a store refuses the app.
+  STORE_LINK_PAGES: "off",
   // The admins e2e/admin.spec.js, e2e/ingredient-names.spec.js, e2e/admin-reset-link.spec.js,
   // e2e/feedback.spec.js, e2e/inventory-links.spec.js and
   // e2e/ingredient-name-edits.spec.js, e2e/ingredient-matcher.spec.js and e2e/stats.spec.js log in as

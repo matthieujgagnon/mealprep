@@ -60,6 +60,13 @@ describe("parsePage", () => {
 });
 
 describe("readStoreLink", () => {
+  it("opens nothing for a link with no product in it", async () => {
+    let fetched = false;
+    const draft = await readStoreLink("https://www.metro.ca/", { fetchImpl: async () => { fetched = true; return { ok: false }; }, checkUrl: async () => {} });
+    expect(draft).toBeNull();
+    expect(fetched).toBe(false);
+  });
+
   it("falls back to the link when the store refuses the page (Metro)", async () => {
     const draft = await readStoreLink(METRO, { fetchImpl: async () => ({ ok: false, status: 403 }), checkUrl: async () => {} });
     expect(draft).toMatchObject({

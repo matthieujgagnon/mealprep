@@ -34,9 +34,9 @@ test.describe("on a computer", () => {
     await add(page, { name: "Eggs", quantity: 8, expiresAt: quebecDayIn(10, specNow()) });
     await openInventory(page);
 
-    // Title row: Scan receipt and + Add item. The view choice, Select and Arrange are on the row above
+    // Title row: Scan receipt, Paste a link and + Add item. The view choice, Select and Arrange are on the row above
     // the shelves, and + Add section only shows in Arrange.
-    await expect(page.locator(".riso-inv-header-actions > *")).toHaveText(["Scan receipt", "+ Add item"]);
+    await expect(page.locator(".riso-inv-header-actions > *")).toHaveText(["Scan receipt", "Paste a link", "+ Add item"]);
     await expect(page.locator(".inv-toolbar > button")).toHaveText(["Select", "Arrange"]);
     await expect(page.getByRole("button", { name: "+ Add section" })).toHaveCount(0);
     // No pinned shelf menu any more.
