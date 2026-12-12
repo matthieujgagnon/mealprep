@@ -121,8 +121,12 @@ function ConfirmRow({ row, sections, shelfIds, onChange }) {
           disabled={!row.on}
           onChange={(e) => onChange({ name: e.target.value })}
         />
-        {row.prepared && <PreparedTag size="s" className="riso-confirm-prepared" />}
       </span>
+      {row.prepared && (
+        <span className="riso-confirm-tagcell">
+          <PreparedTag size="s" className="riso-confirm-prepared" />
+        </span>
+      )}
       <span className="riso-confirm-field riso-confirm-amountcell">
         <span className="riso-confirm-label" aria-hidden="true">{t("inventoryConfirm.colAmount")}</span>
         <span className="riso-confirm-amount">

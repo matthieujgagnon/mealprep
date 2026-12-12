@@ -2285,9 +2285,10 @@ button.inv-qty:focus-visible {
   grid-template-columns: 24px minmax(0, 1fr) minmax(0, 1fr);
   grid-template-areas:
     "on name name"
+    ". tag tag"
     ". amount date"
     ". shelf shelf";
-  gap: 14px 12px;
+  gap: 16px 12px;
   align-items: start;
   padding: 18px 18px 20px;
   border: 2px solid var(--riso-ink);
@@ -2301,6 +2302,7 @@ button.inv-qty:focus-visible {
 
 .riso-confirm-on { grid-area: on; margin-top: 16px !important; }
 .riso-confirm-namecell { grid-area: name; }
+.riso-confirm-tagcell { grid-area: tag; display: flex; margin-top: -6px; }
 .riso-confirm-amountcell { grid-area: amount; }
 .riso-confirm-shelfcell { grid-area: shelf; }
 .riso-confirm-date { grid-area: date; }
@@ -2322,9 +2324,6 @@ button.inv-qty:focus-visible {
   letter-spacing: -0.01em;
 }
 
-.riso-confirm-namecell .riso-confirm-prepared {
-  margin-left: 2px;
-}
 
 .riso-confirm-photo {
   width: 72px;
@@ -2346,7 +2345,7 @@ button.inv-qty:focus-visible {
 .riso-confirm-field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
 }
 
@@ -2370,6 +2369,22 @@ button.inv-qty:focus-visible {
   background: #fff;
   color: var(--riso-ink);
   font: 700 15px var(--riso-font-display);
+}
+
+/* The app's own chevron, with room around it, instead of the browser's arrow against the border. */
+.riso-confirm select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 40px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none' stroke='%2316181f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 16px center;
+  background-size: 12px 8px;
+  text-overflow: ellipsis;
+}
+
+.riso-confirm input[type="date"] {
+  padding-right: 16px;
 }
 
 .riso-confirm input:focus-visible,
@@ -2566,8 +2581,8 @@ button.inv-qty:focus-visible {
   }
 
   /* On a phone: the tick beside the name, then every field under it at the card's full width (no
-     empty column under the tick), so nothing is cut ("Prepared meals", the units). Shelf and Stored
-     in share a row; the type steps down one size so the sheet fits the screen. */
+     empty column under the tick), so nothing is cut ("Prepared meals", the units). The type steps
+     down one size so the sheet fits the screen. */
   .riso-confirm .riso-inv-form-title {
     font-size: 26px;
   }
@@ -2581,32 +2596,40 @@ button.inv-qty:focus-visible {
     grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1fr);
     grid-template-areas:
       "on name name"
+      "tag tag tag"
       "amount amount amount"
       "shelf shelf shelf"
       "date date date";
-    gap: 12px 10px;
-    padding: 14px;
+    gap: 16px 12px;
+    padding: 16px;
     border-radius: 18px;
   }
 
-  .riso-confirm-on { margin-top: 14px !important; }
+  .riso-confirm-on { margin-top: 13px !important; }
 
   .riso-confirm .riso-confirm-namecell .riso-confirm-name {
     height: 48px;
-    padding: 0 14px;
+    padding: 0 16px;
     font-size: 18px;
   }
 
+  /* Shelf and Stored in one under the other: side by side, « Plats préparés » / "Prepared meals"
+     is cut off. */
   .riso-confirm-shelfcell {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
   }
 
   .riso-confirm input[type="text"],
   .riso-confirm input[type="date"],
   .riso-confirm select {
-    padding: 0 12px;
+    padding-left: 16px;
     font-size: 14px;
+  }
+
+  .riso-confirm select {
+    padding-right: 36px;
+    background-position: right 14px center;
   }
 }
 
