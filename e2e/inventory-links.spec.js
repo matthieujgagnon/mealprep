@@ -243,6 +243,8 @@ test.describe("on a computer, in English", () => {
     const day = todayIndex();
     await page.locator(".riso-planner-cell").nth(2 * 7 + day).locator(".riso-planner-card").click();
     const planned = page.getByRole("dialog", { name: TITLE });
+    // The ingredient pills are folded under the card's one line: unfold them.
+    await planned.locator(".riso-plannedcard-summary").click();
     const chip = planned.locator(".ing-marks-buy", { hasText: "Tamari" });
     await expect(chip.locator(".ing-marks-haveas")).toBeVisible();
     await save(page, planned, "desktop-en-2-chip-button");
@@ -330,6 +332,8 @@ test.describe("on the narrowest screen that has the planned-meal card's chips, i
     await tab(page, L.fr.planner).click();
     await page.locator(".riso-planner-cell").nth(2 * 7 + day).locator(".riso-planner-card").click();
     const planned = page.getByRole("dialog", { name: TITLE });
+    // The ingredient pills are folded under the card's one line: unfold them.
+    await planned.locator(".riso-plannedcard-summary").click();
     await expect(planned.locator(".ing-marks-haveas")).toHaveCount(2);
     await expect(planned.locator(".ing-marks-haveas").first()).toHaveAttribute("aria-label", /: je l'ai comme/);
     await noSidewaysScroll(page, planned);
@@ -383,6 +387,8 @@ test.describe("a tester, on a computer, in English", () => {
     await tab(page, L.en.planner).click();
     await page.locator(".riso-planner-cell").nth(2 * 7 + day).locator(".riso-planner-card").click();
     const planned = page.getByRole("dialog", { name: TITLE });
+    // The ingredient pills are folded under the card's one line: unfold them.
+    await planned.locator(".riso-plannedcard-summary").click();
     await expect(planned.locator(".ing-marks-buy", { hasText: "Wonton wrappers" })).toHaveCount(1);
     await expect(planned.locator(".ing-marks-haveas")).toHaveCount(0);
     await page.keyboard.press("Escape");

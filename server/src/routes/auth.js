@@ -128,7 +128,8 @@ authRouter.post("/signup", async (req, res) => {
       prisma.grocerySection.updateMany({ where: { userId: null }, data: { userId: user.id } }),
       prisma.groceryAssignment.updateMany({ where: { userId: null }, data: { userId: user.id } }),
       prisma.groceryCheckedItem.updateMany({ where: { userId: null }, data: { userId: user.id } }),
-      prisma.flyerDeal.updateMany({ where: { userId: null }, data: { userId: user.id } }),
+      // Shared flyer rows (userId null too) belong to no one.
+      prisma.flyerDeal.updateMany({ where: { userId: null, shared: false }, data: { userId: user.id } }),
       prisma.plannerEntry.updateMany({ where: { userId: null }, data: { userId: user.id } }),
     ]);
   }

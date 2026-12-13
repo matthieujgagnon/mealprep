@@ -63,6 +63,7 @@ import { foodsToTeach } from "./lib/inventoryMatch.js";
 import { CookedViewHost } from "./components/CookedView.jsx";
 import { mealTitle } from "./lib/leftovers.js";
 import { isPreparedMeal } from "./lib/mealItem.js";
+import { linkedMeal } from "./lib/linkedMeal.js";
 import { StoreConfetti } from "./components/StoreModeParts.jsx";
 import { TRASH_ID } from "./components/TrashZone.jsx";
 import { PRIVACY_PATH } from "./components/PrivacyPage.jsx";
@@ -401,7 +402,7 @@ export default function App({ user, onLogout }) {
   // starts a touch scrolls the page as usual. The listener is always on (and
   // reads a ref) so it is already in place for the very first move.
   const dragLive = useDragTouchGuard();
-  const draggingPlannedRecipe = !!activeDragItem?.data.current?.entryId && !activeDragItem.data.current?.recipe?.isPlaceholder;
+  const draggingPlannedRecipe = !!activeDragItem?.data.current?.entryId;
   useEffect(() => {
     if (!isDragActive) {
       optionHeld.current = false;
@@ -1259,11 +1260,16 @@ export default function App({ user, onLogout }) {
     const entryId = active.data.current?.entryId;
     if (entryId) {
       // With Option held, a planned recipe is copied as leftovers into an empty slot
-      // (the original stays put).
+      // (the original stays put); a prepared meal or a note, as itself.
       const source = plannerEntries.find((e) => e.id === entryId);
       if (copying && source && !source.recipe?.isPlaceholder) {
         if (entriesInSlot(slot).length > 0) showToast(t("planner.copyNeedsEmpty"));
         else await handlePlaceLeftover(source.recipe, slot);
+        return;
+      }
+      // A prepared meal or a note is copied as it is (the original stays put).
+      if (copying && source) {
+        await handleCopyNote(source, slot);
         return;
       }
       // A meal or note dragged between slots: the two slots swap.
@@ -1511,6 +1517,28 @@ export default function App({ user, onLogout }) {
     });
   }
 
+  // A planned prepared meal or note copied into an empty slot (Option-drag on a computer,
+  // "Plan again" on its card, then tapping empty slots): the same note, still linked to
+  // its Inventory item, so a prepared meal eats one more box when its day passes. The
+  // original stays. The toast has Undo, and says when more are planned than are left.
+  async function handleCopyNote(source, slot) {
+    if (entriesInSlot(slot).length > 0) {
+      showToast(t("planner.copyNoteNeedsEmpty"));
+      return null;
+    }
+    const entry = await restoreEntry({ ...source, weekStart, ...slot, alreadyHave: false, cookedAt: null });
+    const meal = linkedMeal(source, pantryInventory);
+    const name = meal?.name || (isCustomNote(source) ? source.recipe.title : t("planner.blankName"));
+    let message = t("planner.copiedNote", { title: name, slot: slotLabel(slot) });
+    const item = meal?.item;
+    if (item?.quantity != null) {
+      const planned = plannerEntries.filter((e) => e.leftoverItemId === item.id && !e.cookedAt).length + 1;
+      if (planned > item.quantity) message += ` · ${t("planner.copiedOver", { count: item.quantity })}`;
+    }
+    showToast(message, () => dropEntry(entry.id));
+    return entry;
+  }
+
   // Leftovers of a recipe on an empty slot: the same recipe, flagged as a
   // leftover, so nothing from it goes on the grocery list again.
   async function handlePlaceLeftover(recipe, slot) {
@@ -1668,7 +1696,7 @@ export default function App({ user, onLogout }) {
         const held = !!event.activatorEvent?.altKey;
         optionHeld.current = held;
         const data = event.active.data.current;
-        setCopyDrag(held && !!data?.entryId && !data?.recipe?.isPlaceholder);
+        setCopyDrag(held && !!data?.entryId);
       }}
       onDragOver={(event) => {
         setDragOverId(event.over?.id ?? null);
@@ -2028,6 +2056,7 @@ export default function App({ user, onLogout }) {
                   copyLastWeek: handleCopyLastWeek,
                   cooked: (entry) => openCooked({ recipe: entry.recipe, servings: entry.servings, entry }),
                   placeLeftoverItem: (item, slot) => handlePlaceLeftoverItem(item, slot),
+                  copyNote: handleCopyNote,
                 }}
                 onOpenRecipe={openRecipeCard}
                 openRecipeId={openCard?.id}

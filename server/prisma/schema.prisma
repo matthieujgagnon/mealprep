@@ -8,8 +8,10 @@ datasource db {
 }
 
 // A person who can log into the app. Each user's recipes/planner/grocery
-// list/flyer deals are entirely their own — no data is shared between
-// accounts (see the userId field on every other model below).
+// list/uploaded flyers are entirely their own (see the userId field on every
+// other model below). The one thing shared between accounts is the Flipp
+// flyers themselves: each flyer is saved once (FlyerDeal.shared), since
+// it's the same flyer for everyone.
 model User {
   id           String      @id @default(cuid())
   email        String      @unique
@@ -306,8 +308,10 @@ model GroceryItemOverride {
 // supersedes the old one rather than adding to it.
 model FlyerDeal {
   id           String   @id @default(cuid())
-  userId       String? // nullable only pre-backfill - see Recipe.userId
+  userId       String? // the account that uploaded it; null for a shared row (below), and for rows from before accounts existed - see Recipe.userId
   user         User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  shared       Boolean  @default(false) // true = a Flipp flyer's item, saved once for every account (userId null). An account sees a shared row as this week's deal when the row's flyerId is in its FlyerSettings.flyerIds, and as price history when the row's store is one of its stores. Uploads are never shared
+  flyerId      String? // the Flipp flyer this row came from (Flipp's own flyer id, the same for every postal code it covers); null for uploads and for shared rows from before Dec 2026
   store        String // the actual store this item's price is from (e.g. "Metro") - extracted per-item for a multi-store roundup image, or just the upload's source for a normal single-store flyer
   source       String? // identifies the flyer/upload this deal came from - the name typed on upload (e.g. "Metro"), or "Flipp" for the weekly import; re-uploading with the same source supersedes its previous deals (see isCurrent below), independent of the per-item store above. Null for rows from before this field existed - falls back to store for those.
   category     String // "protein" | "produce" | "dairy" | "bakery" | "staple" | "other"
@@ -326,6 +330,8 @@ model FlyerDeal {
   @@index([userId, source])
   @@index([userId, isCurrent])
   @@index([userId, matchName])
+  @@index([shared, flyerId])
+  @@index([shared, createdAt])
 }
 
 // A flyer ingredient the user wants to keep an eye on, from the Riso Poster
@@ -619,6 +625,7 @@ model FlyerSettings {
   lastImportSource  String? // "Flipp"
   lastImportMessage String? // a short note for the Flyers screen, e.g. which store's flyer couldn't be read
   lastSuccessAt     DateTime?
+  flyerIds          String    @default("[]") // JSON array of the Flipp flyer ids the last successful import found for this account: which shared FlyerDeal rows are its deals this week
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 }

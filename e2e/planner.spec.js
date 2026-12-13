@@ -402,14 +402,24 @@ test("clicking a filled slot opens its planned-meal card; only the × removes th
   const card = page.getByRole("dialog", { name: "Pop Soup" });
   await expect(card).toBeVisible();
   const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-  await expect(card).toContainText("PLANNED MEAL");
-  await expect(card).toContainText(`${DAYS[day]} · Supper`);
+  // The slim card (Dec 12 2026): the slot over the name, the time, one line for the
+  // ingredients (it unfolds the pills), no steps; Cook and I cooked this, then two links.
+  await expect(card.locator(".riso-slotcard-caps")).toHaveText(`${DAYS[day]} · Supper`.toUpperCase());
+  await expect(card.locator(".riso-slotcard-title")).toHaveText("Pop Soup");
   await expect(card).toContainText("35 min");
   await expect(card).toContainText("Serves 4");
-  await expect(card.getByText("Steps · 2")).toBeVisible();
+  await expect(card.getByText("Steps · 2")).toHaveCount(0);
+  const line = card.locator(".riso-plannedcard-summary");
+  await expect(line).toHaveText(/2 to buy, (all on your list|2 not on your list)/);
+  await expect(line).toHaveAttribute("aria-expanded", "false");
+  await expect(card.locator(".ing-marks-buy-pill")).toHaveCount(0);
+  await line.click();
+  await expect(line).toHaveAttribute("aria-expanded", "true");
+  await expect(card.locator(".ing-marks-buy-pill")).toHaveCount(2);
   await expect(card.getByRole("button", { name: "Cook", exact: true })).toBeVisible();
-  await expect(card.getByRole("button", { name: "Use as a base for other meals" })).toBeVisible();
-  await expect(card.getByRole("button", { name: "Replace this recipe" })).toBeVisible();
+  await expect(card.getByRole("button", { name: "I cooked Pop Soup" })).toBeVisible();
+  await expect(card.getByRole("button", { name: "Use as a base" })).toBeVisible();
+  await expect(card.getByRole("button", { name: "Replace", exact: true })).toBeVisible();
 
   // Closing it takes nothing off the plan; the × on the card does, with Undo.
   await card.getByRole("button", { name: "Close" }).click();
@@ -443,7 +453,7 @@ test("Replace this recipe targets that slot with a Replaces notice; the new meal
   await page.request.post("/api/planner", { data: { recipeId: old.id, weekStart: thisMonday(), dayOfWeek: day, mealType: "dinner" } });
   await openPlanner(page);
   await cell(page, day, "dinner").locator(".riso-planner-card").click();
-  await page.getByRole("dialog", { name: "Old Stew" }).getByRole("button", { name: "Replace this recipe" }).click();
+  await page.getByRole("dialog", { name: "Old Stew" }).getByRole("button", { name: "Replace", exact: true }).click();
 
   const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
   await expect(page.locator(".fnd-target")).toContainText(`${DAYS[day]} · Supper`);
@@ -470,7 +480,7 @@ test("Use as a base makes the meal the Main meal and lets empty slots take its l
   await page.request.post("/api/planner", { data: { recipeId: base.id, weekStart: thisMonday(), dayOfWeek: day, mealType: "dinner" } });
   await openPlanner(page);
   await cell(page, day, "dinner").locator(".riso-planner-card").click();
-  await page.getByRole("dialog", { name: "Base Chicken" }).getByRole("button", { name: "Use as a base for other meals" }).click();
+  await page.getByRole("dialog", { name: "Base Chicken" }).getByRole("button", { name: "Use as a base" }).click();
 
   const banner = page.locator(".fnd-main");
   await expect(banner).toContainText("Base Chicken");

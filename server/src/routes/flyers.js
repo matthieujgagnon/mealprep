@@ -3,7 +3,8 @@ import multer from "multer";
 import { GoogleGenAI, Type, ApiError } from "@google/genai";
 import { prisma } from "../lib/prisma.js";
 import { buildImportReport, HISTORY_WINDOW_MS } from "../lib/importReport.js";
-import { currentDeals, forgetDeals } from "./deals.js";
+import { currentDeals, forgetAllDeals } from "./deals.js";
+import { flyerScope, pastWhere } from "../lib/sharedFlyers.js";
 import { keepProductMatches } from "../lib/productMatches.js";
 import { listFlippStores, isValidPostalCode } from "../lib/flipp.js";
 import {
@@ -268,7 +269,7 @@ flyersRouter.get("/report", async (req, res) => {
   const [current, history] = await Promise.all([
     currentDeals(req.userId),
     prisma.flyerDeal.findMany({
-      where: { userId: req.userId, isCurrent: false, createdAt: { gte: new Date(Date.now() - HISTORY_WINDOW_MS) } },
+      where: { ...pastWhere(req.userId, await flyerScope(req.userId)), createdAt: { gte: new Date(Date.now() - HISTORY_WINDOW_MS) } },
       select: { id: true, store: true, source: true, item: true, matchName: true, price: true, unitPrice: true, unitBasis: true, createdAt: true },
     }),
   ]);
@@ -280,18 +281,21 @@ flyersRouter.get("/report", async (req, res) => {
 // report found saved per item though they were per lb (and amounts off
 // saved as prices); each Flipp import also does this on its own.
 flyersRouter.post("/report/fix-per-lb", async (req, res) => {
-  const fixed = await repairPastFlippRows(req.userId, await currentDeals(req.userId));
-  forgetDeals(req.userId);
+  const fixed = await repairPastFlippRows(await currentDeals(req.userId));
+  // Shared rows: every account's history can change.
+  forgetAllDeals();
   res.json({ fixed });
 });
 
 // DELETE /api/flyers - clear every uploaded flyer's deals at once (e.g. to
 // drop stale rows extracted before a matching fix, without re-uploading
-// each store one at a time).
+// each store one at a time). The shared Flipp flyers stay saved for
+// everyone; this account just stops showing them until its next import.
 flyersRouter.delete("/", async (req, res) => {
   await prisma.$transaction([
     prisma.flyerDeal.deleteMany({ where: { userId: req.userId } }),
     prisma.flyerUpload.deleteMany({ where: { userId: req.userId } }),
+    prisma.flyerSettings.updateMany({ where: { userId: req.userId }, data: { flyerIds: "[]" } }),
   ]);
   res.status(204).send();
 });
