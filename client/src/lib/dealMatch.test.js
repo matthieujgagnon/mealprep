@@ -25,6 +25,16 @@ describe("findDealsFor", () => {
     expect(findBestDeal("apple cider vinegar", deals)).toBeNull();
     expect(findBestDeal("red bell pepper", deals)).toBeNull();
   });
+
+  it("doesn't take a dish named for two foods as one of them (Kraft Dinner isn't cheese)", () => {
+    const more = [
+      deal("Maxi", "Macaroni et fromage KD original | macaroni and cheese, 5 × 200 g", "macaroni and cheese", 5.5, "each", { comparePrice: 2.49, compareBasis: "lb" }),
+      deal("Metro", "Mac & cheese", "mac & cheese", 1.99),
+      deal("IGA", "Fromage cheddar | cheddar cheese, 400 g", "cheddar cheese", 5.99, "each", { comparePrice: 6.79, compareBasis: "lb" }),
+    ];
+    expect(findDealsFor("cheese", more).map((d) => d.store)).toEqual(["IGA"]);
+    expect(findDealsFor("fromage", more).map((d) => d.store)).toEqual(["IGA"]);
+  });
 });
 
 describe("what the recipe card counts as on sale", () => {

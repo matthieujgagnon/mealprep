@@ -12276,36 +12276,10 @@ span.riso-row-qty {
 
 .riso-deal-detail-flyer {
   align-self: flex-start;
-  font: 600 13px var(--riso-font-body, inherit);
+  font: 600 13px var(--riso-font-body);
   color: var(--riso-ink);
   text-decoration: underline;
   text-underline-offset: 3px;
-}
-
-.riso-flyer-links {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 14px;
-  margin: 10px 0 0;
-  font-size: 13px;
-}
-
-.riso-flyer-links span {
-  font: 500 10.5px var(--riso-font-mono);
-  letter-spacing: 0.1em;
-  color: var(--riso-muted);
-}
-
-.riso-flyer-links a {
-  color: var(--riso-ink);
-  font-weight: 600;
-  text-underline-offset: 3px;
-}
-
-.riso-import-dropped {
-  color: var(--riso-ink);
-  font-weight: 600;
 }
 
 .riso-deal-detail-other {
@@ -15961,95 +15935,7 @@ body.no-select {
   }
 }
 
-/* Flyers: weekly auto-import strip and its settings. */
-.riso-auto-import {
-  background: var(--riso-surface);
-  border: 2px dashed var(--riso-ink);
-  border-radius: 18px;
-  padding: 14px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.riso-auto-import.failed {
-  border-style: solid;
-  border-color: var(--riso-hot);
-  box-shadow: 4px 4px 0 var(--riso-hot);
-}
-
-.riso-auto-import-main {
-  display: flex;
-  gap: 14px;
-  align-items: center;
-  flex-wrap: wrap;
-}
-
-.riso-auto-import-badge {
-  flex: none;
-  transform: rotate(-3deg);
-  background: var(--riso-track);
-  border: 2px solid var(--riso-ink);
-  border-radius: 999px;
-  padding: 4px 11px;
-  font: 800 12.5px var(--riso-font-display);
-  color: #16181f;
-  white-space: nowrap;
-}
-
-.riso-auto-import-badge.on {
-  background: var(--riso-green);
-}
-
-.riso-auto-import-text {
-  flex: 1;
-  min-width: 240px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 13.5px;
-  line-height: 1.5;
-  color: var(--riso-soft);
-}
-
-.riso-auto-import-text p {
-  margin: 0;
-}
-
-.riso-auto-import-text strong {
-  color: var(--riso-ink);
-}
-
-.riso-auto-import-last {
-  font-size: 12.5px;
-  color: var(--riso-muted);
-}
-
-.riso-auto-import.failed .riso-auto-import-last {
-  color: var(--riso-danger);
-}
-
-.riso-auto-import-buttons {
-  display: flex;
-  gap: 8px;
-  flex: none;
-}
-
-.riso-import-settings {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding-top: 14px;
-  border-top: 2px dashed var(--riso-dash-strong);
-}
-
-.riso-import-settings-row {
-  display: flex;
-  gap: 20px;
-  align-items: flex-end;
-  flex-wrap: wrap;
-}
-
+/* Flyers: the import check's notes, and a labelled field (also on Admin). */
 .riso-import-field {
   display: flex;
   flex-direction: column;
@@ -16073,41 +15959,10 @@ body.no-select {
   box-sizing: border-box;
 }
 
-.riso-import-auto {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: 40px;
-  font: 700 14px var(--riso-font-display);
-}
-
-.riso-import-stores {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  align-items: center;
-}
-
 .riso-import-note {
   margin: 0;
   font-size: 12.5px;
   color: var(--riso-muted);
-}
-
-.riso-import-actions {
-  display: flex;
-  gap: 8px;
-  justify-content: flex-end;
-}
-
-@media (max-width: 767px) {
-  .riso-auto-import-buttons {
-    width: 100%;
-  }
-
-  .riso-auto-import-buttons .riso-btn {
-    flex: 1;
-  }
 }
 
 /* Flyers: Quebec average price (Statistics Canada) next to a deal. */
@@ -16435,10 +16290,6 @@ body.no-select {
   font: 500 12px var(--riso-font-mono);
   letter-spacing: 0.06em;
   color: var(--riso-muted);
-}
-
-.riso-flyers .riso-flyer-links {
-  margin: -6px 0 0;
 }
 
 .riso-deal-stats-none {
@@ -28638,19 +28489,11 @@ body.no-select {
   align-items: center;
 }
 
-.riso-flyers-gear {
-  width: 44px;
-  height: 44px;
-  display: grid;
-  place-items: center;
-  border: 2px solid var(--riso-ink);
-  border-radius: 999px;
-  background: var(--riso-surface);
-  color: var(--riso-ink);
-  cursor: pointer;
+.riso-flyers-mystores {
+  gap: 8px;
 }
 
-.riso-flyers-gear.on {
+.riso-flyers-mystores.on {
   background: var(--riso-ink);
   color: var(--riso-surface);
 }
@@ -28665,19 +28508,506 @@ body.no-select {
   color: var(--riso-danger);
 }
 
-.riso-flyer-settings {
+/* "My stores" (Matt's pick, Dec 13 2026, mockup "Cookbook | Flyer Settings"):
+   three numbered steps, the import check under Import details. */
+.riso-mystores {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  align-items: flex-start;
-  padding: 16px;
+  gap: 16px;
+  padding: 20px;
   border: 2px solid var(--riso-ink);
   border-radius: 22px;
   background: var(--riso-surface);
 }
 
-.riso-flyer-settings > .riso-auto-import {
+.riso-mystores-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.riso-mystores-title {
+  margin: 0;
+  font: 800 24px/1.1 var(--riso-font-display);
+}
+
+.riso-mystores-sub {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--riso-muted);
+}
+
+.riso-mystores-close {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: 2px solid var(--riso-ink);
+  border-radius: 999px;
+  background: var(--riso-surface);
+  color: var(--riso-ink);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.riso-mystores-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.riso-mystores-step {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px;
+  border: 2px solid var(--riso-ink);
+  border-radius: 16px;
+  background: var(--riso-canvas);
+}
+
+.riso-mystores-step .riso-mystores-sub {
+  margin: 0;
+}
+
+.riso-mystores-step-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font: 800 18px/1.15 var(--riso-font-display);
+}
+
+.riso-mystores-num {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--riso-ink);
+  border-radius: 999px;
+  background: var(--riso-yellow);
+  font: 800 14px var(--riso-font-display);
+}
+
+.riso-mystores-near {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  font-size: 14px;
+}
+
+.riso-mystores-postal {
+  padding: 2px 10px;
+  border: 2px solid var(--riso-ink);
+  border-radius: 999px;
+  background: var(--riso-surface);
+  font: 600 14px var(--riso-font-mono);
+}
+
+.riso-mystores-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--riso-accent);
+  font: 700 14px var(--riso-font-body);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.riso-mystores-link.quiet {
+  color: var(--riso-muted);
+}
+
+.riso-mystores-postal-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.riso-mystores-postal-form input {
+  width: 120px;
+  min-height: 36px;
+  padding: 4px 12px;
+  border: 2px solid var(--riso-ink);
+  border-radius: 999px;
+  background: var(--riso-surface);
+  font: 600 15px var(--riso-font-mono);
+  text-transform: uppercase;
+}
+
+.riso-mystores-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.riso-mystores-tile {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 6px 6px 6px;
+  border: 2px solid var(--riso-ink);
+  border-radius: 999px;
+  background: var(--riso-surface);
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.riso-mystores-tile.gone {
+  border-style: dashed;
+}
+
+.riso-mystores-tile-name {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.riso-mystores-tile-name small {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--riso-muted);
+}
+
+.riso-mystores-tile.add {
+  padding: 6px 16px;
+  border-style: dashed;
+  background: transparent;
+  color: var(--riso-accent);
+  cursor: pointer;
+}
+
+.riso-mystores-mark {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  font: 800 12px var(--riso-font-body);
+}
+
+.riso-mystores-x {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--riso-muted);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.riso-mystores-x:hover {
+  background: var(--riso-canvas);
+  color: var(--riso-ink);
+}
+
+.riso-mystores-auto {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.riso-mystores-status {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
   align-self: stretch;
+  margin: 0;
+  padding: 10px 12px;
+  border: 2px solid var(--riso-dash);
+  border-radius: 14px;
+  background: var(--riso-surface);
+  font-size: 14px;
+}
+
+.riso-mystores-status.ok {
+  border-color: var(--riso-green-text);
+  background: var(--riso-green-tint);
+}
+
+.riso-mystores-status.ok b {
+  color: var(--riso-green-text);
+}
+
+.riso-mystores-status.bad {
+  border-color: var(--riso-danger);
+  background: var(--riso-hot-tint);
+}
+
+.riso-mystores-status.bad b,
+.riso-mystores-status-miss {
+  color: var(--riso-danger);
+}
+
+.riso-mystores-status-dot {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--riso-green-text);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.riso-mystores-status.bad .riso-mystores-status-dot {
+  background: var(--riso-danger);
+}
+
+/* Step 3: each store's flyer as a little paper flyer (Matt's pick A, Dec 13 2026). */
+.riso-mystores-flyers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 12px;
+  align-self: stretch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.riso-mystores-flyer {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border: 2px solid var(--riso-ink);
+  border-radius: 10px 22px 10px 10px;
+  background: var(--riso-surface);
+  box-shadow: var(--riso-shadow);
+  color: var(--riso-ink);
+  text-decoration: none;
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+.riso-mystores-flyer:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--riso-ink);
+}
+
+.riso-mystores-flyer:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--riso-ink);
+}
+
+.riso-mystores-flyer-top {
+  min-height: 44px;
+  display: flex;
+  align-items: flex-end;
+  padding: 6px 10px;
+  font: 800 13px/1.1 var(--riso-font-body);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.riso-mystores-flyer-sale {
+  position: absolute;
+  top: 52px;
+  right: 8px;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--riso-ink);
+  border-radius: 999px;
+  background: var(--riso-yellow);
+  font: 800 9.5px var(--riso-font-body);
+  transform: rotate(-12deg);
+}
+
+.riso-mystores-flyer-lines {
+  display: grid;
+  gap: 5px;
+  padding: 10px 10px 4px;
+}
+
+.riso-mystores-flyer-lines i {
+  display: block;
+  width: 55%;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--riso-track);
+}
+
+.riso-mystores-flyer-lines i:nth-child(2) {
+  width: 40%;
+}
+
+.riso-mystores-flyer-open {
+  margin: auto 10px 10px;
+  padding-top: 6px;
+  color: var(--riso-accent);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .riso-mystores-flyer {
+    transition: none;
+  }
+}
+
+.riso-mystores-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 2px dashed var(--riso-dash);
+}
+
+.riso-mystores-details {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--riso-muted);
+  font: 700 14px var(--riso-font-body);
+  cursor: pointer;
+}
+
+.riso-mystores-add {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.riso-mystores-search {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 8px 16px;
+  border: 2px solid var(--riso-ink);
+  border-radius: 999px;
+  background: var(--riso-surface);
+  font-size: 16px;
+}
+
+.riso-mystores-section {
+  margin: 8px 0 0;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--riso-muted);
+}
+
+.riso-mystores-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.riso-mystores-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1.5px dashed var(--riso-dash);
+}
+
+.riso-mystores-row-name {
+  flex: 1;
+  font-weight: 700;
+}
+
+.riso-mystores-pick {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border: 2px solid var(--riso-ink);
+  border-radius: 999px;
+  background: var(--riso-surface);
+  color: var(--riso-ink);
+  font-size: 18px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.riso-mystores-pick.on {
+  border-color: var(--riso-accent);
+  background: var(--riso-accent);
+  color: #fff;
+}
+
+.riso-mystores-done {
+  align-self: stretch;
+  justify-content: center;
+  margin-top: 8px;
+}
+
+@media (max-width: 1023px) {
+  .riso-mystores-steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 767px) {
+  .riso-mystores {
+    padding: 16px;
+  }
+
+  .riso-mystores-step {
+    padding: 14px 12px;
+  }
+
+  .riso-mystores-tiles {
+    gap: 6px;
+  }
+
+  .riso-mystores-tile {
+    gap: 6px;
+    padding: 5px 4px 5px 5px;
+    font-size: 14px;
+  }
+
+  .riso-mystores-mark,
+  .riso-mystores-x {
+    width: 28px;
+    height: 28px;
+  }
+
+  .riso-mystores-mark {
+    font-size: 11px;
+  }
+
+  .riso-mystores-flyers {
+    grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+    gap: 8px;
+  }
+
+  .riso-mystores-flyer-top {
+    min-height: 40px;
+    padding: 6px 8px;
+    font-size: 11px;
+    letter-spacing: 0;
+  }
+
+  .riso-mystores-flyer-lines,
+  .riso-mystores-flyer-open {
+    padding-left: 8px;
+    padding-right: 8px;
+    margin-left: 0;
+    margin-right: 0;
+  }
 }
 
 .riso-flyers-strip {
@@ -28722,7 +29052,7 @@ body.no-select {
   border: 0;
   background: none;
   padding: 0;
-  font: 700 14px var(--riso-font-body, inherit);
+  font: 700 14px var(--riso-font-body);
   color: var(--riso-ink);
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -28879,7 +29209,7 @@ body.no-select {
   padding: 3px 10px;
   background: var(--riso-green-tint);
   color: var(--riso-green-text);
-  font: 600 12.5px var(--riso-font-body, inherit);
+  font: 600 12.5px var(--riso-font-body);
   white-space: normal;
 }
 
@@ -29195,7 +29525,7 @@ body.no-select {
   margin-top: 6px;
   min-height: 40px;
   padding: 0 16px;
-  font: 600 14px var(--riso-font-body, inherit);
+  font: 600 14px var(--riso-font-body);
   color: var(--riso-ink-fixed, #16181f);
   background: var(--riso-cream, #fffdf8);
   border: 2px solid var(--riso-ink);
@@ -29239,7 +29569,7 @@ body.no-select {
 }
 
 .riso-flyers-strip-mini small {
-  font: 500 13px var(--riso-font-body, inherit);
+  font: 500 13px var(--riso-font-body);
 }
 
 .riso-flyers-strip-mini .riso-flyers-strip-link {
@@ -29293,7 +29623,7 @@ body.no-select {
 
 .riso-home-savings-more {
   flex: none;
-  font: 600 13px var(--riso-font-body, inherit);
+  font: 600 13px var(--riso-font-body);
   background: var(--riso-cream, #fffdf8);
   border: 2px solid var(--riso-ink);
   border-radius: 999px;
