@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { RecipePhoto } from "./RecipePhoto.jsx";
 import { RecipePhotoCard } from "./RecipePhotoCard.jsx";
 import { SaleTag } from "./SaleTag.jsx";
+import { ListMark } from "./RisoPills.jsx";
 import { formatClock, stepBody, stepImage, stepIngredients, stepTitle, scaleStepText, stepHeadingText } from "../lib/steps.js";
 import { amountText, nextCurrent, stepState, timerPill, stepSeconds } from "../lib/recipeCard.js";
 import { lineNeed } from "../lib/inventoryMatch.js";
@@ -230,7 +231,7 @@ function RowNotes({ row }) {
   return row.notes.length ? <span className="riso-rc-row-note"> {row.notes.map((note) => names.note(note, row.name)).join(", ")}</span> : null;
 }
 
-// One thing to buy: the round mark (green ✓ on your grocery list, white + not;
+// One thing to buy: the round mark (the shared ListMark: green cart on your grocery list, white + not;
 // tapping it puts it on or takes it off, with the shared toast's Undo), the name,
 // the meta line (amount · store · ON YOUR LIST, or "400 G MORE · METRO" for a food
 // you're short of; the recipe's group when it has groups) and on the right the real
@@ -254,7 +255,7 @@ function BuyRow({ row, open, onOpen, onList, store, deal, dealOthers, pricesOn, 
           title={onList ? t("finder.onListTitle") : t("makeable.addToListTitle")}
           onClick={onToggleList}
         >
-          {onList ? "✓" : "+"}
+          <ListMark on={onList} />
         </button>
         <button type="button" className="riso-rc-buy-main" aria-expanded={open} onClick={onOpen}>
           <span className="riso-rc-buy-name">

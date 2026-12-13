@@ -23,6 +23,10 @@ import { isStorage } from "../lib/shelves.js";
 //   <ToBuyPill>       yellow "3 to buy" (FR "3 à acheter"). Nothing when 0: nothing
 //                     to buy is green, and said elsewhere.
 //   <InStockPill>     "✓ Onion" for an ingredient you have: a green ✓ circle.
+//   <ListMark>        the round mark of a thing to buy, the same on every page (Matt, Dec 13 2026):
+//                     `on` = on the grocery list, a small cart in a green circle; not on = a white
+//                     circle with +, tap to add. Only the glyph and its class: the button around it,
+//                     its size and its label are the caller's. In Inventory is the blue ✓ (InStockPill).
 //   <SalePill>        green "-40 % Metro 5,99 $". Any of percent, store, price.
 //                     Only a label; SaleTag is the one that opens the deal.
 //   <CountPill>       round count. tone: green (ready), yellow (nearly), none (the rest),
@@ -139,6 +143,24 @@ export function InStockPill({ children, size = "chip", ...rest }) {
       <span className="riso-pill-sr">{t("pills.inStock")}: </span>
       {children}
     </Pill>
+  );
+}
+
+const CART_PATH = "M3 4h2.2l2.3 11h10.3l2-8H6.6";
+
+export function ListMark({ on, className = "" }) {
+  return (
+    <span className={`riso-listmark${on ? " on" : ""}${className ? ` ${className}` : ""}`} aria-hidden="true">
+      {on ? (
+        <svg viewBox="0 0 24 24">
+          <path d={CART_PATH} fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx="9" cy="19.5" r="1.8" fill="currentColor" />
+          <circle cx="17" cy="19.5" r="1.8" fill="currentColor" />
+        </svg>
+      ) : (
+        "+"
+      )}
+    </span>
   );
 }
 

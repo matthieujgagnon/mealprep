@@ -302,18 +302,17 @@ function statusText(state, buyCount) {
   return buyCount === 0 ? t("planner.statusNothingToBuy") : t("planner.statusToBuy", { count: buyCount });
 }
 
-// The one line that stands for the ingredients on a computer: "You have 3 · 8 to buy,
-// all on your list" (or "2 not on your list"). Clicking it unfolds the pills.
+// The one line that stands for the ingredients on a computer. Clicking it unfolds the pills.
 function haveSummary(have, buy, isOnList) {
+  // One part per group of the unfolded pills, each with the dot of its mark: blue in your
+  // Inventory, green on your list, dashed to add (« You have 3 · 5 on your list · 4 to add »).
   const parts = [];
-  if (have.length > 0) parts.push(t("planner.cardHave", { count: have.length }));
-  parts.push(buy.length === 0 ? t("planner.statusNothingToBuy") : t("planner.statusToBuy", { count: buy.length }));
-  let line = parts.join(" · ");
-  if (buy.length > 0) {
-    const off = buy.filter((item) => !isOnList(item.name)).length;
-    line += `, ${off === 0 ? t("planner.cardAllListed") : t("planner.cardNotListed", { count: off })}`;
-  }
-  return { line, ready: buy.length === 0 || buy.every((item) => isOnList(item.name)) };
+  if (have.length > 0) parts.push({ kind: "have", text: t("planner.cardHave", { count: have.length }) });
+  if (buy.length === 0) parts.push({ kind: "ready", text: t("planner.statusNothingToBuy") });
+  const listed = buy.filter((item) => isOnList(item.name)).length;
+  if (listed > 0) parts.push({ kind: "listed", text: t("planner.cardOnList", { count: listed }) });
+  if (buy.length - listed > 0) parts.push({ kind: "toadd", text: t("planner.cardToAdd", { count: buy.length - listed }) });
+  return parts;
 }
 
 // The planned meal's card: the photo, the time and one line for the ingredients,
@@ -322,8 +321,9 @@ function haveSummary(have, buy, isOnList) {
 // a button: `state` ("none", "leftover" or "have") says what the meal is marked as,
 // and tapping the status (`onCycle`) steps it plain -> leftovers -> already have ->
 // plain (a computer has the round ✓ on the card for that). On a computer the
-// ingredient line unfolds the ingredient pills (tap one to put it on the list or
-// take it off); the steps are in Cook.
+// ingredient line unfolds the ingredient pills in three groups (In your Inventory, On
+// your grocery list, Not on your list yet: tap one to put it on the list or take it
+// off); the steps are in Cook.
 // "I cooked this" (`onCooked`) opens the finished view; `cooked` says it was.
 export function PlannedCard({ slot, mealIndex, anchor, board, inline = false, inlineTitle, recipe, kitchen, grocery, state = "none", cooked = false, onCycle, onCook, onCooked, onBase, onReplace, onClose }) {
   const [showMarks, setShowMarks] = useState(false);
@@ -377,8 +377,15 @@ export function PlannedCard({ slot, mealIndex, anchor, board, inline = false, in
               aria-expanded={showMarks}
               onClick={() => setShowMarks((on) => !on)}
             >
-              <span className={`riso-plannedcard-dot${summary.ready ? " ready" : ""}`} aria-hidden="true" />
-              <span>{summary.line}</span>
+              <span className="riso-plannedcard-parts">
+                {summary.map((part, i) => (
+                  <span key={part.kind} className="riso-plannedcard-part">
+                    {i > 0 && <span className="riso-plannedcard-sep">{" · "}</span>}
+                    <span className={`riso-plannedcard-dot ${part.kind}`} aria-hidden="true" />
+                    {part.text}
+                  </span>
+                ))}
+              </span>
               <span className="riso-plannedcard-chevron" aria-hidden="true">
                 {showMarks ? "▴" : "▾"}
               </span>
@@ -387,7 +394,7 @@ export function PlannedCard({ slot, mealIndex, anchor, board, inline = false, in
         </div>
         {showMarks && (
           <div className="riso-plannedcard-marks">
-            <IngredientMarks have={have} buy={buy} isOnList={grocery.isOnList} onToggleList={grocery.toggle} headingTag="h4" />
+            <IngredientMarks have={have} buy={buy} isOnList={grocery.isOnList} onToggleList={grocery.toggle} onAddAll={grocery.addWithUndo} headingTag="h4" />
           </div>
         )}
       </div>

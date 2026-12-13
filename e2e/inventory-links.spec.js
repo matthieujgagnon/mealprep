@@ -245,13 +245,12 @@ test.describe("on a computer, in English", () => {
     const planned = page.getByRole("dialog", { name: TITLE });
     // The ingredient pills are folded under the card's one line: unfold them.
     await planned.locator(".riso-plannedcard-summary").click();
-    const chip = planned.locator(".ing-marks-buy", { hasText: "Tamari" });
-    await expect(chip.locator(".ing-marks-haveas")).toBeVisible();
-    await save(page, planned, "desktop-en-2-chip-button");
-    await chip.locator(".ing-marks-haveas").click();
-    await page.getByRole("dialog", { name: L.en.haveAs }).getByRole("button", { name: /Soy sauce/ }).click();
-    await expect(planned.locator(".ing-marks-have .riso-pill", { hasText: "Tamari" })).toHaveCount(1);
-    await expect(planned.locator(".ing-marks-buy", { hasText: "Tamari" })).toHaveCount(0);
+    // The planned meal's pills have no ≈ button any more (Matt, Dec 13 2026): I have it as… is on
+    // the recipe card's rows only.
+    await expect(planned.locator(".ing-marks-buy", { hasText: "Tamari" })).toHaveCount(1);
+    await expect(planned.locator(".ing-marks-haveas")).toHaveCount(0);
+    await expect(planned.getByRole("button", { name: /I have it as/ })).toHaveCount(0);
+    await save(page, planned, "desktop-en-2-no-chip-button");
   });
 });
 
@@ -264,7 +263,7 @@ test.describe("the admin's Help", () => {
     const help = page.locator(".riso-help");
     await expect(help).toContainText("press I have it as… on the row");
     await expect(help.locator("#help-recipeCard")).toContainText("Remove takes the link away");
-    await expect(help.locator("#help-planner")).toContainText("is I have it as… from the recipe card");
+    await expect(help.locator("#help-planner")).toContainText("I have it and I have it as… are on the recipe card's rows");
     await expect(help.locator("#help-grocery")).toContainText("A row that comes from recipes has a small link");
     await expect(help.locator("#help-inventory")).toContainText("Also counts as lists the recipe names you taught it");
     expect(await help.locator(".riso-help-copy-body", { hasText: "I have it as…" }).count()).toBeGreaterThanOrEqual(2);
@@ -324,7 +323,7 @@ test.describe("on the narrowest screen that has the planned-meal card's chips, i
   // Under 768px the Planner uses the phone's inline card; from 768px the card beside the slot.
   test.use({ locale: "fr-CA", viewport: { width: 768, height: 1000 } });
 
-  test("the chip button beside a To-buy chip fits, with no sideways scroll", async ({ page }) => {
+  test("the To-buy pills fit with no sideways scroll, and have no ≈ button", async ({ page }) => {
     const recipe = await setup(page, { lang: "fr" });
     const day = todayIndex();
     await page.request.post("/api/planner", { data: { recipeId: recipe.id, weekStart: thisMonday(), dayOfWeek: day, mealType: "dinner" } });
@@ -334,10 +333,10 @@ test.describe("on the narrowest screen that has the planned-meal card's chips, i
     const planned = page.getByRole("dialog", { name: TITLE });
     // The ingredient pills are folded under the card's one line: unfold them.
     await planned.locator(".riso-plannedcard-summary").click();
-    await expect(planned.locator(".ing-marks-haveas")).toHaveCount(2);
-    await expect(planned.locator(".ing-marks-haveas").first()).toHaveAttribute("aria-label", /: je l'ai comme/);
+    await expect(planned.locator(".ing-marks-buy-pill")).toHaveCount(2);
+    await expect(planned.locator(".ing-marks-haveas")).toHaveCount(0);
     await noSidewaysScroll(page, planned);
-    await save(page, planned, "narrow-fr-2-chip-button");
+    await save(page, planned, "narrow-fr-2-pills");
   });
 });
 

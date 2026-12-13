@@ -103,7 +103,6 @@ export const HELP_COPIES = {
   finderAddIngredient: { kind: "pill", cls: "fnd-add-ing", label: "finder.addIngredient" },
   removeNote: { kind: "pill", cls: "riso-slotcard-remove", label: "planner.removeNote" },
   leftoversBtn: { kind: "pill", cls: "fnd-main-btn", label: "finder.placeLeftovers" },
-  chipHaveAs: { kind: "icon", cls: "ing-marks-haveas", glyph: "≈" },
   haveDot: { kind: "icon", cls: "riso-help-copy-have", glyph: "" },
 
   // Makeable

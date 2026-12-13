@@ -31333,3 +31333,133 @@ button.bn-pill {
   font: 800 15px var(--riso-font-display);
   cursor: pointer;
 }
+
+/* ---------- The three ingredient marks, the same on every page (Matt, Dec 13 2026) ----------
+   Blue ✓ = in your Inventory (InStockPill), green cart = on your grocery list, white + in a
+   dashed pill = not on your list yet. ListMark (components/RisoPills.jsx) draws the last two. */
+.riso-listmark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.riso-listmark svg {
+  width: 62%;
+  height: 62%;
+  display: block;
+}
+
+.riso-listmark.on {
+  color: var(--riso-ink-fixed);
+}
+
+/* The planned-meal card (components/IngredientMarks.jsx). */
+.ing-marks-buy-pill.listed {
+  background: var(--riso-green-tint);
+  color: var(--riso-ink-fixed);
+}
+
+.ing-marks-buy-pill.listed .riso-pill-mark {
+  background: var(--riso-green);
+  color: var(--riso-ink-fixed);
+}
+
+.ing-marks-buy-pill.to-add {
+  border-style: dashed;
+  border-color: var(--riso-chip-dash);
+  color: var(--riso-soft);
+}
+
+.ing-marks-buy-pill.to-add .riso-pill-mark {
+  background: var(--riso-surface);
+  color: var(--riso-ink);
+  font-size: 14px;
+}
+
+.ing-marks-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ing-marks-addall {
+  margin-left: auto;
+  flex: none;
+  min-height: 30px;
+  padding: 0 12px;
+  border: var(--riso-border-thin) solid var(--riso-ink);
+  border-radius: 15px;
+  background: var(--riso-yellow);
+  color: var(--riso-ink-fixed);
+  box-shadow: var(--riso-shadow-xs);
+  font: 800 12.5px var(--riso-font-display);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ing-marks-hint {
+  margin: 6px 0 0;
+  font: 400 12.5px/1.4 var(--riso-font-body);
+  color: var(--riso-muted);
+}
+
+/* The card's one line: a dot per group, in the colour of its mark. */
+.riso-plannedcard-parts {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 6px;
+}
+
+.riso-plannedcard-part {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.riso-plannedcard-sep {
+  color: var(--riso-dash-strong);
+}
+
+.riso-plannedcard-dot.have {
+  background: var(--riso-accent);
+}
+
+.riso-plannedcard-dot.listed,
+.riso-plannedcard-dot.ready {
+  background: var(--riso-green);
+}
+
+.riso-plannedcard-dot.toadd {
+  border-style: dashed;
+  border-color: var(--riso-chip-dash);
+  background: var(--riso-surface);
+}
+
+/* The Makeable cards (components/MakeableCard.jsx). */
+.mkc-pill.listed {
+  background: var(--riso-green-tint);
+  border-color: var(--riso-green);
+}
+
+.mkc-pill.to-add {
+  border-style: dashed;
+  border-color: var(--riso-chip-dash);
+}
+
+.mkc-tick {
+  border-color: var(--riso-ink);
+  font-size: 13px;
+}
+
+.mkc-tick.on {
+  border-color: var(--riso-ink);
+}
+
+/* The recipe card's receipt (components/RecipeCardParts.jsx). */
+.riso-rc-mark.onlist .riso-listmark,
+.riso-rc-mark .riso-listmark {
+  width: 100%;
+  height: 100%;
+}
