@@ -59,8 +59,8 @@ test.describe("on a computer", () => {
     await expect(cards).toHaveCount(1);
     await drag(page, cards.first(), cell(page, todayIndex(), "lunch"));
     await expect.poll(async () => (await weekEntries(page)).length).toBe(2);
-    const entries = await weekEntries(page);
-    expect(entries.every((e) => e.leftoverItemId === pizza.id && e.isLeftover)).toBe(true);
+    // A copy is saved in two steps (the note, then its link to the item): wait for both.
+    await expect.poll(async () => (await weekEntries(page)).every((e) => e.leftoverItemId === pizza.id && e.isLeftover)).toBe(true);
     await expect(cards).toHaveCount(2);
     const toast = page.getByRole("status").filter({ hasText: "Frozen pizza planned again for" });
     await expect(toast).toContainText("only 1 left in your Inventory");
@@ -87,7 +87,9 @@ test.describe("on a phone", () => {
     await expect.poll(async () => (await weekEntries(page)).length).toBe(2);
     await targets.first().click();
     await expect.poll(async () => (await weekEntries(page)).length).toBe(3);
-    expect((await weekEntries(page)).every((e) => e.leftoverItemId === pizza.id)).toBe(true);
+    console.log('DBG', JSON.stringify((await weekEntries(page)).map((e) => [e.dayOfWeek, e.mealType, e.leftoverItemId, e.isLeftover, e.recipe?.title, e.cookedAt])), pizza.id);
+    // A copy is saved in two steps (the note, then its link to the item): wait for both.
+    await expect.poll(async () => (await weekEntries(page)).every((e) => e.leftoverItemId === pizza.id)).toBe(true);
     await bar.getByRole("button", { name: "Done" }).click();
     await expect(bar).toHaveCount(0);
     await expect(page.locator(".pmb-empty.leftover-target")).toHaveCount(0);
