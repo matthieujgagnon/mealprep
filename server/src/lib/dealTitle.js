@@ -8,14 +8,14 @@
 
 const NUM = String.raw`\d+(?:[.,]\d+)?`;
 const UNIT = String.raw`kg|mg|gr|g|lbs|lb|oz|ml|litres?|liters?|l|unités?|units?|un|ct|pk|pack|pqt`;
-const SIZE_RE = new RegExp(
+export const SIZE_RE = new RegExp(
   String.raw`(?<![\w.])(?:(\d+)\s*[x×]\s*)?(${NUM})(?:\s*(?:-|–|/|à|to)\s*(${NUM}))?\s*(${UNIT})(?![\p{L}\d])\.?`,
   "giu"
 );
 
 const UNIT_NAMES = { kg: "kg", mg: "mg", gr: "g", g: "g", lbs: "lb", lb: "lb", oz: "oz", ml: "mL", l: "L" };
 
-function formatSize(multi, from, to, unit) {
+export function formatSize(multi, from, to, unit) {
   const num = (n) => n.replace(",", ".");
   const u = unit.toLowerCase();
   const amount = to ? `${num(from)}–${num(to)}` : num(from);
@@ -52,7 +52,7 @@ const BRAND_RES = BRANDS.map((b) => [
   b,
 ]);
 
-function caseWord(word) {
+export function caseWord(word) {
   const lower = word.toLowerCase();
   const bare = lower.replace(/^[^\p{L}\d]+|[^\p{L}\d]+$/gu, "");
   if (UPPER.has(bare)) return lower.replace(bare, bare.toUpperCase());

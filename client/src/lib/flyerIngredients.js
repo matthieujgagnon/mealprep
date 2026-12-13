@@ -85,6 +85,22 @@ export function frenchProductName(text) {
   return name ? name[0].toUpperCase() + name.slice(1) : null;
 }
 
+// A deal's name in the language shown, as the server cleaned it (one
+// language, sentence case, no brand or size: server/src/lib/dealNames.js),
+// or the flyer's own half for a deal without one.
+export function dealName(deal) {
+  const label = deal?.label;
+  if (label) return (getLang() === "fr" ? label.fr : label.en) || label.en || label.fr;
+  const halves = splitBilingual(deal?.item || "");
+  return (getLang() === "fr" && halves.fr) || halves.en;
+}
+
+// Its size as a tag ("10 lb bag", « Sac de 10 lb »), or null.
+export function dealSize(deal) {
+  const size = deal?.label?.size;
+  return size ? (getLang() === "fr" ? size.fr : size.en) : null;
+}
+
 // The brand a flyer product carries, as the flyer writes it ("Maple Leaf
 // bacon, 375 g" -> "Maple Leaf"), or null. Flyer rows have no brand field of
 // their own, so it's read from the name against the known brands above. A

@@ -14,10 +14,11 @@ import { itemSaving } from "../lib/savings.js";
 import {
   brandOf,
   buildIngredients,
+  dealName,
+  dealSize,
   foldText,
   RANKS,
   DEAL_KINDS,
-  splitBilingual,
   tilePrice,
   unitLabel,
   dealVerdict,
@@ -98,6 +99,19 @@ function endsInDays(validUntil) {
 // "Price meter" component spec. null when there's no real range yet
 // (isNew, or no unitPrice at all) - the caller shows "NEW" instead.
 // "Reg. $6.49 · 31% off" when the flyer states the usual price.
+// The open card's rows: first the ones in the same form as the card's own
+// product (fresh potatoes for a bag of russets), then frozen, canned and
+// prepared ones under their own line, so a can isn't ranked against a bag.
+function variantSections(variants, lead) {
+  // A food the card prices per lb sold by the mL is in a can or a jar.
+  const leadBasis = tilePrice(lead)?.basis;
+  const formOf = (d) => d.label?.form || (leadBasis === "lb" && tilePrice(d)?.basis === "L" ? "canned" : "fresh");
+  const mine = formOf(lead);
+  const same = variants.filter((d) => formOf(d) === mine);
+  const rest = variants.filter((d) => formOf(d) !== mine);
+  return rest.length ? [{ rows: same }, { rows: rest, other: mine }] : [{ rows: same }];
+}
+
 function regularLabel(deal) {
   if (!deal.regularPrice || deal.unitPrice == null) return null;
   const off = Math.round(((deal.regularPrice - deal.unitPrice) / deal.regularPrice) * 100);
@@ -843,9 +857,8 @@ function IngredientCard({ g, open, onToggle, isListedAt, onList, onOpenDeal, kin
   const shelf = shelfPrice(lead);
   // A card split by product group names the product it prices, in the app's
   // language, never another store's product.
-  const leadHalves = splitBilingual(lead.item);
-  const subName = g.key.includes("#") ? (getLang() === "fr" ? leadHalves.fr || leadHalves.en : leadHalves.en || leadHalves.fr) : names.sub;
-  const sub = [lead.store, subName, g.freeze ? t("flyers.freezesShort", { range: g.freeze }) : null].filter(Boolean).join(" · ");
+  // Store · this product's name · its size (Matt, Dec 13 2026: names that make sense).
+  const sub = [lead.store, lead.label ? dealName(lead) : names.sub, dealSize(lead), g.freeze ? t("flyers.freezesShort", { range: g.freeze }) : null].filter(Boolean).join(" · ");
   const pill = low ? t("flyers.lowPill") : g.saving ? savingText(g.saving) : null;
   const others = g.tiles.length - 1;
   const listed = isListedAt(g, lead.store);
@@ -933,12 +946,17 @@ function IngredientCard({ g, open, onToggle, isListedAt, onList, onOpenDeal, kin
             {t("flyers.card.sameKind", { name: names.name })}{" "}
             <small>· {perBasis ? t("flyers.card.cheapestFirstPer", { per: perBasis }) : t("flyers.card.cheapestFirst")}</small>
           </h5>
-          {g.variants.map((d) => {
-            const halves = splitBilingual(d.item);
-            // Each product's name in the app's language first, the other under it.
-            const [en, fr] = getLang() === "fr" && halves.fr ? [halves.fr, halves.en] : [halves.en, halves.fr];
+          {variantSections(g.variants, lead).map(({ rows, other }) => [
+            other && (
+              <p key={`other-${other}`} className="riso-ing-variant-section">
+                {t(other === "fresh" ? "flyers.card.otherForms" : "flyers.card.otherKinds")}
+              </p>
+            ),
+            ...rows.map((d) => {
             const listed = isListedAt(g, d.store);
             const isLead = d.id === lead.id;
+            const size = dealSize(d);
+            const brand = d.label ? d.label.brand : brandOf(d);
             return (
               <div key={d.id} className={`riso-ing-variant${isLead ? " lead" : ""}`}>
                 <DealPhoto deal={d} size={40} />
@@ -946,10 +964,16 @@ function IngredientCard({ g, open, onToggle, isListedAt, onList, onOpenDeal, kin
                   {d.store.toUpperCase()}
                   {isLead && g.variants.length > 1 && <em>{t("flyers.card.thisOne")}</em>}
                 </span>
-                <button type="button" className="riso-ing-variant-names" aria-label={t("flyers.detailsAria", { item: d.item })} onClick={() => onOpenDeal(d)}>
-                  <span className="riso-ing-variant-name">{en}</span>
-                  {brandOf(d) && <span className="riso-ing-variant-brand">{brandOf(d)}</span>}
-                  {(fr || regularLabel(d)) && <span className="riso-ing-variant-fr">{fr || regularLabel(d)}</span>}
+                <button type="button" className="riso-ing-variant-names" aria-label={t("flyers.detailsAria", { item: dealName(d) })} onClick={() => onOpenDeal(d)}>
+                  <span className="riso-ing-variant-name">{dealName(d)}</span>
+                  {(size || brand || d.label?.choice) && (
+                    <span className="riso-ing-variant-tags">
+                      {size && <span className="riso-ing-tag">{size}</span>}
+                      {brand && <span className="riso-ing-tag brand">{brand}</span>}
+                      {d.label?.choice && <span className="riso-ing-tag pick">{t("flyers.card.yourPick")}</span>}
+                    </span>
+                  )}
+                  {regularLabel(d) && <span className="riso-ing-variant-fr">{regularLabel(d)}</span>}
                 </button>
                 <span className="riso-ing-variant-price">
                   {shelfPrice(d).main}
@@ -972,7 +996,8 @@ function IngredientCard({ g, open, onToggle, isListedAt, onList, onOpenDeal, kin
                 </button>
               </div>
             );
-          })}
+            }),
+          ])}
           {kin.length > 0 && (
             <section className="riso-ing-kin" aria-label={t("flyers.card.otherKinds")}>
               <h5 className="riso-ing-section-title">{t("flyers.card.otherKinds")}</h5>

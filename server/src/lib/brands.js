@@ -148,6 +148,10 @@ export const BRANDS = [
   { id: "bonduelle", name: "Bonduelle", names: ["bonduelle"] },
   { id: "mccain", name: "McCain", names: ["mccain"] },
   { id: "cavendish", name: "Cavendish", names: ["cavendish", "cavendish farms"] },
+  { id: "mamzells", name: "Mamzells", names: ["mamzells"] },
+  { id: "little-potato", name: "The Little Potato Co.", names: ["the little potato co", "the little potato company", "little potato co"] },
+  { id: "delices-du-marche", name: "Délices du Marché", names: ["delices du marche"] },
+  { id: "betty-crocker", name: "Betty Crocker", names: ["betty crocker"] },
   { id: "quaker", name: "Quaker", names: ["quaker"] },
   { id: "kelloggs", name: "Kellogg's", names: ["kellogg's", "kelloggs", "special k", "vector", "mini-wheats", "mini wheats", "froot loops", "pop-tarts"] },
   { id: "general-mills", name: "General Mills", names: ["general mills", "cheerios", "nature valley"], maker: true },
@@ -313,6 +317,13 @@ export const brandById = (id) => BY_ID.get(id) || null;
 // "Fromage cheddar ou havarti Balderson ou Leerdammer Président" ->
 // [balderson, president]. A product line counts as its brand.
 export function brandsIn(text) {
+  const found = brandsMentioned(text);
+  return found.length > 1 ? found.filter((b) => !b.maker) : found;
+}
+
+// Every brand a name mentions, the makers too ("Danone Oîkos" -> [oikos,
+// danone]): what comes out of a name shown on screen (lib/dealNames.js).
+export function brandsMentioned(text) {
   let t = fold(text);
   const found = [];
   for (const { brand, re } of NAMES) {
@@ -322,7 +333,7 @@ export function brandsIn(text) {
     // So "maple leaf" isn't found again inside "maple leaf prime".
     t = t.slice(0, m.index) + " ".repeat(m[0].length) + t.slice(m.index + m[0].length);
   }
-  return found.length > 1 ? found.filter((b) => !b.maker) : found;
+  return found;
 }
 
 // The words of every brand name, to leave out of a product's own words.

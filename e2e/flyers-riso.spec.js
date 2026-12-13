@@ -332,8 +332,9 @@ test("cards show the product photo or a food emoji, and the detail says why a ph
 
   // The tidy flyer name is in the open card; its detail says why the photo didn't show.
   const opened = await openCard(page, "Oranges");
-  await expect(opened.locator(".riso-ing-variant-name")).toHaveText("Seedless navel oranges, 3 lb");
-  await opened.getByRole("button", { name: "Seedless navel oranges, 3 lb details" }).click();
+  await expect(opened.locator(".riso-ing-variant-name")).toHaveText("Seedless navel oranges");
+  await expect(opened.locator(".riso-ing-variant-tags .riso-ing-tag").first()).toHaveText("3 lb");
+  await opened.getByRole("button", { name: "Seedless navel oranges details" }).click();
   const why = page.getByRole("dialog").locator(".riso-deal-detail-photo-why");
   await expect(why).toContainText("Photo didn't load: 127.0.0.1");
   await expect(why.getByRole("link", { name: "Open the photo ↗" })).toHaveAttribute("href", "http://127.0.0.1:9/missing.jpg");

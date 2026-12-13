@@ -30693,10 +30693,106 @@ button.bn-pill {
 }
 
 .riso-ing-variant-store em {
-  display: block;
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: var(--riso-yellow);
   font-style: normal;
+  color: var(--riso-ink);
+  text-transform: uppercase;
+}
+
+/* One row style for every store's product (Matt, Dec 13 2026, mockup
+   "Cookbook | Deal Names"): the store on top, the name, then its size,
+   brand and "your pick" as tags; price and + List on the right. */
+.riso-ing-variant {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    "photo store price list"
+    "photo names price list";
+  column-gap: 12px;
+  row-gap: 2px;
+  align-items: center;
+}
+
+.riso-ing-variant .riso-deal-photo {
+  grid-area: photo;
+}
+
+.riso-ing-variant > .riso-ing-variant-store {
+  grid-area: store;
+  width: auto;
+  min-width: 0;
   color: var(--riso-muted);
-  text-transform: none;
+  letter-spacing: 0.06em;
+}
+
+.riso-ing-variant > .riso-ing-variant-names {
+  grid-area: names;
+  gap: 4px;
+}
+
+.riso-ing-variant > .riso-ing-variant-price {
+  grid-area: price;
+}
+
+.riso-ing-variant > .riso-ing-list {
+  grid-area: list;
+}
+
+.riso-ing-variant-name {
+  white-space: normal;
+  font-weight: 700;
+}
+
+.riso-ing-variant-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.riso-ing-tag {
+  padding: 0 8px;
+  border: 1.5px solid var(--riso-ink);
+  border-radius: 999px;
+  background: var(--riso-surface);
+  font: 600 11.5px/18px var(--riso-font-body);
+  color: var(--riso-ink);
+  white-space: nowrap;
+}
+
+.riso-ing-tag.brand {
+  border-color: var(--riso-muted);
+  color: var(--riso-muted);
+}
+
+.riso-ing-tag.pick {
+  border-style: dashed;
+}
+
+@media (max-width: 720px) {
+  .riso-ing-variant {
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "photo store price"
+      "photo names list";
+    column-gap: 10px;
+  }
+
+  .riso-ing-variant .riso-deal-photo {
+    align-self: start;
+  }
+}
+
+.riso-ing-variant-section {
+  margin: 4px 0 0;
+  padding: 8px 0 0;
+  border-top: 2px solid var(--riso-ink);
+  font: 500 11px var(--riso-font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--riso-muted);
 }
 
 .riso-ing-variant-price small.per.low {

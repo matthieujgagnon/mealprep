@@ -7,6 +7,7 @@ import { tidyDealTitle } from "../lib/dealTitle.js";
 import { AISLES, aisleFor } from "../lib/dealAisle.js";
 import { buildHistoryIndex, comparablePrice, findHistory, monthlySeries, usualPrice, weekOf } from "../lib/priceCompare.js";
 import { groupWithFixes, plateKindOf } from "../lib/productGroups.js";
+import { dealLabel } from "../lib/dealNames.js";
 import { loadProductFixes } from "../lib/productMatches.js";
 import { checkDealPhoto, loadDealPhoto } from "../lib/dealPhoto.js";
 import { fail } from "../lib/i18n.js";
@@ -270,7 +271,7 @@ async function buildDeals(userId, scope, timer) {
   const rows = found.map((row) => {
     const aisle = aisleFor(row);
     const productGroup = groupWithFixes({ ...row, aisle }, fixes);
-    return { ...row, item: tidyDealTitle(row.item), aisle, productGroup, plateKind: plateKindOf(productGroup) };
+    return { ...row, item: tidyDealTitle(row.item), label: dealLabel(row), aisle, productGroup, plateKind: plateKindOf(productGroup) };
   });
   timer.mark("tidy");
 
@@ -282,7 +283,7 @@ async function buildDeals(userId, scope, timer) {
       deals: MOCK_DEALS.map((d) => {
         const aisle = aisleFor(d);
         const productGroup = groupWithFixes({ ...d, aisle }, new Map());
-        return { ...d, aisle, productGroup, plateKind: plateKindOf(productGroup) };
+        return { ...d, label: dealLabel(d), aisle, productGroup, plateKind: plateKindOf(productGroup) };
       }),
       aisles: AISLES,
       isMockData: true,
