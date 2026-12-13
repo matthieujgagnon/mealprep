@@ -101,9 +101,9 @@ test("Flyers shows sample data with the Riso layout before any real flyer exists
   // The two views, and the import behind the settings button.
   await expect(page.getByRole("button", { name: "This week's deals" })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("button", { name: "Compare my list" })).toBeVisible();
-  await expect(page.locator(".riso-auto-import")).toHaveCount(0);
-  await page.getByRole("button", { name: "Flyer settings" }).click();
-  await expect(page.locator(".riso-auto-import")).toBeVisible();
+  await expect(page.locator(".riso-mystores")).toHaveCount(0);
+  await page.getByRole("button", { name: "My stores" }).click();
+  await expect(page.locator(".riso-mystores")).toBeVisible();
   await expect(page.getByRole("button", { name: "Upload flyer" })).toBeVisible();
 
   // ...but never count as real prices anywhere else.
@@ -462,9 +462,9 @@ test("a bag of apples isn't compared as equal to loose apples per lb, and the im
   const open = await openCard(page, "Mcintosh apples");
   await expect(open.locator(".riso-ing-variant-price")).toHaveText([/\$0\.99\s*per lb/, /\$5\.99\s*\$2\.00\/lb/]);
 
-  // The import check (behind the settings button): per-store counts, and the old per-lb price to fix.
-  await page.getByRole("button", { name: "Flyer settings" }).click();
-  await page.getByRole("button", { name: "Check import" }).click();
+  // The import check (My stores › Import details): per-store counts, and the old per-lb price to fix.
+  await page.getByRole("button", { name: "My stores" }).click();
+  await page.getByRole("button", { name: "Import details" }).click();
   const report = page.getByLabel("Import check");
   await expect(report.getByRole("row", { name: /Metro/ })).toContainText("100%");
   await expect(report).toContainText("1 earlier week stored");

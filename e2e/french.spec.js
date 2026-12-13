@@ -159,10 +159,13 @@ test("every screen speaks French, with nothing left in English", async ({ page }
   await page.getByRole("button", { name: "Comparer ma liste" }).click();
   await expectAllFrench(page, "circulaires-comparer");
   await page.getByRole("button", { name: "Aubaines de la semaine" }).click();
-  await page.getByRole("button", { name: "Réglages des circulaires" }).click();
-  await page.getByRole("button", { name: "Paramètres" }).click();
-  await expect(page.locator(".riso-import-settings")).toBeVisible();
-  await page.getByRole("button", { name: "Vérifier l'importation" }).click();
+  await page.getByRole("button", { name: "Mes magasins" }).click();
+  await expect(page.locator(".riso-mystores")).toBeVisible();
+  await page.getByRole("button", { name: "+ Ajouter un magasin" }).click();
+  await expect(page.getByRole("dialog", { name: "Ajouter un magasin" })).toBeVisible();
+  await expectAllFrench(page, "mes-magasins-ajouter");
+  await page.getByRole("button", { name: "Terminé" }).click();
+  await page.getByRole("button", { name: "Détails de l'importation" }).click();
   await expect(page.locator(".riso-report, .riso-error, .riso-import-note").first()).toBeVisible();
   await expectAllFrench(page, "importation");
 

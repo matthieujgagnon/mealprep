@@ -280,6 +280,15 @@ function matchesFrench(want, key) {
   return !FR_OTHER_PRODUCT.has(next) && !/^[dl]'/.test(next);
 }
 
+// A dish named for two foods ends with the ingredient without being it:
+// "macaroni and cheese" (Kraft Dinner) isn't cheese, "chicken & rice" isn't
+// rice. The joining word is gone from the canonical key, so read the name.
+function joinedDish(deal, want) {
+  const text = (deal.matchName || splitBilingual(deal.item || "").en || deal.item || "").toLowerCase();
+  const last = want.split(" ").pop().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(?:\\band\\b|&|\\bn\\b|'n'|\\bwith\\b|\\bw/)\\s*${last}\\b`).test(text);
+}
+
 // Every flyer deal for a grocery ingredient, best price first. A deal
 // matches when its product is the ingredient, or ends with it ("Maple Leaf
 // bacon" for bacon, "cherry tomatoes" for tomatoes) - but not when the
@@ -292,7 +301,7 @@ export function findDealsFor(ingredientName, deals) {
   const wantFr = foldFr(want);
   const matches = deals.filter((d) => {
     const key = dealKey(d);
-    return key === want || key.endsWith(` ${want}`) || matchesFrench(wantFr, dealKeyFr(d));
+    return key === want || (key.endsWith(` ${want}`) && !joinedDish(d, want)) || matchesFrench(wantFr, dealKeyFr(d));
   });
   const price = (d) => d.comparePrice ?? d.unitPrice ?? Infinity;
   const basis = (d) => d.compareBasis || d.unitBasis || "each";
