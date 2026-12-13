@@ -2,7 +2,7 @@
 // chosen stores' flyers. Each flyer is saved once for every account (see
 // lib/sharedFlyers.js): a flyer another account's import already saved is
 // only linked, not read again. Each week's prices are kept, and those past
-// weeks are the price history. Runs on demand (Flyers -> Import now) and on its
+// weeks are the price history. Runs on demand (Flyers -> My stores -> Get this week's flyers now) and on its
 // own each week (see runDueImports and startFlyerScheduler below).
 import { prisma } from "./prisma.js";
 import { fetchFlippDeals, isValidPostalCode, normalizePostalCode, toMatchName } from "./flipp.js";

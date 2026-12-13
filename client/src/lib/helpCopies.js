@@ -138,9 +138,8 @@ export const HELP_COPIES = {
   doneShopping: { kind: "pill", cls: "riso-grocery-cart-btn", label: "grocery.doneShopping", vars: { count: 3 }, strong: true },
 
   // Flyers
-  settings: { kind: "pill", cls: "riso-btn", label: "flyers.settings" },
-  importNow: { kind: "pill", cls: "riso-btn primary", label: "flyers.importNow", strong: true },
-  checkImport: { kind: "pill", cls: "riso-btn", label: "flyers.checkImport" },
+  getFlyersNow: { kind: "pill", cls: "riso-btn", label: "flyers.my.getNow" },
+  importDetails: { kind: "pill", cls: "riso-mystores-details", label: "flyers.my.details" },
   uploadFlyer: { kind: "pill", cls: "riso-btn", label: "flyers.uploadFlyer" },
   flyerViews: {
     kind: "group",
@@ -148,7 +147,7 @@ export const HELP_COPIES = {
     items: [{ label: "flyers.viewDeals", active: true }, { label: "flyers.viewCompare" }],
   },
   everyTrip: { kind: "pill", cls: "riso-flyers-strip-pill", label: "savings.everyTrip" },
-  flyerSettings: { kind: "icon", cls: "riso-flyers-gear", glyph: "⚙" },
+  flyerSettings: { kind: "pill", cls: "riso-btn", label: "flyers.my.button" },
   kindChips: {
     kind: "group",
     cls: "riso-flyer-chips",

@@ -26,7 +26,9 @@ import {
   isSixMonthLow,
 } from "../lib/flyerIngredients.js";
 import { daysUntil } from "../lib/pantryInventory.js";
-import { Segmented, Switch } from "./RisoControls.jsx";
+import { Popup, Segmented, Switch } from "./RisoControls.jsx";
+import { useIsPhone } from "../hooks/useIsPhone.js";
+import { colorOfStore, readStoreColors, textOn } from "../lib/storeColors.js";
 import { flyerUrl, merchantMatches } from "../lib/flyerLinks.js";
 import { dict, getLang, locale, t, tx } from "../i18n/index.js";
 import { formatDate, formatDayRange, formatMoney, formatMonthDay, formatNumber, formatShortDay, localizePrice } from "../i18n/format.js";
@@ -516,128 +518,6 @@ function formatWhen(iso) {
   return formatShortDay(new Date(iso));
 }
 
-// Where the weekly import reads from: postal code, which stores, on/off.
-// The store chips are only the stores Flipp has a grocery flyer from near
-// that postal code - a store Flipp doesn't list can't be imported, so a
-// saved one that isn't there any more is dropped (and said so).
-function ImportSettings({ settings, onSaved, onClose }) {
-  const [postalCode, setPostalCode] = useState(formatPostal(settings.postalCode));
-  const [stores, setStores] = useState(settings.stores);
-  const [autoImport, setAutoImport] = useState(settings.autoImport);
-  const [nearby, setNearby] = useState(null);
-  const [nearbyError, setNearbyError] = useState(null);
-  const [dropped, setDropped] = useState([]);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState(null);
-
-  function loadNearby(pc) {
-    setNearby(null);
-    setNearbyError(null);
-    api
-      .listFlyerStores(pc.replace(/\s/g, ""))
-      .then((r) => {
-        setNearby(r.stores);
-        // Keep the picks Flipp lists here, under Flipp's own name.
-        setStores((prev) => {
-          const kept = [];
-          const gone = [];
-          for (const s of prev) {
-            const match = r.stores.find((m) => merchantMatches(m, s));
-            if (match) kept.push(match);
-            else gone.push(s);
-          }
-          setDropped(gone);
-          return [...new Set(kept)];
-        });
-      })
-      .catch((err) => setNearbyError(err.message));
-  }
-
-  useEffect(() => {
-    loadNearby(settings.postalCode);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const isOn = (name) => stores.some((s) => s.toLowerCase() === name.toLowerCase());
-  const toggle = (name) =>
-    setStores((prev) => (isOn(name) ? prev.filter((s) => s.toLowerCase() !== name.toLowerCase()) : [...prev, name]));
-  const choices = nearby || stores;
-
-  async function save() {
-    setSaving(true);
-    setError(null);
-    try {
-      onSaved(await api.updateFlyerSettings({ postalCode, stores, autoImport }));
-      onClose();
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  return (
-    <div className="riso-import-settings">
-      <div className="riso-import-settings-row">
-        <label className="riso-import-field">
-          <span>{t("flyers.postalCode")}</span>
-          <input
-            value={postalCode}
-            onChange={(e) => setPostalCode(e.target.value.toUpperCase())}
-            onBlur={() => /^[A-Z]\d[A-Z]\s?\d[A-Z]\d$/.test(postalCode.trim()) && loadNearby(postalCode)}
-            placeholder="H2T 2S3"
-            maxLength={7}
-          />
-        </label>
-        <div className="riso-import-auto">
-          <Switch on={autoImport} onToggle={() => setAutoImport((v) => !v)} label={t("flyers.importWeekly")} />
-          <span>{t("flyers.importThursday")}</span>
-        </div>
-      </div>
-      <div className="riso-import-field">
-        <span>{stores.length === 0 ? t("flyers.storesNone") : t("flyers.storesPicked", { count: stores.length })}</span>
-        <div className="riso-import-stores">
-          {choices.map((name) => (
-            <button
-              key={name}
-              type="button"
-              className={`riso-chip${isOn(name) ? " active" : ""}`}
-              aria-pressed={isOn(name)}
-              onClick={() => toggle(name)}
-            >
-              {isOn(name) ? "✓ " : ""}
-              {name}
-            </button>
-          ))}
-        </div>
-        <p className="riso-import-note">
-          {nearbyError
-            ? t("flyers.nearbyError", { error: nearbyError })
-            : nearby
-              ? nearby.length
-                ? t("flyers.nearbyCount", { postal: formatPostal(postalCode.replace(/\s/g, "")), count: nearby.length })
-                : t("flyers.nearbyNone")
-              : t("flyers.nearbyLooking")}
-        </p>
-        {dropped.length > 0 && (
-          <p className="riso-import-note riso-import-dropped">
-            {t("flyers.dropped", { count: dropped.length, stores: dropped.join(", ") })}
-          </p>
-        )}
-      </div>
-      {error && <p className="riso-error">{error}</p>}
-      <div className="riso-import-actions">
-        <button type="button" className="riso-btn" onClick={onClose}>
-          {t("flyers.cancel")}
-        </button>
-        <button type="button" className="riso-btn primary" onClick={save} disabled={saving}>
-          {saving ? t("flyers.saving") : t("flyers.save")}
-        </button>
-      </div>
-    </div>
-  );
-}
-
 function shortDate(iso) {
   if (!iso) return "—";
   const d = new Date(iso.length === 10 ? `${iso}T12:00:00` : iso);
@@ -771,60 +651,6 @@ function ImportReport({ onFixed }) {
       )}
       {fixedCount != null && <p className="riso-import-note">{t("flyers.fixed", { count: fixedCount })}</p>}
     </div>
-  );
-}
-
-// The strip under the title: what the weekly import does, how the last
-// run went, Import now and its settings.
-function AutoImportStrip({ settings, importing, onImport, onSettingsSaved, onDealsChanged }) {
-  const [open, setOpen] = useState(false);
-  const [checking, setChecking] = useState(false);
-  const where = settings.stores.length ? settings.stores.join(", ") : t("flyers.everyFlyer");
-  const last = settings.lastImportAt
-    ? settings.lastImportOk
-      ? t("flyers.lastOk", {
-          when: formatWhen(settings.lastImportAt),
-          count: settings.lastImportCount,
-          source: settings.lastImportSource,
-        })
-      : t("flyers.lastFailed", { when: formatWhen(settings.lastImportAt) })
-    : t("flyers.nothingYet");
-  const note = importNote(settings);
-
-  return (
-    <section className={`riso-auto-import${settings.lastImportAt && !settings.lastImportOk ? " failed" : ""}`}>
-      <div className="riso-auto-import-main">
-        <span className={`riso-auto-import-badge${settings.autoImport ? " on" : ""}`}>
-          {settings.autoImport ? t("flyers.autoOn") : t("flyers.autoOff")}
-        </span>
-        <div className="riso-auto-import-text">
-          <p>
-            {tx("flyers.autoText", {
-              when: settings.autoImport ? t("flyers.everyThursday") : t("flyers.whenYouPress"),
-              where: <strong>{where}</strong>,
-              postal: formatPostal(settings.postalCode),
-            })}
-          </p>
-          <p className="riso-auto-import-last">
-            {last}
-            {note && <span> {note}</span>}
-          </p>
-        </div>
-        <div className="riso-auto-import-buttons">
-          <button type="button" className="riso-btn" onClick={() => setChecking((o) => !o)} aria-expanded={checking}>
-            {t("flyers.checkImport")}
-          </button>
-          <button type="button" className="riso-btn" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
-            {t("flyers.settings")}
-          </button>
-          <button type="button" className="riso-btn primary" onClick={onImport} disabled={importing}>
-            {importing ? t("flyers.importing") : t("flyers.importNow")}
-          </button>
-        </div>
-      </div>
-      {checking && <ImportReport key={settings.lastImportAt || "none"} onFixed={onDealsChanged} />}
-      {open && <ImportSettings settings={settings} onSaved={onSettingsSaved} onClose={() => setOpen(false)} />}
-    </section>
   );
 }
 
@@ -1162,28 +988,330 @@ const FLYER_VIEWS = [
 ];
 const KIND_KEY = "flyers-kind";
 
-// The import, its settings and report, the stores' own flyers and Clear all:
-// behind the settings button, so the page leads with the deals.
-function FlyerSettingsPanel({ settings, importing, onImport, onSettingsSaved, onDealsChanged, stores, onClearAll, clearing, canClear }) {
+// The shop drawn on the "My stores" button and on the panel it opens.
+function ShopIcon({ size = 20 }) {
   return (
-    <section className="riso-flyer-settings" aria-label={t("flyers.settingsPanel")}>
-      {settings && (
-        <AutoImportStrip settings={settings} importing={importing} onImport={onImport} onSettingsSaved={onSettingsSaved} onDealsChanged={onDealsChanged} />
-      )}
-      {stores.length > 0 && (
-        <p className="riso-flyer-links">
-          <span>{t("flyers.openTheFlyer")}</span>
-          {stores.map((s) => (
-            <a key={s} href={flyerUrl(s, settings?.postalCode)} target="_blank" rel="noreferrer">
-              {s} ↗
-            </a>
-          ))}
-        </p>
-      )}
-      {canClear && (
-        <button type="button" className="riso-btn" onClick={onClearAll} disabled={clearing}>
-          {clearing ? t("flyers.clearing") : t("flyers.clearAll")}
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M3 9l1.5-5h15L21 9" />
+      <path d="M3 9h18v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z" />
+      <path d="M5 13v7h14v-7" />
+      <path d="M10 20v-4h4v4" />
+    </svg>
+  );
+}
+
+// A store's little square: its initials on the store's colour (the same
+// colour as its sticker in Store mode, lib/storeColors.js), never its logo.
+function storeInitials(name) {
+  const words = String(name).split(/[\s-]+/).filter(Boolean);
+  return (words.length > 1 ? words[0][0] + words[1][0] : String(name).slice(0, 2)).toUpperCase();
+}
+
+function StoreMark({ name, colors }) {
+  const bg = colorOfStore(colors, name);
+  return (
+    <span className="riso-mystores-mark" style={{ background: bg, color: textOn(bg) }} aria-hidden="true">
+      {storeInitials(name)}
+    </span>
+  );
+}
+
+// "+ Add a store": the stores with a grocery flyer on Flipp near the postal
+// code, yours first, with a search. Each tap adds or removes the store at once.
+function AddStoreSheet({ postalCode, picked, onToggle, onClose, colors, isPhone }) {
+  const [nearby, setNearby] = useState(null);
+  const [error, setError] = useState(null);
+  const [query, setQuery] = useState("");
+
+  useEffect(() => {
+    api
+      .listFlyerStores(postalCode)
+      .then((r) => setNearby(r.stores))
+      .catch((err) => setError(err.message));
+  }, [postalCode]);
+
+  const isPicked = (name) => picked.some((s) => merchantMatches(name, s) || s.toLowerCase() === name.toLowerCase());
+  const q = query.trim().toLowerCase();
+  const all = nearby || [];
+  const shown = q ? all.filter((n) => n.toLowerCase().includes(q)) : all;
+  const yours = shown.filter(isPicked);
+  const others = shown.filter((n) => !isPicked(n));
+
+  const row = (name) => {
+    const on = isPicked(name);
+    return (
+      <li key={name} className="riso-mystores-row">
+        <StoreMark name={name} colors={colors} />
+        <span className="riso-mystores-row-name">{name}</span>
+        <button
+          type="button"
+          className={`riso-mystores-pick${on ? " on" : ""}`}
+          aria-pressed={on}
+          aria-label={t(on ? "flyers.my.removeStore" : "flyers.my.addStoreNamed", { store: name })}
+          onClick={() => onToggle(name, on)}
+        >
+          {on ? "✓" : "+"}
         </button>
+      </li>
+    );
+  };
+
+  return (
+    <Popup label={t("flyers.my.addTitle")} onClose={onClose} isPhone={isPhone} narrow>
+      <div className="riso-mystores-add">
+        <h3 className="riso-mystores-title">{t("flyers.my.addTitle")}</h3>
+        <p className="riso-mystores-sub">{t("flyers.my.addSub", { postal: formatPostal(postalCode) })}</p>
+        {error ? (
+          <p className="riso-error">{t("flyers.nearbyError", { error })}</p>
+        ) : !nearby ? (
+          <p className="riso-mystores-sub">{t("flyers.nearbyLooking")}</p>
+        ) : nearby.length === 0 ? (
+          <p className="riso-mystores-sub">{t("flyers.nearbyNone")}</p>
+        ) : (
+          <>
+            <input
+              className="riso-mystores-search"
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t("flyers.my.search", { count: nearby.length })}
+              aria-label={t("flyers.my.search", { count: nearby.length })}
+            />
+            {yours.length > 0 && (
+              <>
+                <p className="riso-mystores-section">{t("flyers.my.yourStores")}</p>
+                <ul className="riso-mystores-list">{yours.map(row)}</ul>
+              </>
+            )}
+            {others.length > 0 && (
+              <>
+                <p className="riso-mystores-section">{t("flyers.my.otherStores")}</p>
+                <ul className="riso-mystores-list">{others.map(row)}</ul>
+              </>
+            )}
+            {shown.length === 0 && <p className="riso-mystores-sub">{t("flyers.my.noMatch", { query: query.trim() })}</p>}
+          </>
+        )}
+        <button type="button" className="riso-btn primary riso-mystores-done" onClick={onClose}>
+          {t("flyers.my.done")}
+        </button>
+      </div>
+    </Popup>
+  );
+}
+
+// How the last import went, in one box: green when it worked, red when it
+// didn't (with why), and a note when some stores' flyers didn't come in.
+function ImportStatus({ settings }) {
+  if (!settings.lastImportAt) {
+    return <p className="riso-mystores-status">{t("flyers.nothingYet")}</p>;
+  }
+  const when = formatWhen(settings.lastImportAt);
+  if (!settings.lastImportOk) {
+    const why = importNote(settings);
+    return (
+      <p className="riso-mystores-status bad" role="status">
+        <span className="riso-mystores-status-dot" aria-hidden="true">!</span>
+        <span>
+          <b>{t("flyers.my.failed", { when })}</b>
+          {why && <> {why}</>}
+        </span>
+      </p>
+    );
+  }
+  const info = settings.lastImportInfo;
+  const failures = info?.failures?.length ? info.failures.map((f) => f.store).join(", ") : info?.failed || null;
+  return (
+    <p className={`riso-mystores-status ok${failures ? " partly" : ""}`} role="status">
+      <span className="riso-mystores-status-dot" aria-hidden="true">✓</span>
+      <span>
+        <b>{t("flyers.my.worked", { when })}</b>{" "}
+        {t("flyers.my.workedCount", { count: settings.lastImportCount, source: settings.lastImportSource })}
+        {failures && <span className="riso-mystores-status-miss"> {t("flyers.my.missing", { stores: failures })}</span>}
+      </span>
+    </p>
+  );
+}
+
+// "My stores", behind the button of the same name: three plain steps (your
+// stores, new flyers every Thursday, each store's own flyer), each change
+// saved at once with Undo, and the import check and Clear all tucked under
+// Import details at the bottom.
+function FlyerSettingsPanel({ settings, importing, onImport, onSettingsSaved, onDealsChanged, stores, onClearAll, clearing, canClear, onClose, onToast }) {
+  const isPhone = useIsPhone();
+  const colors = useMemo(readStoreColors, []);
+  const [adding, setAdding] = useState(false);
+  const [details, setDetails] = useState(false);
+  const [postal, setPostal] = useState(null); // the postal code being typed, or null
+  const [error, setError] = useState(null);
+  const [nearby, setNearby] = useState(null);
+
+  useEffect(() => {
+    if (!settings?.postalCode) return;
+    api
+      .listFlyerStores(settings.postalCode)
+      .then((r) => setNearby(r.stores))
+      .catch(() => setNearby(null));
+  }, [settings?.postalCode]);
+
+  if (!settings) return null;
+
+  // Saves at once; the screen changes first and goes back if the save fails.
+  async function save(patch) {
+    const before = settings;
+    setError(null);
+    onSettingsSaved({ ...settings, ...patch });
+    try {
+      onSettingsSaved(await api.updateFlyerSettings(patch));
+      return true;
+    } catch (err) {
+      onSettingsSaved(before);
+      setError(err.message);
+      return false;
+    }
+  }
+
+  function removeStore(name) {
+    const prev = settings.stores;
+    save({ stores: prev.filter((s) => s !== name) }).then((ok) => {
+      if (ok) onToast?.(t("flyers.my.removed", { store: name }), () => save({ stores: prev }));
+    });
+  }
+
+  function toggleStore(name, on) {
+    const list = settings.stores;
+    if (on) save({ stores: list.filter((s) => !(merchantMatches(name, s) || s.toLowerCase() === name.toLowerCase())) });
+    else save({ stores: [...list, name] });
+  }
+
+  async function savePostal(e) {
+    e.preventDefault();
+    if (await save({ postalCode: postal })) setPostal(null);
+  }
+
+  const noFlyer = (name) => nearby && !nearby.some((m) => merchantMatches(m, name) || m.toLowerCase() === name.toLowerCase());
+  const failed = settings.lastImportAt && !settings.lastImportOk;
+
+  return (
+    <section className="riso-flyer-settings riso-mystores" aria-label={t("flyers.settingsPanel")}>
+      <div className="riso-mystores-head">
+        <div>
+          <h3 className="riso-mystores-title">{t("flyers.my.title")}</h3>
+          <p className="riso-mystores-sub">{t("flyers.my.sub")}</p>
+        </div>
+        <button type="button" className="riso-mystores-close" aria-label={t("common.close")} onClick={onClose}>
+          ×
+        </button>
+      </div>
+
+      <div className="riso-mystores-steps">
+        <section className="riso-mystores-step" aria-labelledby="mystores-step1">
+          <h4 id="mystores-step1" className="riso-mystores-step-title">
+            <span className="riso-mystores-num" aria-hidden="true">1</span>
+            {t("flyers.my.step1")}
+          </h4>
+          {postal == null ? (
+            <p className="riso-mystores-near">
+              {t("flyers.my.near")} <span className="riso-mystores-postal">{formatPostal(settings.postalCode)}</span>
+              <button type="button" className="riso-mystores-link" onClick={() => setPostal(formatPostal(settings.postalCode))}>
+                {t("flyers.my.change")}
+              </button>
+            </p>
+          ) : (
+            <form className="riso-mystores-postal-form" onSubmit={savePostal}>
+              <input
+                value={postal}
+                onChange={(e) => setPostal(e.target.value.toUpperCase())}
+                placeholder="H2T 2S3"
+                maxLength={7}
+                aria-label={t("flyers.my.postalLabel")}
+                autoFocus
+              />
+              <button type="submit" className="riso-btn small primary">
+                {t("flyers.save")}
+              </button>
+              <button type="button" className="riso-btn small" onClick={() => { setPostal(null); setError(null); }}>
+                {t("flyers.cancel")}
+              </button>
+            </form>
+          )}
+          <ul className="riso-mystores-tiles">
+            {settings.stores.map((name) => (
+              <li key={name} className={`riso-mystores-tile${noFlyer(name) ? " gone" : ""}`}>
+                <StoreMark name={name} colors={colors} />
+                <span className="riso-mystores-tile-name">
+                  {name}
+                  {noFlyer(name) && <small>{t("flyers.my.noFlyer")}</small>}
+                </span>
+                <button type="button" className="riso-mystores-x" aria-label={t("flyers.my.removeStore", { store: name })} onClick={() => removeStore(name)}>
+                  ×
+                </button>
+              </li>
+            ))}
+            <li>
+              <button type="button" className="riso-mystores-tile add" onClick={() => setAdding(true)}>
+                {t("flyers.my.addStore")}
+              </button>
+            </li>
+          </ul>
+          {settings.stores.length === 0 && <p className="riso-mystores-sub">{t("flyers.my.none")}</p>}
+          {error && <p className="riso-error">{error}</p>}
+        </section>
+
+        <section className="riso-mystores-step" aria-labelledby="mystores-step2">
+          <h4 id="mystores-step2" className="riso-mystores-step-title">
+            <span className="riso-mystores-num" aria-hidden="true">2</span>
+            {t("flyers.my.step2")}
+          </h4>
+          <div className="riso-mystores-auto">
+            <Switch on={settings.autoImport} onToggle={() => save({ autoImport: !settings.autoImport })} label={t("flyers.my.auto")} />
+            <span>{t("flyers.my.auto")}</span>
+          </div>
+          <ImportStatus settings={settings} />
+          <button type="button" className="riso-btn small" onClick={onImport} disabled={importing}>
+            {importing ? t("flyers.my.getting") : failed ? t("flyers.my.tryAgain") : t("flyers.my.getNow")}
+          </button>
+        </section>
+
+        {stores.length > 0 && (
+          <section className="riso-mystores-step" aria-labelledby="mystores-step3">
+            <h4 id="mystores-step3" className="riso-mystores-step-title">
+              <span className="riso-mystores-num" aria-hidden="true">3</span>
+              {t("flyers.my.step3")}
+            </h4>
+            <p className="riso-mystores-sub">{t("flyers.my.step3Sub")}</p>
+            <p className="riso-flyer-links">
+              {stores.map((s) => (
+                <a key={s} href={flyerUrl(s, settings.postalCode)} target="_blank" rel="noreferrer">
+                  {s} ↗
+                </a>
+              ))}
+            </p>
+          </section>
+        )}
+      </div>
+
+      <div className="riso-mystores-foot">
+        <button type="button" className="riso-mystores-details" onClick={() => setDetails((o) => !o)} aria-expanded={details}>
+          <span aria-hidden="true">{details ? "▾" : "▸"}</span> {t("flyers.my.details")}
+        </button>
+        {canClear && (
+          <button type="button" className="riso-mystores-link quiet" onClick={onClearAll} disabled={clearing}>
+            {clearing ? t("flyers.clearing") : t("flyers.clearAll")}
+          </button>
+        )}
+      </div>
+      {details && <ImportReport key={settings.lastImportAt || "none"} onFixed={onDealsChanged} />}
+
+      {adding && (
+        <AddStoreSheet
+          postalCode={settings.postalCode}
+          picked={settings.stores}
+          onToggle={toggleStore}
+          onClose={() => setAdding(false)}
+          colors={colors}
+          isPhone={isPhone}
+        />
       )}
     </section>
   );
@@ -1528,16 +1656,12 @@ export function FlyerDeals({
           <UploadFlyerForm onUploaded={reloadChanged} />
           <button
             type="button"
-            className={`riso-flyers-gear${settingsShown ? " on" : ""}`}
-            aria-label={t("flyers.settingsButton")}
-            title={t("flyers.settingsButton")}
+            className={`riso-btn riso-flyers-mystores${settingsShown ? " on" : ""}`}
             aria-expanded={settingsShown}
             onClick={() => setSettingsOpen((o) => !o)}
           >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="3" />
-              <path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" />
-            </svg>
+            <ShopIcon />
+            {t("flyers.my.button")}
           </button>
         </div>
       </div>
@@ -1555,6 +1679,8 @@ export function FlyerDeals({
           onClearAll={clearAllDeals}
           clearing={clearing}
           canClear={!deals.isMockData}
+          onClose={() => setSettingsOpen(false)}
+          onToast={onToast}
         />
       )}
 

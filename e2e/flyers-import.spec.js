@@ -2,7 +2,7 @@ import { expect, test } from "./spec-clock.js";
 
 // The Flyers auto-import strip and its settings. The test server's Flipp
 // address refuses connections (see playwright.config.js),
-// so Import now always takes the failure path here; the success path is
+// so "Get this week's flyers now" always takes the failure path here; the success path is
 // covered against fixtures in server/src/lib/flyerImport.db.test.js.
 
 async function signUpToFlyers(page) {
@@ -14,57 +14,68 @@ async function signUpToFlyers(page) {
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.locator(".tab.active")).toBeVisible(); // signed in (the name may be inside the account menu)
   await page.getByRole("button", { name: "Flyers", exact: true }).click();
-  // The import, its settings and the stores' flyers are behind the settings button.
-  await page.getByRole("button", { name: "Flyer settings" }).click();
+  // The import, its settings and the stores' flyers are behind My stores.
+  await page.getByRole("button", { name: "My stores" }).click();
 }
 
-test("auto-import starts on with the default stores, and its settings save", async ({ page }) => {
+test("My stores starts with the default stores, and each change saves at once", async ({ page }) => {
   await signUpToFlyers(page);
-  const strip = page.locator(".riso-auto-import");
-  await expect(strip.locator(".riso-auto-import-badge")).toHaveText("auto-import on");
-  await expect(strip).toContainText("Metro, IGA, Maxi, Super C, Provigo near H2T 2S3");
-  await expect(strip).toContainText("Nothing imported yet.");
+  const panel = page.locator(".riso-mystores");
+  await expect(panel.getByRole("switch", { name: "Bring them in automatically" })).toHaveAttribute("aria-checked", "true");
+  await expect(panel.locator(".riso-mystores-tile-name")).toHaveText([/^Metro/, /^IGA/, /^Maxi/, /^Super C/, /^Provigo/]);
+  await expect(panel.locator(".riso-mystores-postal")).toHaveText("H2T 2S3");
+  await expect(panel.locator(".riso-mystores-status")).toHaveText("Nothing imported yet.");
   // The page's one quiet line says the same.
   await expect(page.locator(".riso-flyers-import-line")).toHaveText("Imported every Thursday from Metro, IGA, Maxi, Super C, Provigo. Nothing imported yet.");
 
-  await strip.getByRole("button", { name: "Settings" }).click();
-  await expect(strip.locator(".riso-import-note")).toContainText("Couldn't reach Flipp");
+  // A wrong postal code is refused and the old one stays.
+  await panel.getByRole("button", { name: "Change" }).click();
+  await panel.getByLabel("Postal code").fill("12345");
+  await panel.getByRole("button", { name: "Save" }).click();
+  await expect(panel.locator(".riso-error")).toContainText("Canadian postal code");
+  await panel.getByLabel("Postal code").fill("h3b 1a7");
+  await panel.getByRole("button", { name: "Save" }).click();
+  await expect(panel.locator(".riso-mystores-postal")).toHaveText("H3B 1A7");
 
-  await strip.getByPlaceholder("H2T 2S3").fill("12345");
-  await strip.getByRole("button", { name: "Save" }).click();
-  await expect(strip.locator(".riso-error")).toContainText("Canadian postal code");
+  // Removing a store saves at once, and the toast's Undo puts it back.
+  await panel.getByRole("button", { name: "Remove Maxi" }).click();
+  await expect(panel.locator(".riso-mystores-tile-name")).toHaveText([/^Metro/, /^IGA/, /^Super C/, /^Provigo/]);
+  await expect(page.getByText("Maxi removed from your stores")).toBeVisible();
+  await expect.poll(async () => (await (await page.request.get("/api/flyers/settings")).json()).stores).toEqual(["Metro", "IGA", "Super C", "Provigo"]);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect.poll(async () => (await (await page.request.get("/api/flyers/settings")).json()).stores).toEqual(["Metro", "IGA", "Maxi", "Super C", "Provigo"]);
 
-  await strip.getByPlaceholder("H2T 2S3").fill("h3b 1a7");
-  await strip.getByRole("button", { name: "✓ Maxi" }).click();
-  await strip.getByRole("switch", { name: "Import every week" }).click();
-  await strip.getByRole("button", { name: "Save" }).click();
-
-  await expect(strip.locator(".riso-auto-import-badge")).toHaveText("auto-import off");
-  await expect(strip).toContainText("Metro, IGA, Super C, Provigo near H3B 1A7");
+  await panel.getByRole("switch", { name: "Bring them in automatically" }).click();
+  await expect.poll(async () => (await (await page.request.get("/api/flyers/settings")).json()).autoImport).toBe(false);
+  await expect(page.locator(".riso-flyers-import-line")).toContainText("when you press Get this week's flyers now");
   const saved = await (await page.request.get("/api/flyers/settings")).json();
-  expect(saved).toMatchObject({ postalCode: "H3B1A7", autoImport: false, stores: ["Metro", "IGA", "Super C", "Provigo"] });
+  expect(saved).toMatchObject({ postalCode: "H3B1A7", autoImport: false });
 });
 
-test("the store picker offers only the stores Flipp lists near the postal code", async ({ page }) => {
+test("Add a store lists only the stores Flipp has near the postal code", async ({ page }) => {
   await page.route("**/api/flyers/stores?**", (route) =>
     route.fulfill({ json: { stores: ["Adonis", "IGA extra", "Metro", "Super C"] } })
   );
   await signUpToFlyers(page);
-  const strip = page.locator(".riso-auto-import");
-  await strip.getByRole("button", { name: "Settings" }).click();
-  const chips = strip.locator(".riso-import-stores .riso-chip");
-  await expect(chips).toHaveText(["Adonis", "✓ IGA extra", "✓ Metro", "✓ Super C"]);
-  await expect(strip.getByLabel("Another store")).toHaveCount(0);
-  // Maxi and Provigo have no flyer on Flipp here, so they're dropped.
-  await expect(strip.locator(".riso-import-dropped")).toContainText("Removed Maxi, Provigo");
-  await strip.getByRole("button", { name: "Adonis" }).click();
-  // Read the settings back only once the save has landed.
+  const panel = page.locator(".riso-mystores");
+  // Maxi and Provigo have no flyer on Flipp here: they say so.
+  await expect(panel.locator(".riso-mystores-tile.gone")).toHaveCount(2);
+  await expect(panel.locator(".riso-mystores-tile.gone").first()).toContainText("No flyer near you");
+
+  await panel.getByRole("button", { name: "+ Add a store" }).click();
+  const sheet = page.getByRole("dialog", { name: "Add a store" });
+  await expect(sheet.locator(".riso-mystores-row-name")).toHaveText(["IGA extra", "Metro", "Super C", "Adonis"]);
+  await sheet.getByRole("searchbox").fill("ado");
+  await expect(sheet.locator(".riso-mystores-row-name")).toHaveText(["Adonis"]);
   await Promise.all([
     page.waitForResponse((r) => r.url().includes("/api/flyers/settings") && r.request().method() === "PUT"),
-    strip.getByRole("button", { name: "Save" }).click(),
+    sheet.getByRole("button", { name: "Add Adonis" }).click(),
   ]);
+  await expect(sheet.getByRole("button", { name: "Remove Adonis" })).toHaveAttribute("aria-pressed", "true");
+  await sheet.getByRole("button", { name: "Done" }).click();
+  await expect(panel.locator(".riso-mystores-tile-name").last()).toHaveText("Adonis");
   const saved = await (await page.request.get("/api/flyers/settings")).json();
-  expect(saved.stores).toEqual(["Metro", "IGA extra", "Super C", "Adonis"]);
+  expect(saved.stores).toEqual(["Metro", "IGA", "Maxi", "Super C", "Provigo", "Adonis"]);
 });
 
 test("each store's flyer can be opened from the Flyers page and an item's details", async ({ page }) => {
@@ -82,13 +93,15 @@ test("each store's flyer can be opened from the Flyers page and an item's detail
   await expect(page.getByRole("dialog").getByRole("link", { name: /^Open the .+ flyer ↗$/ })).toBeVisible();
 });
 
-test("Import now reports when Flipp can't be reached", async ({ page }) => {
+test("Get this week's flyers now reports when Flipp can't be reached", async ({ page }) => {
   await signUpToFlyers(page);
-  const strip = page.locator(".riso-auto-import");
-  await strip.getByRole("button", { name: "Import now" }).click();
-  await expect(strip).toHaveClass(/failed/);
-  await expect(strip.locator(".riso-auto-import-last")).toContainText("didn't work");
-  await expect(strip.locator(".riso-auto-import-last")).toContainText("Flipp");
+  const panel = page.locator(".riso-mystores");
+  await panel.getByRole("button", { name: "Get this week's flyers now" }).click();
+  const status = panel.locator(".riso-mystores-status");
+  await expect(status).toHaveClass(/bad/);
+  await expect(status).toContainText("didn't work");
+  await expect(status).toContainText("Flipp");
+  await expect(panel.getByRole("button", { name: "Try again now" })).toBeVisible();
   await expect(page.locator(".riso-flyers-import-line")).toHaveClass(/failed/);
   // The sample deals stay until a real import works.
   await expect(page.locator(".riso-flyers-sample-note")).toBeVisible();
