@@ -10,7 +10,7 @@ describe("package sizes and comparable prices", () => {
     expect(packageSize("Butter, 454 g")).toEqual({ grams: 454 });
     expect(packageSize("Milk 2%, 4 L")).toEqual({ ml: 4000 });
     expect(packageSize("Coca-Cola, 12 × 355 mL")).toEqual({ ml: 4260 });
-    expect(packageSize("Superfries, 650–750 g")).toEqual({ grams: 700 });
+    expect(packageSize("Superfries, 650–750 g")).toEqual({ grams: 700, range: true });
     // Two packs of 175 g, not a range from 2 to 175 g (it read as $41/lb).
     expect(packageSize("the deli-shop smoked ham, 2–175 g")).toEqual({ grams: 350 });
     expect(packageSize("Yogurt, 2-650 g")).toEqual({ grams: 1300 });
@@ -20,8 +20,13 @@ describe("package sizes and comparable prices", () => {
   });
 
   it("turns a pack price into per lb or per L", () => {
-    expect(comparablePrice({ item: "Butter, 454 g", unitPrice: 4.99, unitBasis: "each" })).toEqual({ price: 4.99, basis: "lb" });
-    expect(comparablePrice({ item: "Milk, 4 L", unitPrice: 6.29, unitBasis: "each" })).toEqual({ price: 1.57, basis: "L" });
+    expect(comparablePrice({ item: "Butter, 454 g", unitPrice: 4.99, unitBasis: "each" })).toEqual({ price: 1.1, basis: "100g" });
+    expect(comparablePrice({ item: "Milk, 4 L", unitPrice: 6.29, unitBasis: "each" })).toEqual({ price: 0.16, basis: "100mL" });
+    expect(comparablePrice({ item: "Chicken breasts, 908 g", unitPrice: 8.99, unitBasis: "each" })).toEqual({ price: 4.49, basis: "lb" });
+    expect(comparablePrice({ item: "Potatoes, 10 lb bag", unitPrice: 3.99, unitBasis: "each" })).toEqual({ price: 0.4, basis: "lb" });
+    // No single size, or a choice of products: by the pack.
+    expect(comparablePrice({ item: "McCain potatoes, 550-800 g", unitPrice: 2.99, unitBasis: "each" })).toEqual({ price: 2.99, basis: "each" });
+    expect(comparablePrice({ item: "Ketchup or mayonnaise, 750 mL", unitPrice: 3.99, unitBasis: "each" })).toEqual({ price: 3.99, basis: "each" });
     expect(comparablePrice({ item: "Chicken thighs", unitPrice: 3.49, unitBasis: "lb" })).toEqual({ price: 3.49, basis: "lb" });
     expect(comparablePrice({ item: "Cucumbers", unitPrice: 1, unitBasis: "each" })).toEqual({ price: 1, basis: "each" });
   });
@@ -96,5 +101,17 @@ describe("bag vs loose", () => {
     expect(comparablePrice({ item: "McIntosh Apples", unitPrice: 0.99, unitBasis: "lb" })).toEqual({ price: 0.99, basis: "lb" });
     // Without a size, a bag can't be compared with a per-lb price at all.
     expect(comparablePrice({ item: "McIntosh Apples, bag", unitPrice: 5.99, unitBasis: "each" })).toEqual({ price: 5.99, basis: "each" });
+  });
+});
+
+describe("a frozen product's history", () => {
+  it("never borrows fresh potatoes' weeks", () => {
+    const fries = { id: "f", store: "Super C", item: "McCain Superfries, 750 g", matchName: "mccain potatoes", unitPrice: 2.99, unitBasis: "each" };
+    const history = [
+      { store: "Super C", item: "white potatoes, 750 g", matchName: "potatoes", unitPrice: 0.5, unitBasis: "each", createdAt: weeksAgo(3) },
+      { store: "Super C", item: "white potatoes, 750 g", matchName: "potatoes", unitPrice: 0.5, unitBasis: "each", createdAt: weeksAgo(2) },
+    ];
+    const [out] = withPriceHistory([fries], history, NOW);
+    expect(out.isNew).toBe(true);
   });
 });

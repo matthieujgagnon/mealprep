@@ -5,7 +5,7 @@ import { loadBaselines } from "../lib/baselines.js";
 import { compareToBaseline, findBaseline } from "../lib/statcan.js";
 import { tidyDealTitle } from "../lib/dealTitle.js";
 import { AISLES, aisleFor } from "../lib/dealAisle.js";
-import { buildHistoryIndex, comparablePrice, findHistory, monthlySeries, usualPrice, weekOf } from "../lib/priceCompare.js";
+import { buildHistoryIndex, comparablePrice, findHistory, monthlySeries, toBaselineBasis, usualPrice, weekOf } from "../lib/priceCompare.js";
 import { groupWithFixes, plateKindOf } from "../lib/productGroups.js";
 import { dealLabel } from "../lib/dealNames.js";
 import { loadProductFixes } from "../lib/productMatches.js";
@@ -113,8 +113,9 @@ export function withPriceHistory(deals, history, now = new Date(), baselines = [
       };
     }
 
-    const quebec = findBaseline({ ...deal, unitPrice: compare.price, unitBasis: compare.basis }, baselines);
-    const qcSeries = (quebec?.history || []).slice(-6);
+    const asQuebec = toBaselineBasis(compare);
+    const quebec = findBaseline({ ...deal, unitPrice: asQuebec.price, unitBasis: asQuebec.basis }, baselines);
+    const qcSeries = (quebec?.history || []).slice(-6).map((m) => (asQuebec.factor === 1 || m.price == null ? m : { ...m, price: Math.round(m.price * asQuebec.factor * 100) / 100 }));
     if (qcSeries.length >= 2) {
       const prices = qcSeries.map((m) => m.price);
       return {
@@ -171,20 +172,26 @@ export function attachBaselines(deals, baselines) {
   return deals.map((deal) => {
     const compare = comparablePrice(deal);
     if (!compare) return deal;
-    const match = findBaseline({ ...deal, unitPrice: compare.price, unitBasis: compare.basis }, baselines);
+    // Statistics Canada prices per lb / per L; a packaged food's price per
+    // 100 g / 100 mL is turned into that to find its average, and the
+    // average back into the deal's own unit to show it.
+    const asQuebec = toBaselineBasis(compare);
+    const match = findBaseline({ ...deal, unitPrice: asQuebec.price, unitBasis: asQuebec.basis }, baselines);
     if (!match) return deal;
+    const inUnit = (price) => (price == null ? price : Math.round(price * asQuebec.factor * 100) / 100);
+    const price = inUnit(match.price);
     return {
       ...deal,
       baseline: {
         product: match.product,
         ...(match.productFr ? { productFr: match.productFr } : {}),
-        price: match.price,
+        price,
         month: match.month,
         basis: compare.basis,
         // Statistics Canada's last six published months, so every chart has
         // something to compare with from day one.
-        history: (match.history || []).slice(-6),
-        ...compareToBaseline(compare.price, match.price),
+        history: (match.history || []).slice(-6).map((h) => (asQuebec.factor === 1 ? h : { ...h, price: inUnit(h.price) })),
+        ...compareToBaseline(compare.price, price),
       },
     };
   });

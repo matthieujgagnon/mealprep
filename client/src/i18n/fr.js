@@ -1914,6 +1914,8 @@ export const fr = {
     noPast: "Pas encore de prix passés pour comparer.",
     normal: "Un prix normal, pas une aubaine.",
     perLb: "la lb",
+    per100g: "les 100 g",
+    per100ml: "les 100 mL",
     perL: "le L",
     perKg: "le kg",
     perEach: "l'unité",

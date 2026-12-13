@@ -228,7 +228,8 @@ describe("normalizeFlippItem", () => {
       { merchant: "Super C" }
     );
     expect(beer.item).toMatch(/12\/341-355 ml$/);
-    expect(comparablePrice(beer)).toEqual({ price: 5.27, basis: "L" });
+    // A size range ("341-355 ml") has no single size: compared by the case.
+    expect(comparablePrice(beer)).toEqual({ price: 21.99, basis: "each" });
   });
 
   // Metro's "375 points à l'achat d'un pâté au poulet, valeur de 3$" came

@@ -88,9 +88,10 @@ test("hams sort into whole, boneless, steak and sliced cards, each priced per lb
   await page.waitForTimeout(400);
   await boneless.screenshot({ path: "test-results/deal-card-390.png" });
 
-  // "2–175 g" is 350 g: $8.00 is about $10.37/lb, not $41/lb.
+  // "2–175 g" is 350 g: $8.00 is about $2.29 per 100 g (deli ham is priced
+  // per 100 g, like at the counter), not $41/lb.
   const sliced = page.locator(".riso-ing-card").filter({ has: page.locator(".riso-ing-name", { hasText: /^Sliced ham$/ }) });
   await sliced.locator(".riso-ing-main").click();
-  await expect(sliced).toContainText("$10.37");
+  await expect(sliced).toContainText("$2.29/100 g");
   await expect(sliced).not.toContainText("$41");
 });

@@ -225,6 +225,18 @@ const STORE_ORDER_FALLBACK = (a, b) => a.localeCompare(b);
 
 // A deal's price as the tiles compare it: per lb / per L when the size is
 // known, else per item. null when the flyer price couldn't be read.
+// A price per lb, per kg or per 100 g is a weight price; per L or per 100
+// mL a volume price. Two prices of one kind are ranked per gram or per mL,
+// so a pack per 100 g and meat per lb still sort together.
+const BASIS_SIZE = { lb: ["weight", 453.592], kg: ["weight", 1000], "100g": ["weight", 100], L: ["volume", 1000], "100mL": ["volume", 100] };
+export function basisKind(basis) {
+  return BASIS_SIZE[basis]?.[0] || basis || null;
+}
+export function perGramOrMl(p) {
+  const size = BASIS_SIZE[p?.basis];
+  return size ? p.price / size[1] : p?.price;
+}
+
 export function tilePrice(deal) {
   const price = deal.comparePrice ?? deal.unitPrice;
   const basis = deal.compareBasis || deal.unitBasis;
@@ -309,7 +321,18 @@ export function dealVerdict(deal) {
 }
 
 // "per lb" / "la lb" under a price.
+// How a comparison basis is written after a price: "$0.40/100 g".
+// Packaged food is priced per 100 g or per 100 mL, like a shelf tag
+// (server lib/priceCompare.js comparablePrice).
+export function basisText(basis) {
+  if (basis === "100g") return "100 g";
+  if (basis === "100mL") return "100 mL";
+  return basis;
+}
+
 export function unitLabel(basis) {
+  if (basis === "100g") return t("deals.per100g");
+  if (basis === "100mL") return t("deals.per100ml");
   if (basis === "lb") return t("deals.perLb");
   if (basis === "L") return t("deals.perL");
   if (basis === "kg") return t("deals.perKg");
@@ -433,7 +456,7 @@ export function buildIngredients(deals, { store = null, storeOrder = [], today =
   for (const [target, members] of [...groups]) {
     const bases = new Map();
     for (const m of members) {
-      const b = tilePrice(m.deal)?.basis;
+      const b = basisKind(tilePrice(m.deal)?.basis);
       if (b) bases.set(b, (bases.get(b) || 0) + 1);
     }
     const main = [...bases.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
@@ -447,9 +470,9 @@ export function buildIngredients(deals, { store = null, storeOrder = [], today =
       // several products, so it is never ranked against one: its own card.
       if (mixedChoice(d.label)) return `choice-${d.id}`;
       if (d.label?.form) return d.label.form;
-      const basis = tilePrice(d)?.basis;
-      if (main === "lb" && basis === "L") return produce ? "canned" : "volume";
-      if (main === "L" && basis === "lb") return "weight";
+      const kind = basisKind(tilePrice(d)?.basis);
+      if (main === "weight" && kind === "volume") return produce ? "canned" : "volume";
+      if (main === "volume" && kind === "weight") return "weight";
       return "fresh";
     };
     const forms = new Set(members.map((m) => formOf(m.deal)));
@@ -471,15 +494,19 @@ export function buildIngredients(deals, { store = null, storeOrder = [], today =
     const all = members.map((m) => m.deal);
     // Compare prices only within the basis most products use (per lb vs
     // per item can't be ranked against each other).
-    const basisCount = new Map();
-    for (const d of all) {
-      const p = tilePrice(d);
-      if (p) basisCount.set(p.basis, (basisCount.get(p.basis) || 0) + 1);
-    }
-    const mainBasis = [...basisCount.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || null;
+    const most = (list) => {
+      const count = new Map();
+      for (const x of list) if (x) count.set(x, (count.get(x) || 0) + 1);
+      return [...count.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || null;
+    };
+    const mainKind = most(all.map((d) => basisKind(tilePrice(d)?.basis)));
+    // The basis the card's heading names ("cheapest per lb first"): the one
+    // every ranked product uses, or none when they mix lb and 100 g.
+    const ranked = all.filter((d) => basisKind(tilePrice(d)?.basis) === mainKind);
+    const mainBasis = new Set(ranked.map((d) => tilePrice(d).basis)).size === 1 ? tilePrice(ranked[0]).basis : mainKind === "each" ? "each" : null;
     const priceOf = (d) => {
       const p = tilePrice(d);
-      return p && p.basis === mainBasis ? p.price : Infinity;
+      return p && basisKind(p.basis) === mainKind ? perGramOrMl(p) : Infinity;
     };
     const variants = [...all].sort((a, b) => priceOf(a) - priceOf(b) || String(a.item).localeCompare(String(b.item)));
 
@@ -487,7 +514,9 @@ export function buildIngredients(deals, { store = null, storeOrder = [], today =
     for (const d of variants) if (!byStore.has(d.store)) byStore.set(d.store, d);
     const tiles = [...byStore.values()].sort((a, b) => orderOf(a.store) - orderOf(b.store) || STORE_ORDER_FALLBACK(a.store, b.store));
 
-    const comparable = tiles.map(priceOf).filter((p) => p !== Infinity);
+    // lo and hi in the card's own unit ($/lb, $/100 g) when it has one.
+    const unitSize = BASIS_SIZE[mainBasis]?.[1] || 1;
+    const comparable = tiles.map(priceOf).filter((p) => p !== Infinity).map((p) => Math.round(p * unitSize * 100) / 100);
     const lo = comparable.length ? Math.min(...comparable) : null;
     const hi = comparable.length ? Math.max(...comparable) : null;
     // One store 3× another's price isn't a store gap, it's two different

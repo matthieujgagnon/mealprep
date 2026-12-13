@@ -20,6 +20,9 @@ import {
   RANKS,
   DEAL_KINDS,
   tilePrice,
+  basisKind,
+  basisText,
+  perGramOrMl,
   unitLabel,
   dealVerdict,
   ingredientNames,
@@ -316,7 +319,7 @@ export function DealDetailModal({ deal, onClose, onList, onToggleWatch, onOpenCi
   const floor = low != null ? low * 0.9 : 0;
   const span = barMax > floor ? barMax - floor : 1;
   const isLow = meter && meter.key === "low6";
-  const unitText = comparePriceOf(deal) != null ? `${money(comparePriceOf(deal))}/${compareBasisOf(deal)}` : null;
+  const unitText = comparePriceOf(deal) != null ? `${money(comparePriceOf(deal))}/${basisText(compareBasisOf(deal))}` : null;
   const quebecRange = deal.rangeSource === "quebec";
   // Skip the unit price when the printed price already says the same thing.
   const unit = unitText && unitText.replace(/\s/g, "") !== localizePrice(deal.price).replace(/\s/g, "") ? unitText : null;
@@ -394,7 +397,7 @@ export function DealDetailModal({ deal, onClose, onList, onToggleWatch, onOpenCi
                   {t("flyers.quebecAverage", { month: monthLabel(deal.baseline.month).toUpperCase() })}
                 </span>
                 <strong>
-                  {money(deal.baseline.price)}/{deal.baseline.basis || compareBasisOf(deal)}
+                  {money(deal.baseline.price)}/{basisText(deal.baseline.basis || compareBasisOf(deal))}
                 </strong>
               </div>
               <p>
@@ -708,7 +711,7 @@ function shelfPrice(deal) {
   const p = tilePrice(deal);
   if (!p) return { main: localizePrice(deal.price), unit: "" };
   if (deal.unitBasis === "each" && p.basis !== "each" && deal.unitPrice != null) {
-    return { main: money(deal.unitPrice), unit: `${money(p.price)}/${p.basis}` };
+    return { main: money(deal.unitPrice), unit: `${money(p.price)}/${basisText(p.basis)}` };
   }
   return { main: money(p.price), unit: unitLabel(p.basis) };
 }
@@ -803,7 +806,7 @@ function StoreWeeks({ deal, good }) {
       )}
       {b && (
         <p className="riso-ing-weeks-note">
-          {t("flyers.card.quebec", { month: monthLabel(b.month), price: `${money(b.price)}/${b.basis || basis}` })}
+          {t("flyers.card.quebec", { month: monthLabel(b.month), price: `${money(b.price)}/${basisText(b.basis || basis)}` })}
         </p>
       )}
     </section>
@@ -852,7 +855,7 @@ function IngredientCard({ g, open, onToggle, isListedAt, onList, onOpenDeal, kin
   // Same kind of product for less at another store, on the card's footing.
   const leadP = tilePrice(lead);
   const bestP = tilePrice(g.best);
-  const cheaper = g.best.id !== lead.id && leadP && bestP && leadP.basis === bestP.basis && bestP.price < leadP.price;
+  const cheaper = g.best.id !== lead.id && leadP && bestP && basisKind(leadP.basis) === basisKind(bestP.basis) && perGramOrMl(bestP) < perGramOrMl(leadP);
   const perBasis = g.mainBasis && g.mainBasis !== "each" ? unitLabel(g.mainBasis) : null;
 
   return (
@@ -985,7 +988,7 @@ function IngredientCard({ g, open, onToggle, isListedAt, onList, onOpenDeal, kin
                 {kin.map((k) => {
                   const kl = k.saving?.deal || k.best;
                   const kp = tilePrice(kl);
-                  const price = kp ? (kp.basis === "each" ? money(kp.price) : `${money(kp.price)}/${kp.basis}`) : shelfPrice(kl).main;
+                  const price = kp ? (kp.basis === "each" ? money(kp.price) : `${money(kp.price)}/${basisText(kp.basis)}`) : shelfPrice(kl).main;
                   return (
                     <button key={k.key} type="button" className="riso-ing-kin-link" onClick={() => onOpenKin?.(k.key)}>
                       <span>{ingredientNames(k).name} · {kl.store} · {price}</span>

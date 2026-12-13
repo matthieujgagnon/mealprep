@@ -1915,6 +1915,8 @@ export const en = {
     noPast: "No past prices to compare with yet.",
     normal: "A normal price, not a deal.",
     perLb: "per lb",
+    per100g: "per 100 g",
+    per100ml: "per 100 mL",
     perL: "per L",
     perKg: "per kg",
     perEach: "each",
