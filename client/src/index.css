@@ -30451,3 +30451,365 @@ button.bn-pill {
   font: 500 13px/1.4 var(--riso-font-body);
   color: var(--riso-muted);
 }
+
+/* The item pop-up in Edit (Matt's calmer pop-up, Dec 2026): one rule per kind of control. A choice
+   is a white pill field with ▾ (measure, shelf, use by), where it is kept is one pill switch,
+   Prepared meal an on/off switch, the ways of being done with it and Cancel / Save are equal pill
+   buttons, Delete a small red link apart. Every control is a full pill, like the rest of the app. */
+.riso-popup:has(.riso-itemedit) {
+  width: 600px;
+}
+
+.riso-itemedit {
+  gap: 20px;
+}
+
+.riso-itemedit-head {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.riso-itemedit-photo {
+  position: relative;
+  flex: none;
+  width: 84px;
+  height: 84px;
+  padding: 0;
+  border: 2px solid var(--riso-ink);
+  border-radius: 18px;
+  background: var(--riso-canvas);
+  overflow: visible;
+  cursor: pointer;
+}
+
+.riso-itemedit-photo .inv-card-photo {
+  width: 100%;
+  height: 100%;
+  border-radius: 16px;
+  object-fit: cover;
+}
+
+.riso-itemedit-change {
+  position: absolute;
+  left: 50%;
+  bottom: -12px;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border: 2px solid var(--riso-ink);
+  border-radius: 999px;
+  background: var(--riso-surface);
+  color: var(--riso-ink);
+  font: 700 11px var(--riso-font-body);
+  white-space: nowrap;
+}
+
+.riso-itemedit-titles {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.riso-itemedit .riso-itemform-name {
+  flex: none;
+  width: 100%;
+  font-size: 30px;
+  text-decoration: underline dotted var(--riso-dash-strong);
+  text-underline-offset: 6px;
+}
+
+.riso-itemedit-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+
+.riso-itemedit-date {
+  font: 500 14px var(--riso-font-body);
+  color: var(--riso-muted);
+}
+
+.riso-itemedit-field-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.riso-itemedit-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.riso-itemedit-row.two > * {
+  flex: 1;
+}
+
+/* The fields: measure, shelf, use by, the picture link. */
+.riso-itemedit .riso-itemedit-field {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  height: 46px;
+  box-sizing: border-box;
+  padding: 0 40px 0 18px;
+  border: 2px solid var(--riso-ink);
+  border-radius: 999px;
+  background: var(--riso-box) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2316181f' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 18px center;
+  color: var(--riso-ink);
+  font: 600 15px var(--riso-font-body);
+  text-align: left;
+  appearance: none;
+  cursor: pointer;
+}
+
+.riso-itemedit input.riso-itemedit-field {
+  padding-right: 18px;
+  background-image: none;
+  font-weight: 500;
+  cursor: text;
+}
+
+.riso-itemedit-unit-fixed {
+  font: 600 15px var(--riso-font-body);
+}
+
+.riso-itemedit-stepper {
+  flex: none;
+  display: flex;
+  height: 46px;
+  box-sizing: border-box;
+  border: 2px solid var(--riso-ink);
+  border-radius: 999px;
+  background: var(--riso-box);
+  overflow: hidden;
+}
+
+.riso-itemedit-stepper button {
+  width: 44px;
+  border: 0;
+  background: none;
+  color: var(--riso-ink);
+  font: 700 20px var(--riso-font-body);
+  cursor: pointer;
+}
+
+.riso-itemedit-stepper input {
+  width: 52px;
+  border: 0;
+  border-left: 2px solid var(--riso-ink);
+  border-right: 2px solid var(--riso-ink);
+  background: none;
+  color: var(--riso-ink);
+  font: 700 18px var(--riso-font-display);
+  text-align: center;
+}
+
+/* Kept in, and the picture's source: one pill switch. */
+.riso-itemedit-seg {
+  display: flex;
+  height: 46px;
+  box-sizing: border-box;
+  border: 2px solid var(--riso-ink);
+  border-radius: 999px;
+  background: var(--riso-box);
+  overflow: hidden;
+}
+
+.riso-itemedit-seg button {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  color: var(--riso-ink);
+  font: 700 15px var(--riso-font-body);
+  cursor: pointer;
+}
+
+.riso-itemedit-seg button + button {
+  border-left: 2px solid var(--riso-ink);
+}
+
+.riso-itemedit-seg button.on {
+  background: var(--riso-accent);
+  color: var(--riso-on-accent);
+}
+
+.riso-itemedit-useby {
+  margin-top: -8px;
+  padding: 14px;
+  border: 1.5px dashed var(--riso-dash-strong);
+  border-radius: 18px;
+}
+
+.riso-itemedit-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font: 600 15px var(--riso-font-body);
+}
+
+.riso-itemedit-info {
+  margin-top: -8px;
+  font: 500 14px var(--riso-font-body);
+  color: var(--riso-muted);
+}
+
+.riso-itemedit-done {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 18px;
+  border-top: 1.5px dashed var(--riso-dash);
+}
+
+.riso-itemedit-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.riso-itemedit-btn {
+  flex: 1;
+  height: 46px;
+  padding: 0 18px;
+  border: 2px solid var(--riso-ink);
+  border-radius: 999px;
+  background: var(--riso-box);
+  color: var(--riso-ink);
+  font: 700 15px var(--riso-font-body);
+  cursor: pointer;
+}
+
+.riso-itemedit-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.riso-itemedit-btn.primary {
+  flex: 2;
+  background: var(--riso-accent);
+  color: var(--riso-on-accent);
+  box-shadow: var(--riso-shadow);
+}
+
+.riso-itemedit-footer {
+  margin-top: 4px;
+}
+
+.riso-itemedit-delete {
+  align-self: center;
+  margin-top: -6px;
+  padding: 6px 10px;
+  border: 0;
+  background: none;
+  color: var(--riso-danger);
+  font: 600 14px var(--riso-font-body);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* The picture editor. */
+.riso-photoeditor-title {
+  margin: 0;
+  font: 800 24px var(--riso-font-display);
+}
+
+.riso-photoeditor-preview {
+  position: relative;
+  height: 230px;
+  border: 2px solid var(--riso-ink);
+  border-radius: 18px;
+  background: var(--riso-canvas);
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+
+.riso-photoeditor-preview > img,
+.riso-photoeditor-preview > .inv-card-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.riso-photoeditor-preview > .inv-card-photo.generic {
+  object-fit: contain;
+  padding: 20px;
+  box-sizing: border-box;
+}
+
+.riso-photoeditor-preview > .inv-card-photo.placeholder {
+  display: grid;
+  place-items: center;
+  font-size: 96px;
+}
+
+.riso-photoeditor-badge {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  padding: 3px 10px;
+  border: 2px solid var(--riso-ink);
+  border-radius: 999px;
+  background: var(--riso-surface);
+  font: 700 12px var(--riso-font-body);
+}
+
+.riso-photoeditor-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 18px;
+  border: 2px dashed var(--riso-ink);
+  border-radius: 18px;
+  background: var(--riso-box);
+  font: 600 14px var(--riso-font-body);
+  color: var(--riso-muted);
+}
+
+.riso-photoeditor-drop .riso-itemedit-btn {
+  flex: none;
+}
+
+.riso-photoeditor-check {
+  margin: 8px 0 0;
+  font: 600 13px var(--riso-font-body);
+  color: var(--riso-green-text);
+}
+
+.riso-photoeditor-check.bad {
+  color: var(--riso-danger);
+}
+
+@media (max-width: 767px) {
+  .riso-itemedit-photo {
+    width: 68px;
+    height: 68px;
+  }
+
+  .riso-itemedit .riso-itemform-name {
+    font-size: 26px;
+  }
+
+  .riso-itemedit-seg button {
+    font-size: 14px;
+  }
+
+  .riso-photoeditor-preview {
+    height: 190px;
+  }
+}
+
+/* In a labelled column (Shelf, Use by) a field keeps its own height. */
+.riso-itemedit-field-block > .riso-itemedit-field {
+  flex: none;
+}

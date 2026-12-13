@@ -1,6 +1,7 @@
 import express, { Router } from "express";
 import { prisma } from "../lib/prisma.js";
 import { fail } from "../lib/i18n.js";
+import { loadLinkPhoto } from "../lib/linkPhoto.js";
 
 export const recipeImagesRouter = Router();
 
@@ -20,6 +21,21 @@ recipeImagesRouter.post("/", express.raw({ type: () => true, limit: MAX_BYTES })
   }
   const image = await prisma.recipeImage.create({
     data: { userId: req.userId, mimeType, data: req.body },
+    select: { id: true },
+  });
+  res.status(201).json({ id: image.id, url: `/api/recipe-images/${image.id}` });
+});
+
+// POST /api/recipe-images/from-link { url } - copies the picture at a link the person pasted (the
+// item pop-up's picture editor) into the app, so it keeps showing if the page changes. Returns the
+// same { id, url } as an upload; 422 when the link doesn't give a picture the app may fetch.
+recipeImagesRouter.post("/from-link", express.json(), async (req, res) => {
+  const url = typeof req.body?.url === "string" ? req.body.url.trim() : "";
+  if (!/^https?:\/\/\S+$/i.test(url)) return res.status(400).json(fail(req, "photoLink"));
+  const photo = await loadLinkPhoto(url);
+  if (!photo.body) return res.status(422).json(fail(req, "photoLink"));
+  const image = await prisma.recipeImage.create({
+    data: { userId: req.userId, mimeType: photo.type, data: photo.body },
     select: { id: true },
   });
   res.status(201).json({ id: image.id, url: `/api/recipe-images/${image.id}` });

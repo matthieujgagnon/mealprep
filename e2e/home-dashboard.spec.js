@@ -81,6 +81,7 @@ test("the grocery summary and inventory cards reflect real data", async ({ page 
 
   await page.getByText("cilantro", { exact: true }).click();
   const tomorrow = quebecDayIn(1, specNow()); // a Quebec day: from 8 p.m. the UTC date of "now + 24 h" is already the day after
+  await itemForm(page).locator(".riso-itemedit-usebybtn").click(); // the quick dates and the calendar sit behind Use by
   await itemForm(page).getByLabel("Use-by date").fill(tomorrow);
   await itemForm(page).getByRole("button", { name: "Save changes" }).click();
   await expect(itemForm(page)).toHaveCount(0);

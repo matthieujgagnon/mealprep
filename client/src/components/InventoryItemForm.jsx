@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
-import { Popup } from "./RisoControls.jsx";
+import { Popup, Switch } from "./RisoControls.jsx";
 import { PreparedMealSwitch } from "./PreparedMealSwitch.jsx";
 import { ReportProblemLink } from "./Feedback.jsx";
 import { ERROR_LABELS } from "../lib/feedback.js";
@@ -30,7 +30,7 @@ import { linksFromItem, recipesUsingItem } from "../lib/inventoryMatch.js";
 import { useInventoryLinks } from "./InventoryLinkPopup.jsx";
 import { isMealItem } from "../lib/mealItem.js";
 import { LEFTOVERS_SHELF, STORAGES, defaultShelfOf, followHidden, isStorage, shelfSetOf } from "../lib/shelves.js";
-import { MealTag } from "./InventoryItems.jsx";
+import { FreshTag, MealTag } from "./InventoryItems.jsx";
 import { PreparedTag } from "./RisoPills.jsx";
 import { expiryDay } from "../lib/quebecDay.js";
 import { t } from "../i18n/index.js";
@@ -49,7 +49,7 @@ import { formatDate } from "../i18n/format.js";
 function Step({ n, children }) {
   return (
     <div className="riso-itemform-step">
-      <span className="riso-itemform-step-n">{n}</span>
+      {n != null && <span className="riso-itemform-step-n">{n}</span>}
       <span className="riso-itemform-label">{children}</span>
     </div>
   );
@@ -164,6 +164,156 @@ function PhotoPanel({ item, photo, onChange, optional }) {
   );
 }
 
+// The picture editor (the item pop-up's own screen, Matt Dec 2026): a big preview of what the
+// item will show, one switch for where the picture comes from (Upload, a Link, the app's Stock
+// picture, or None), then Back (changes nothing) and Save picture (saves it right away). A picture
+// from a link is copied into the app (api.photoFromLink) so it keeps showing if the page changes;
+// when the site won't hand it over, the link itself is kept.
+const sourceOf = (photo) => (photo === "none" ? "none" : !photo ? "stock" : /^https?:/i.test(photo) ? "link" : "upload");
+
+function PhotoEditor({ item, photo, onBack, onSave }) {
+  const fileRef = useRef(null);
+  const [source, setSource] = useState(sourceOf(photo));
+  const [draft, setDraft] = useState(photo ?? null);
+  const [link, setLink] = useState(sourceOf(photo) === "link" ? photo : "");
+  const [broken, setBroken] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const changed = (draft ?? null) !== (photo ?? null);
+
+  function choose(next) {
+    setSource(next);
+    setError(null);
+    setBroken(false);
+    if (next === "stock") setDraft(null);
+    else if (next === "none") setDraft("none");
+    else if (next === "link") setDraft(/^https?:\/\/\S+$/i.test(link.trim()) ? link.trim() : photo);
+    else if (sourceOf(photo) === "upload") setDraft(photo);
+  }
+
+  function typeLink(value) {
+    setLink(value);
+    setBroken(false);
+    const url = value.trim();
+    if (!url) return setError(null);
+    if (!/^https?:\/\/\S+$/i.test(url)) return setError(t("inventory.linkHttp"));
+    setError(null);
+    setDraft(url);
+  }
+
+  async function attach(file) {
+    if (!file) return;
+    if (!isImageFile(file)) return setError(t("inventory.pickImage"));
+    setBusy(true);
+    setError(null);
+    try {
+      setDraft(await uploadPhoto(file));
+      setBroken(false);
+    } catch (err) {
+      setError(err.message || t("inventory.uploadFailed"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function save() {
+    if (!changed || broken || busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      let next = draft;
+      if (source === "link" && /^https?:/i.test(draft || "")) {
+        next = await api.photoFromLink(draft).then((res) => res.url).catch(() => draft);
+      }
+      await onSave(next);
+    } catch (err) {
+      setError(err.message || t("inventory.form.saveFailed"));
+      setBusy(false);
+    }
+  }
+
+  const sources = ["upload", "link", "stock", "none"];
+  const shown = (source === "link" || source === "upload") && draft && draft !== "none" ? draft : null;
+  return (
+    <div className="riso-itemform riso-itemedit riso-photoeditor">
+      <h2 className="riso-photoeditor-title">{t("inventory.photoEditor.title", { name: item.name || t("inventory.form.thisItem") })}</h2>
+      <div
+        className="riso-photoeditor-preview"
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={(e) => {
+          e.preventDefault();
+          choose("upload");
+          attach(e.dataTransfer.files?.[0]);
+        }}
+      >
+        {shown ? (
+          <img src={shown} alt="" onError={() => setBroken(true)} onLoad={() => setBroken(false)} />
+        ) : (
+          <ItemPhoto item={{ ...item, imageUrl: draft }} />
+        )}
+        <span className="riso-photoeditor-badge">{changed ? t("inventory.photoEditor.new") : t(`inventory.photoEditor.now.${sourceOf(photo)}`)}</span>
+      </div>
+
+      <div className="riso-itemedit-field-block">
+        <div className="riso-itemform-label">{t("inventory.photoEditor.from")}</div>
+        <div className="riso-itemedit-seg" role="group" aria-label={t("inventory.photoEditor.from")}>
+          {sources.map((id) => (
+            <button key={id} type="button" className={source === id ? "on" : ""} aria-pressed={source === id} onClick={() => choose(id)}>
+              {t(`inventory.photoEditor.source.${id}`)}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {source === "upload" && (
+        <div className="riso-photoeditor-drop">
+          <span>{t("inventory.form.dropPicture")}</span>
+          <button type="button" className="riso-itemedit-btn" onClick={() => fileRef.current?.click()} disabled={busy}>
+            {busy ? t("inventory.uploading") : t("inventory.photoEditor.choose")}
+          </button>
+          <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden aria-label={t("inventory.itemPhoto")}
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              attach(file);
+            }}
+          />
+        </div>
+      )}
+      {source === "link" && (
+        <div>
+          <input
+            className="riso-itemedit-field riso-photoeditor-link"
+            type="url"
+            value={link}
+            placeholder={t("inventory.form.linkPlaceholder")}
+            aria-label={t("inventory.photoLink")}
+            onChange={(e) => typeLink(e.target.value)}
+          />
+          {link.trim() && !error && (
+            <p className={`riso-photoeditor-check${broken ? " bad" : ""}`} role="status">
+              {broken ? t("inventory.photoEditor.notPicture") : t("inventory.photoEditor.found")}
+            </p>
+          )}
+        </div>
+      )}
+      {source === "stock" && <p className="riso-itemform-note">{t("inventory.photoEditor.stockNote")}</p>}
+      {source === "none" && <p className="riso-itemform-note">{t("inventory.photoEditor.noneNote")}</p>}
+
+      {error && <div className="riso-itemform-error" role="alert">{error}</div>}
+
+      <div className="riso-itemedit-actions riso-itemedit-footer">
+        <button type="button" className="riso-itemedit-btn" onClick={onBack}>
+          {t("inventory.photoEditor.back")}
+        </button>
+        <button type="button" className="riso-itemedit-btn primary" onClick={save} disabled={!changed || broken || busy}>
+          {t("inventory.photoEditor.save")}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function InventoryItemForm({
   mode,
   item,
@@ -226,6 +376,9 @@ export function InventoryItemForm({
   // Prepared meals for a prepared meal), which keeps following the two as they change.
   const [shelf, setShelf] = useState(startShelf);
   const [opts, setOpts] = useState(edit ? item.locations || {} : {});
+  // Edit: the photo box opens from the picture at the top (Matt's pop-up, option C, Dec 2026).
+  const [photoOpen, setPhotoOpen] = useState(false);
+  const [useByOpen, setUseByOpen] = useState(false);
   const [category, setCategory] = useState(edit ? item.category : "Other");
   const [expiresAt, setExpiresAt] = useState(
     edit ? savedDate : dateFromDays(startLeftover ? leftoverKeepDays(null, startLoc) : startDays(null, startLoc).days)
@@ -535,7 +688,430 @@ export function InventoryItemForm({
   const quick = edit ? EDIT_QUICK : ADD_QUICK;
   const previewItem = { name: trimmed, category, imageUrl: photo || (leftover ? leftoverRecipe?.photoUrl : null) };
 
-  const body = (
+  const qtyBlock = (
+    <div className="riso-itemform-block">
+      <Step n={edit ? null : 2}>{leftover ? t("inventory.form.stepPortions") : edit ? t("inventory.form.stepLeft") : t("inventory.form.stepHowMuch")}</Step>
+      <div className="riso-itemform-qty">
+        <button type="button" className="riso-itemform-round" aria-label={t("inventory.form.less")} onClick={() => stepQty(-1)}>
+          −
+        </button>
+        <input
+          className="riso-itemform-qtyinput"
+          type="text"
+          inputMode="decimal"
+          aria-label={t("inventory.quantity")}
+          value={qtyDraft ?? qtyText}
+          onChange={(e) => setQtyDraft(e.target.value)}
+          onBlur={commitQty}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              e.currentTarget.blur();
+            }
+            if (e.key === "Escape") {
+              e.stopPropagation();
+              setQtyDraft(null);
+            }
+          }}
+        />
+        <button type="button" className="riso-itemform-round" aria-label={t("inventory.form.more")} onClick={() => stepQty(1)}>
+          +
+        </button>
+        {leftover ? (
+          <span className="riso-itemform-unit fixed">{unitLabel("portion", qtyNum ?? 2)}</span>
+        ) : (
+          <UnitSelect
+            className="riso-itemform-unit"
+            value={unit}
+            onChange={(u) => setUnit(u)}
+            emptyLabel={t("inventory.noMeasure")}
+            aria-label={t("inventory.measure")}
+          />
+        )}
+      </div>
+      <div className="riso-itemform-quick" style={leftover ? { display: "none" } : undefined}>
+        {quick.map(([label, v]) => (
+          <button
+            key={label}
+            type="button"
+            className="riso-itemform-chip small"
+            aria-label={t("inventory.setTo", { value: label })}
+            onClick={() => {
+              qtyTouched.current = true;
+              setQtyText(formatFractionQuantity(v));
+              setQtyDraft(null);
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+  const whereBlock = (extra) => (
+    <div className="riso-itemform-block">
+      <Step n={edit ? null : 3}>
+        {edit ? t("inventory.form.stepKept") : t("inventory.form.stepWhere")}
+        {leftover || edit ? "" : ` · ${t("same.usda")}`}
+      </Step>
+      <div className={`riso-itemform-locs${edit ? " wide" : ""}`}>
+        {cards.map((s) => (
+          <button
+            key={s.id}
+            type="button"
+            className={`riso-itemform-loc${loc === s.id ? " on" : ""}`}
+            aria-pressed={loc === s.id}
+            onClick={() => chooseLocation(s.id)}
+          >
+            <span className="riso-itemform-loc-name">{s.label}</span>
+            {leftover ? (
+              <span className="riso-itemform-loc-range">{leftoverRange(s.id)}</span>
+            ) : (
+              opts[s.id] && <span className="riso-itemform-loc-range">{rangeText(opts[s.id])}</span>
+            )}
+          </button>
+        ))}
+      </div>
+      {extra}
+    </div>
+  );
+  const shelfSelect = !leftover && (
+      <label className="riso-itemform-shelf">
+        <span className="riso-itemform-shelf-name">{t("inventory.form.shelf")}</span>
+        <select
+          className="riso-itemform-shelf-select"
+          aria-label={t("inventory.form.shelfAria", { name: trimmed || t("inventory.form.thisItem") })}
+          value={shownShelf}
+          onChange={(e) => chooseShelf(e.target.value)}
+        >
+          {shelfChoices.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.label}
+            </option>
+          ))}
+          {!shelfChoices.some((s) => s.id === shownShelf) && <option value={shownShelf}>…</option>}
+        </select>
+        <span className="re-help riso-itemform-shelf-hint">
+          {ownShelf !== shownShelf
+            ? t("inventory.form.shelfHintDeleted", { own: labelFor[ownShelf] || "", shelf: shelfName })
+            : shelf !== null
+            ? t("inventory.form.shelfHintChosen")
+            : prepared
+            ? t("inventory.form.shelfHintPrepared", { shelf: shelfName })
+            : t("inventory.form.shelfHintFollows", { shelf: shelfName })}
+        </span>
+      </label>
+  );
+  const useByBlock = (
+    <div className="riso-itemform-block">
+      <Step n={edit ? null : 4}>{t("inventory.form.stepUseBy")}</Step>
+      <div className="riso-itemform-useby">
+        {USE_BY_CHIPS.map((c) => (
+          <button
+            key={c.id}
+            type="button"
+            className={`riso-itemform-chip${days === c.days && expiresAt ? " on" : ""}`}
+            aria-pressed={days === c.days && !!expiresAt}
+            onClick={() => setUseBy(dateFromDays(c.days))}
+          >
+            {t(`inventory.form.useByChips.${c.id}`)}
+          </button>
+        ))}
+        <button
+          type="button"
+          className={`riso-itemform-chip${!expiresAt ? " on" : ""}`}
+          aria-pressed={!expiresAt}
+          onClick={() => setUseBy("")}
+        >
+          {t("inventory.form.noDateChip")}
+        </button>
+        <label className="riso-itemform-chip dashed">
+          {t("inventory.pickDate")}
+          <input
+            type="date"
+            aria-label={t("inventory.useByDate")}
+            value={expiresAt}
+            onChange={(e) => setUseBy(e.target.value)}
+          />
+        </label>
+      </div>
+      <p className="riso-itemform-note">{note}</p>
+    </div>
+  );
+
+  // Edit is Matt's calmer pop-up (Dec 2026): the food on top (picture, name, how fresh, its date),
+  // then one rule per kind of control: a choice is a field with ▾ (measure, shelf, use by), where it
+  // is kept is one switch, Prepared meal is an on/off switch, the recipes are the one text link, the
+  // ways of being done with it are buttons, then Cancel / Save changes, and Delete (a typo or a
+  // duplicate) sits apart as a small red link. The picture opens its own screen (PhotoEditor).
+  const fractions = !leftover && !!unit;
+  const editBody = edit && (photoOpen ? (
+    <PhotoEditor
+      item={previewItem}
+      photo={photo}
+      onBack={() => setPhotoOpen(false)}
+      onSave={async (next) => {
+        await onSave(item.id, { imageUrl: next });
+        setPhoto(next);
+        setPhotoOpen(false);
+        onToast(t("inventory.photoEditor.saved"));
+      }}
+    />
+  ) : (
+    <div className="riso-itemform riso-itemedit">
+      <div className="riso-itemedit-head">
+        <button type="button" className="riso-itemedit-photo" aria-label={t("inventory.form.photoButton")} onClick={() => setPhotoOpen(true)}>
+          <ItemPhoto item={previewItem} />
+          <span className="riso-itemedit-change" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
+              <circle cx="12" cy="13" r="3.5" />
+            </svg>
+            {t("inventory.photoEditor.change")}
+          </span>
+        </button>
+        <div className="riso-itemedit-titles">
+          <input className="riso-itemform-name" value={name} aria-label={t("inventory.itemName")} onChange={(e) => setName(e.target.value)} />
+          <div className="riso-itemedit-pills">
+            <FreshTag days={days} />
+            <span className="riso-itemedit-date">{expiresAt ? t("inventory.form.useByOn", { date: dateText }) : t("inventory.form.tagNone")}</span>
+            {leftover ? <MealTag item={{ isLeftover: true }} /> : prepared && <PreparedTag size="s" />}
+          </div>
+        </div>
+      </div>
+
+      <div className="riso-itemedit-field-block">
+        <div className="riso-itemform-label">{leftover ? t("inventory.form.stepPortions") : t("inventory.form.stepLeft")}</div>
+        <div className="riso-itemedit-row">
+          <div className="riso-itemedit-stepper">
+            <button type="button" aria-label={t("inventory.form.less")} onClick={() => stepQty(-1)}>
+              −
+            </button>
+            <input
+              type="text"
+              inputMode="decimal"
+              aria-label={t("inventory.quantity")}
+              value={qtyDraft ?? qtyText}
+              onChange={(e) => setQtyDraft(e.target.value)}
+              onBlur={commitQty}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  e.currentTarget.blur();
+                }
+                if (e.key === "Escape") {
+                  e.stopPropagation();
+                  setQtyDraft(null);
+                }
+              }}
+            />
+            <button type="button" aria-label={t("inventory.form.more")} onClick={() => stepQty(1)}>
+              +
+            </button>
+          </div>
+          {leftover ? (
+            <span className="riso-itemedit-unit-fixed">{unitLabel("portion", qtyNum ?? 2)}</span>
+          ) : (
+            <UnitSelect className="riso-itemedit-field" value={unit} onChange={(u) => setUnit(u)} emptyLabel={t("inventory.noMeasure")} aria-label={t("inventory.measure")} />
+          )}
+        </div>
+        {fractions && (
+          <div className="riso-itemform-quick">
+            {quick.map(([label, v]) => (
+              <button
+                key={label}
+                type="button"
+                className="riso-itemform-chip small"
+                aria-label={t("inventory.setTo", { value: label })}
+                onClick={() => {
+                  qtyTouched.current = true;
+                  setQtyText(formatFractionQuantity(v));
+                  setQtyDraft(null);
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="riso-itemedit-field-block">
+        <div className="riso-itemform-label">{t("inventory.form.stepKept")}</div>
+        <div className="riso-itemedit-seg" role="group" aria-label={t("inventory.form.stepKept")}>
+          {cards.map((s) => (
+            <button key={s.id} type="button" className={loc === s.id ? "on" : ""} aria-pressed={loc === s.id} onClick={() => chooseLocation(s.id)}>
+              {s.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="riso-itemedit-row two">
+        {!leftover && (
+          <label className="riso-itemedit-field-block">
+            <span className="riso-itemform-label">{t("inventory.form.shelf")}</span>
+            <select
+              className="riso-itemedit-field riso-itemform-shelf-select"
+              aria-label={t("inventory.form.shelfAria", { name: trimmed || t("inventory.form.thisItem") })}
+              value={shownShelf}
+              onChange={(e) => chooseShelf(e.target.value)}
+            >
+              {shelfChoices.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.label}
+                </option>
+              ))}
+              {!shelfChoices.some((s) => s.id === shownShelf) && <option value={shownShelf}>…</option>}
+            </select>
+          </label>
+        )}
+        <div className="riso-itemedit-field-block">
+          <span className="riso-itemform-label">{t("inventory.form.stepUseBy")}</span>
+          <button type="button" className="riso-itemedit-field riso-itemedit-usebybtn" aria-expanded={useByOpen} onClick={() => setUseByOpen((open) => !open)}>
+            {expiresAt ? formatDate(new Date(`${expiresAt}T12:00:00`), { weekday: "short", month: "short", day: "numeric" }) : t("inventory.form.noDateChip")}
+          </button>
+        </div>
+      </div>
+      {useByOpen && (
+        <div className="riso-itemedit-useby">
+          <div className="riso-itemform-useby">
+            {USE_BY_CHIPS.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                className={`riso-itemform-chip${days === c.days && expiresAt ? " on" : ""}`}
+                aria-pressed={days === c.days && !!expiresAt}
+                onClick={() => {
+                  setUseBy(dateFromDays(c.days));
+                  setUseByOpen(false);
+                }}
+              >
+                {t(`inventory.form.useByChips.${c.id}`)}
+              </button>
+            ))}
+            <button
+              type="button"
+              className={`riso-itemform-chip${!expiresAt ? " on" : ""}`}
+              aria-pressed={!expiresAt}
+              onClick={() => {
+                setUseBy("");
+                setUseByOpen(false);
+              }}
+            >
+              {t("inventory.form.noDateChip")}
+            </button>
+            <label className="riso-itemform-chip dashed">
+              {t("inventory.pickDate")}
+              <input type="date" aria-label={t("inventory.useByDate")} value={expiresAt} onChange={(e) => setUseBy(e.target.value)} />
+            </label>
+          </div>
+          <p className="riso-itemform-note">{note}</p>
+        </div>
+      )}
+
+      {!leftover && (
+        <div className="riso-itemedit-toggle">
+          <span>{t("preparedMeal.switch")}</span>
+          <Switch tone="ink" on={prepared} onToggle={togglePrepared} label={t("preparedMeal.switch")} />
+        </div>
+      )}
+
+      <div className="riso-itemedit-info">
+        {!isMeal ? (
+          <>
+            {t("home.recipesUse", { count: recipeCount, name: item.name })}{" "}
+            <button
+              type="button"
+              className="link-btn"
+              onClick={() => {
+                onClose();
+                onFindRecipes(item.name);
+              }}
+            >
+              {t("home.seeThem")}
+            </button>
+          </>
+        ) : (
+          <>
+            {t("preparedMeal.popupLine")}{" "}
+            {isMealItem(item) && (
+              <button
+                type="button"
+                className="link-btn"
+                onClick={() => {
+                  onClose();
+                  onPlanMeal(item);
+                }}
+              >
+                {t("preparedMeal.planIt")}
+              </button>
+            )}
+          </>
+        )}
+      </div>
+      {alsoCounts.length > 0 && !isMeal && (
+        <div className="riso-itemform-also">
+          <span className="riso-itemform-also-label">{t("links.alsoCounts")}</span>
+          {alsoCounts.map((link) => (
+            <span key={link.id} className="riso-linkchip">
+              {link.recipeLabel}
+              <button
+                type="button"
+                className="riso-linkchip-x"
+                aria-label={t("links.removeAria", { item: link.itemLabel, recipe: link.recipeLabel })}
+                onClick={() => links.remove([link])}
+              >
+                ×
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
+
+      <div className="riso-itemedit-done">
+        <div className="riso-itemform-label">{t("inventory.form.doneWithIt")}</div>
+        <div className="riso-itemedit-actions">
+          <button type="button" className="riso-itemedit-btn" onClick={() => finish("consumed")} disabled={busy}>
+            {t("inventory.usedUp")}
+          </button>
+          {canFreeze && (
+            <button type="button" className="riso-itemedit-btn" onClick={() => finish("freeze")} disabled={busy}>
+              {t("inventory.freeze")}
+            </button>
+          )}
+          {canThaw && (
+            <button type="button" className="riso-itemedit-btn" onClick={() => finish("thaw")} disabled={busy}>
+              {t("inventory.thaw")}
+            </button>
+          )}
+          <button type="button" className="riso-itemedit-btn" onClick={() => finish("wasted")} disabled={busy}>
+            {t("inventory.tossed")}
+          </button>
+        </div>
+      </div>
+
+      {error && (
+        <div className="riso-itemform-error" role="alert">
+          {error} <ReportProblemLink errorName={ERROR_LABELS.itemForm} />
+        </div>
+      )}
+
+      <div className="riso-itemedit-actions riso-itemedit-footer">
+        <button type="button" className="riso-itemedit-btn" onClick={onClose}>
+          {t("common.cancel")}
+        </button>
+        <button type="button" className="riso-itemedit-btn primary" onClick={save} disabled={busy || !trimmed}>
+          {t("inventory.form.saveChanges")}
+        </button>
+      </div>
+      <button type="button" className="riso-itemedit-delete" onClick={() => finish("remove")} disabled={busy}>
+        {t("inventory.form.remove")}
+      </button>
+    </div>
+  ));
+
+  const body = edit ? editBody : (
     <div className="riso-itemform">
       <div className="riso-itemform-header">
         {edit ? (
@@ -621,151 +1197,11 @@ export function InventoryItemForm({
             </div>
           )}
 
-          <div className="riso-itemform-block">
-            <Step n={edit ? 1 : 2}>{leftover ? t("inventory.form.stepPortions") : edit ? t("inventory.form.stepLeft") : t("inventory.form.stepHowMuch")}</Step>
-            <div className="riso-itemform-qty">
-              <button type="button" className="riso-itemform-round" aria-label={t("inventory.form.less")} onClick={() => stepQty(-1)}>
-                −
-              </button>
-              <input
-                className="riso-itemform-qtyinput"
-                type="text"
-                inputMode="decimal"
-                aria-label={t("inventory.quantity")}
-                value={qtyDraft ?? qtyText}
-                onChange={(e) => setQtyDraft(e.target.value)}
-                onBlur={commitQty}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    e.currentTarget.blur();
-                  }
-                  if (e.key === "Escape") {
-                    e.stopPropagation();
-                    setQtyDraft(null);
-                  }
-                }}
-              />
-              <button type="button" className="riso-itemform-round" aria-label={t("inventory.form.more")} onClick={() => stepQty(1)}>
-                +
-              </button>
-              {leftover ? (
-                <span className="riso-itemform-unit fixed">{unitLabel("portion", qtyNum ?? 2)}</span>
-              ) : (
-                <UnitSelect
-                  className="riso-itemform-unit"
-                  value={unit}
-                  onChange={(u) => setUnit(u)}
-                  emptyLabel={t("inventory.noMeasure")}
-                  aria-label={t("inventory.measure")}
-                />
-              )}
-            </div>
-            <div className="riso-itemform-quick" style={leftover ? { display: "none" } : undefined}>
-              {quick.map(([label, v]) => (
-                <button
-                  key={label}
-                  type="button"
-                  className="riso-itemform-chip small"
-                  aria-label={t("inventory.setTo", { value: label })}
-                  onClick={() => {
-                    qtyTouched.current = true;
-                    setQtyText(formatFractionQuantity(v));
-                    setQtyDraft(null);
-                  }}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
+          {qtyBlock}
 
-          <div className="riso-itemform-block">
-            <Step n={edit ? 2 : 3}>
-              {edit ? t("inventory.form.stepStored") : t("inventory.form.stepWhere")}
-              {leftover ? "" : ` · ${t("same.usda")}`}
-            </Step>
-            <div className={`riso-itemform-locs${edit ? " wide" : ""}`}>
-              {cards.map((s) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  className={`riso-itemform-loc${loc === s.id ? " on" : ""}`}
-                  aria-pressed={loc === s.id}
-                  onClick={() => chooseLocation(s.id)}
-                >
-                  <span className="riso-itemform-loc-name">{s.label}</span>
-                  {leftover ? (
-                    <span className="riso-itemform-loc-range">{leftoverRange(s.id)}</span>
-                  ) : (
-                    opts[s.id] && <span className="riso-itemform-loc-range">{rangeText(opts[s.id])}</span>
-                  )}
-                </button>
-              ))}
-            </div>
-            {!leftover && (
-              <label className="riso-itemform-shelf">
-                <span className="riso-itemform-shelf-name">{t("inventory.form.shelf")}</span>
-                <select
-                  className="riso-itemform-shelf-select"
-                  aria-label={t("inventory.form.shelfAria", { name: trimmed || t("inventory.form.thisItem") })}
-                  value={shownShelf}
-                  onChange={(e) => chooseShelf(e.target.value)}
-                >
-                  {shelfChoices.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.label}
-                    </option>
-                  ))}
-                  {!shelfChoices.some((s) => s.id === shownShelf) && <option value={shownShelf}>…</option>}
-                </select>
-                <span className="re-help riso-itemform-shelf-hint">
-                  {ownShelf !== shownShelf
-                    ? t("inventory.form.shelfHintDeleted", { own: labelFor[ownShelf] || "", shelf: shelfName })
-                    : shelf !== null
-                    ? t("inventory.form.shelfHintChosen")
-                    : prepared
-                    ? t("inventory.form.shelfHintPrepared", { shelf: shelfName })
-                    : t("inventory.form.shelfHintFollows", { shelf: shelfName })}
-                </span>
-              </label>
-            )}
-          </div>
+          {whereBlock(shelfSelect)}
 
-          <div className="riso-itemform-block">
-            <Step n={edit ? 3 : 4}>{t("inventory.form.stepUseBy")}</Step>
-            <div className="riso-itemform-useby">
-              {USE_BY_CHIPS.map((c) => (
-                <button
-                  key={c.id}
-                  type="button"
-                  className={`riso-itemform-chip${days === c.days && expiresAt ? " on" : ""}`}
-                  aria-pressed={days === c.days && !!expiresAt}
-                  onClick={() => setUseBy(dateFromDays(c.days))}
-                >
-                  {t(`inventory.form.useByChips.${c.id}`)}
-                </button>
-              ))}
-              <button
-                type="button"
-                className={`riso-itemform-chip${!expiresAt ? " on" : ""}`}
-                aria-pressed={!expiresAt}
-                onClick={() => setUseBy("")}
-              >
-                {t("inventory.form.noDateChip")}
-              </button>
-              <label className="riso-itemform-chip dashed">
-                {t("inventory.pickDate")}
-                <input
-                  type="date"
-                  aria-label={t("inventory.useByDate")}
-                  value={expiresAt}
-                  onChange={(e) => setUseBy(e.target.value)}
-                />
-              </label>
-            </div>
-            <p className="riso-itemform-note">{note}</p>
-          </div>
+          {useByBlock}
 
           {edit && (
             <div className="riso-itemform-block">

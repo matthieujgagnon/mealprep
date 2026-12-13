@@ -38,10 +38,15 @@ export function storageOf(item) {
 // everywhere a ShelfSet does and means "no shelf is hidden".
 //   redirects  Map(hidden shelf id -> the shelf its items go to, or null = the first shelf left)
 //   fallback   the first shelf that is showing and can hold ingredients (never Leftovers)
+//   spiceRacks the person's spice shelves (named Spices or « Épices »): spices are a given in the
+//              pantry, so an item there kept in the pantry shows no Pantry tag (Matt, Dec 2026)
 export class ShelfSet extends Set {
   redirects = new Map();
   fallback = null;
+  spiceRacks = new Set();
 }
+
+export const isSpiceShelfName = (label) => /(^|[^a-zà-ÿ])(spices?|[ée]pices?)([^a-zà-ÿ]|$)/i.test(String(label || "").normalize("NFC"));
 
 // `sections`: [{ id, hidden?, movedTo? }] in page order (orderedSections in Inventory.jsx).
 export function shelfSetOf(sections) {
@@ -49,6 +54,7 @@ export function shelfSetOf(sections) {
   const set = new ShelfSet(showing.map((section) => section.id));
   set.redirects = new Map(sections.filter((section) => section.hidden).map((section) => [section.id, section.movedTo ?? null]));
   set.fallback = showing.find((section) => section.id !== LEFTOVERS_SHELF)?.id ?? null;
+  set.spiceRacks = new Set(showing.filter((section) => isSpiceShelfName(section.label ?? section.name)).map((section) => section.id));
   return set;
 }
 
@@ -139,5 +145,7 @@ export function keptThere(item, patch) {
 export function storageLabelOf(item, shelfIds) {
   const kept = storageOf(item);
   if (!kept) return null;
-  return shelfOf(item, shelfIds) === kept ? null : kept;
+  const shelf = shelfOf(item, shelfIds);
+  if (kept === "pantry" && shelfIds?.spiceRacks?.has(shelf)) return null;
+  return shelf === kept ? null : kept;
 }
