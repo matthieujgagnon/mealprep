@@ -49,21 +49,24 @@ test("hams sort into whole, boneless, steak and sliced cards, each priced per lb
   await expect(boneless.locator(".riso-ing-more")).toHaveText("+1 more store");
   await page.screenshot({ path: "test-results/product-groups-cards.png" });
   await boneless.locator(".riso-ing-main").click();
-  await expect(boneless).toContainText("p'tit caprice");
-  await expect(boneless).not.toContainText("sugardale");
+  // Rows use the clean deal names (server lib/dealNames.js): the name, then
+  // the size and brand as tags.
+  await expect(boneless).toContainText("Lafleur");
+  await expect(boneless).not.toContainText("Sugardale");
   await page.waitForTimeout(400);
   await boneless.screenshot({ path: "test-results/product-groups-boneless.png" });
 
   // The open card (Deal card mockup): one verdict with the saving in dollars,
   // the same kind at every store cheapest per lb first, the other kinds of ham
   // as links, and Metro's own weeks only.
-  await expect(boneless.locator(".riso-ing-sub")).toContainText("Metro · Jambon fumé p'tit caprice Lafleur, 550 g");
+  await expect(boneless.locator(".riso-ing-sub")).toContainText("Metro · Smoked ham · 550 g");
   const verdict = boneless.locator(".riso-deal-verdict");
   await expect(verdict).toContainText("Save $3.50 · regular $15.49");
   await expect(verdict).toContainText("Super C has the same kind for less per lb, below.");
   await expect(boneless.locator(".riso-ing-add")).toHaveText("+ Add to list at Metro");
   await expect(boneless.locator(".riso-ing-section-title").first()).toContainText("Boneless ham this week");
-  await expect(boneless.locator(".riso-ing-variant.lead")).toContainText("p'tit caprice");
+  await expect(boneless.locator(".riso-ing-variant.lead .riso-ing-variant-name")).toHaveText("Smoked ham");
+  await expect(boneless.locator(".riso-ing-variant.lead .riso-ing-variant-tags")).toContainText("Lafleur");
   await expect(boneless.locator(".riso-ing-kin-link")).toHaveCount(3);
   await expect(boneless.locator(".riso-ing-weeks")).toContainText("This one at Metro");
   await expect(boneless.locator(".riso-ing-week")).toHaveCount(3);
