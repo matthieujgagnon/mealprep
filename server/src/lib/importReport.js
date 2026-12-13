@@ -4,6 +4,7 @@
 // prices are stored, and old prices that were saved per item but were
 // really per lb (from before the price reader understood "/lb 2.18/kg").
 import { comparablePrice, productWords } from "./priceCompare.js";
+import { productOf } from "./products.js";
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 const weekStart = (date) => {
@@ -66,7 +67,36 @@ export function buildImportReport(current, history) {
     unreadableCount: current.filter((d) => d.unitPrice == null || !d.unitBasis).length,
     compared,
     historyWeeks,
+    products: productSummary(current, history),
     fixable: findPerLbSavedEach(current, history),
+  };
+}
+
+// How many of this week's lines are one product (lib/products.js), how
+// many of those products are at more than one store this week or were
+// seen in an earlier week, and why the others aren't one product.
+export function productSummary(current, history) {
+  const stores = new Map();
+  const why = { choice: 0, "size-range": 0, "several-brands": 0, "no-words": 0 };
+  let linked = 0;
+  for (const d of current) {
+    if (d.productId) {
+      linked++;
+      if (!stores.has(d.productId)) stores.set(d.productId, new Set());
+      stores.get(d.productId).add(d.store);
+      continue;
+    }
+    const p = productOf(d, d.productGroup || "other");
+    if (p.why) why[p.why] = (why[p.why] || 0) + 1;
+  }
+  const past = new Set(history.map((r) => r.productId).filter(Boolean));
+  return {
+    linked,
+    total: current.length,
+    products: stores.size,
+    atStores: [...stores.values()].filter((s) => s.size > 1).length,
+    seenBefore: [...stores.keys()].filter((id) => past.has(id)).length,
+    why,
   };
 }
 

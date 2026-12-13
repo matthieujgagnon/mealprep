@@ -8,6 +8,7 @@ import { prisma } from "./prisma.js";
 import { fetchFlippDeals, isValidPostalCode, normalizePostalCode, toMatchName } from "./flipp.js";
 import { refreshBaselinesIfDue } from "./baselines.js";
 import { keepProductMatches } from "./productMatches.js";
+import { keepProductLinks, linkAllProducts } from "./productLinks.js";
 import { findAmountOffSavedAsPrice, findPerLbSavedEach, HISTORY_WINDOW_MS } from "./importReport.js";
 
 export const FLIPP_SOURCE = "Flipp";
@@ -123,6 +124,7 @@ async function saveSharedDeals(deals) {
     }
   }, { timeout: 20000 });
   await keepProductMatches(deals);
+  await keepProductLinks({ shared: true, flyerId: { in: [...new Set(deals.map((d) => d.flyerId))] } });
 }
 
 // The account's own Flipp rows from before flyers were shared: this
@@ -343,7 +345,14 @@ export function startFlyerScheduler({ onRenamed } = {}) {
         onRenamed?.();
       }
     })
-    .catch((err) => console.error("Renaming stored flyer items failed:", err));
+    .catch((err) => console.error("Renaming stored flyer items failed:", err))
+    // Then every line of the last 6 months to its product, with the brand
+    // list and rules this version has.
+    .then(() => linkAllProducts())
+    .then((r) => {
+      if (r.changed > 0) console.log(`Linked ${r.changed} flyer lines to ${r.products} products.`);
+    })
+    .catch((err) => console.error("Linking flyer lines to products failed:", err));
   const tick = () =>
     Promise.all([
       runDueImports().catch((err) => {

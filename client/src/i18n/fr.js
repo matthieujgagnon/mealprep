@@ -2119,6 +2119,10 @@ export const fr = {
     comparedLine:
       "ses 6 mois dans ce magasin {store} · le même produit dans d'autres magasins {stores} · la moyenne du Québec {quebec} · rien encore {none}",
     comparedShare: "({pct} des prix ont un point de comparaison)",
+    productsLabel: "Produits :",
+    productsLine:
+      "{linked} lignes sur {total} ({pct}) sont un seul produit (marque, sorte et format) · {products} produits, dont {atStores} dans plus d'un magasin cette semaine et {seenBefore} vus les semaines précédentes.",
+    productsWhy: "Pas encore un seul produit : {choice} « ceci ou cela » · {range} formats variables · {brands} avec deux marques.",
     historyLabel: "Historique des prix :",
     historyNone: "aucune semaine précédente enregistrée - chaque importation en ajoute une.",
     historyWeeks: {

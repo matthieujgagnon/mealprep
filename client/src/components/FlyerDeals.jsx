@@ -604,6 +604,25 @@ function ImportReport({ onFixed }) {
         {comparable > 0 && ` ${t("flyers.comparedShare", { pct: pct(comparable - c.none, comparable) })}`}
       </p>
 
+      {report.products && report.products.total > 0 && (
+        <p className="riso-report-line">
+          <b>{t("flyers.productsLabel")}</b>{" "}
+          {t("flyers.productsLine", {
+            linked: report.products.linked,
+            total: report.products.total,
+            pct: pct(report.products.linked, report.products.total),
+            products: report.products.products,
+            atStores: report.products.atStores,
+            seenBefore: report.products.seenBefore,
+          })}{" "}
+          {t("flyers.productsWhy", {
+            choice: report.products.why.choice,
+            range: report.products.why["size-range"],
+            brands: report.products.why["several-brands"],
+          })}
+        </p>
+      )}
+
       <p className="riso-report-line">
         <b>{t("flyers.historyLabel")}</b>{" "}
         {report.historyWeeks.length === 0

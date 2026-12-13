@@ -2120,6 +2120,10 @@ export const en = {
     comparedLine:
       "its own 6 months at that store {store} · the same product at other stores {stores} · Quebec's average {quebec} · nothing yet {none}",
     comparedShare: "({pct} of prices have something to compare with)",
+    productsLabel: "Products:",
+    productsLine:
+      "{linked} of {total} lines ({pct}) are one product (brand, kind and size) · {products} products, {atStores} at more than one store this week, {seenBefore} seen in earlier weeks.",
+    productsWhy: "Not one product yet: {choice} \"this or that\" · {range} size ranges · {brands} with two brands.",
     historyLabel: "Price history:",
     historyNone: "no earlier weeks stored yet - each import adds one.",
     historyWeeks: {
