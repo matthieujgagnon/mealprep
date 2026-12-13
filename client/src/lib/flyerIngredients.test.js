@@ -334,3 +334,63 @@ describe("one card per product group", () => {
     expect(groups.map((g) => g.name)).toEqual(["Chicken breast"]);
   });
 });
+
+describe("one card per form", () => {
+  const today = new Date("2026-12-13T12:00:00");
+  const potato = (id, store, item, price, basis, label) =>
+    deal(id, store, item, price, basis, { matchName: "potatoes", productGroup: "potatoes", label });
+  const list = buildIngredients(
+    [
+      potato("a", "Maxi", "Potatoes 10 lb", 0.2, "lb", { en: "Potatoes", fr: "Pommes de terre", form: null }),
+      potato("b", "Metro", "Potatoes 10 lb", 0.5, "lb", { en: "Potatoes", fr: "Pommes de terre", form: null }),
+      potato("c", "Metro", "Parisian potatoes 500 g", 5.43, "lb", { en: "Parisian potatoes", fr: "Pommes de terre parisiennes", form: "prepared" }),
+      potato("d", "Metro", "Potatoes 540 mL", 3.69, "L", { en: "Potatoes", fr: "Pommes de terre", form: null }),
+    ],
+    { today },
+  );
+
+  it("never compares fresh potatoes with prepared or canned ones", () => {
+    const fresh = list.find((g) => g.key === "potato");
+    expect(fresh.variants.map((d) => d.id)).toEqual(["a", "b"]);
+    expect(list.find((g) => g.key === "potato#prepared").name).toBe("Parisian potatoes");
+    const canned = list.find((g) => g.key === "potato#canned");
+    expect(canned.name).toBe("Canned potatoes");
+    expect(canned.frName).toBe("Pommes de terre en conserve");
+  });
+});
+
+describe("by the L next to by the lb", () => {
+  it("gives drinkable yogurt its own card, named after it", () => {
+    const y = (id, item, price, basis, label) => deal(id, "Maxi", item, price, basis, { matchName: "yogurt", aisle: "dairy", label });
+    const list = buildIngredients(
+      [
+        y("a", "Yogurt 650 g", 2.25, "lb", { en: "Yogurt", fr: "Yogourt", form: null }),
+        y("b", "Greek yogurt 650 g", 4.19, "lb", { en: "Greek yogurt", fr: "Yogourt grec", form: null }),
+        y("c", "Yogurt 200 mL", 4.4, "L", { en: "Yogurt", fr: "Yogourt", form: null }),
+        y("d", "Drinkable yogurt 200 mL", 4.4, "L", { en: "Drinkable yogurt", fr: "Yogourt à boire", form: null }),
+      ],
+      { today: new Date("2026-12-13T12:00:00") },
+    );
+    const drinks = list.find((g) => g.key.endsWith("#volume"));
+    expect(drinks.variants.map((d) => d.id).sort()).toEqual(["c", "d"]);
+    expect(drinks.name).toBe("Drinkable yogurt");
+    expect(list.find((g) => g.key === "yogurt").variants.map((d) => d.id)).toEqual(["a", "b"]);
+  });
+});
+
+describe("a choice of other foods", () => {
+  it("is never ranked against one product", () => {
+    const ice = (id, item, label) => deal(id, "Maxi", item, 3, "L", { matchName: "ice cream", aisle: "frozen", label });
+    const list = buildIngredients(
+      [
+        ice("a", "Ice cream 1.5 L", { en: "Ice cream", fr: "Crème glacée", form: null }),
+        ice("b", "Ice cream or novelties", { en: "Ice cream or novelties", fr: "Crème glacée ou friandises glacées", choice: true, form: null }),
+        ice("c", "Crème glacée 2 L ou friandises", { en: "Ice cream", fr: "Crème glacée ou friandises glacées", choice: true, form: null }),
+      ],
+      { today: new Date("2026-12-13T12:00:00") },
+    );
+    expect(list.find((g) => g.key === "ice cream").variants.map((d) => d.id)).toEqual(["a"]);
+    expect(list.find((g) => g.key === "ice cream#choice-b").name).toBe("Ice cream or novelties");
+    expect(list.find((g) => g.key === "ice cream#choice-c").name).toBe("Ice cream or other choices");
+  });
+});

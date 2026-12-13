@@ -30785,16 +30785,6 @@ button.bn-pill {
   }
 }
 
-.riso-ing-variant-section {
-  margin: 4px 0 0;
-  padding: 8px 0 0;
-  border-top: 2px solid var(--riso-ink);
-  font: 500 11px var(--riso-font-mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--riso-muted);
-}
-
 .riso-ing-variant-price small.per.low {
   background: var(--riso-green);
 }

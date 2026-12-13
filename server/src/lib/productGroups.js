@@ -53,6 +53,9 @@ const has = (source) => rx(source);
 //   id     - stable, stored in the database; never rename one
 //   part   - "protein" | "starch" | "veg" | null
 //   aisles - the aisles (lib/dealAisle.js) the group can be found in
+// Drumsticks are also an ice cream cone ("friandises glacées Drumsticks").
+const ICE_TREAT = /(?<![a-z])(ice cream|glacees?|glaces?|friandises?|novelt(y|ies))(?![a-z])/;
+
 export const PRODUCT_GROUPS = [
   // ---- Fish & seafood -------------------------------------------------------
   {
@@ -100,7 +103,7 @@ export const PRODUCT_GROUPS = [
   { id: "chicken-wings", part: "protein", aisles: ["meat", "frozen"], test: (t) => has(CHICKEN).test(t) && /(?<![a-z])(wings?|ailes?|ailerons?)(?![a-z])/.test(t) },
   { id: "chicken-ground", part: "protein", aisles: ["meat", "frozen"], test: (t) => has(CHICKEN).test(t) && /(?<![a-z])(ground|hache)(?![a-z])/.test(t) },
   { id: "chicken-whole", part: "protein", aisles: ["meat", "frozen"], test: (t) => has(CHICKEN).test(t) && /(?<![a-z])(whole|entiers?|cornish hens?|poussins?)(?![a-z])/.test(t) },
-  { id: "chicken-parts", part: "protein", aisles: ["meat", "frozen"], test: (t) => has(CHICKEN).test(t) || /(?<![a-z])(drumsticks?|pilons?|hauts? de cuisses?)(?![a-z])/.test(t) },
+  { id: "chicken-parts", part: "protein", aisles: ["meat", "frozen"], test: (t) => has(CHICKEN).test(t) || (/(?<![a-z])(drumsticks?|pilons?|hauts? de cuisses?)(?![a-z])/.test(t) && !ICE_TREAT.test(t)) },
   { id: "turkey-ground", part: "protein", aisles: ["meat", "frozen"], test: (t) => TURKEY.test(t) && /(?<![a-z])(ground|hachee?s?)(?![a-z])/.test(t) },
   { id: "turkey-whole", part: "protein", aisles: ["meat", "frozen"], test: (t) => TURKEY.test(t) && /(?<![a-z])(whole|entieres?|young|grade a|catégorie a|categorie a)(?![a-z])/.test(t) && !/(?<![a-z])(breasts?|poitrines?|thighs?|cuisses?|drumsticks?|pilons?)(?![a-z])/.test(t) },
   { id: "turkey", part: "protein", aisles: ["meat", "frozen"], test: (t) => TURKEY.test(t) },

@@ -99,19 +99,6 @@ function endsInDays(validUntil) {
 // "Price meter" component spec. null when there's no real range yet
 // (isNew, or no unitPrice at all) - the caller shows "NEW" instead.
 // "Reg. $6.49 · 31% off" when the flyer states the usual price.
-// The open card's rows: first the ones in the same form as the card's own
-// product (fresh potatoes for a bag of russets), then frozen, canned and
-// prepared ones under their own line, so a can isn't ranked against a bag.
-function variantSections(variants, lead) {
-  // A food the card prices per lb sold by the mL is in a can or a jar.
-  const leadBasis = tilePrice(lead)?.basis;
-  const formOf = (d) => d.label?.form || (leadBasis === "lb" && tilePrice(d)?.basis === "L" ? "canned" : "fresh");
-  const mine = formOf(lead);
-  const same = variants.filter((d) => formOf(d) === mine);
-  const rest = variants.filter((d) => formOf(d) !== mine);
-  return rest.length ? [{ rows: same }, { rows: rest, other: mine }] : [{ rows: same }];
-}
-
 function regularLabel(deal) {
   if (!deal.regularPrice || deal.unitPrice == null) return null;
   const off = Math.round(((deal.regularPrice - deal.unitPrice) / deal.regularPrice) * 100);
@@ -946,13 +933,7 @@ function IngredientCard({ g, open, onToggle, isListedAt, onList, onOpenDeal, kin
             {t("flyers.card.sameKind", { name: names.name })}{" "}
             <small>· {perBasis ? t("flyers.card.cheapestFirstPer", { per: perBasis }) : t("flyers.card.cheapestFirst")}</small>
           </h5>
-          {variantSections(g.variants, lead).map(({ rows, other }) => [
-            other && (
-              <p key={`other-${other}`} className="riso-ing-variant-section">
-                {t(other === "fresh" ? "flyers.card.otherForms" : "flyers.card.otherKinds")}
-              </p>
-            ),
-            ...rows.map((d) => {
+          {g.variants.map((d) => {
             const listed = isListedAt(g, d.store);
             const isLead = d.id === lead.id;
             const size = dealSize(d);
@@ -996,8 +977,7 @@ function IngredientCard({ g, open, onToggle, isListedAt, onList, onOpenDeal, kin
                 </button>
               </div>
             );
-            }),
-          ])}
+          })}
           {kin.length > 0 && (
             <section className="riso-ing-kin" aria-label={t("flyers.card.otherKinds")}>
               <h5 className="riso-ing-section-title">{t("flyers.card.otherKinds")}</h5>
@@ -1663,10 +1643,10 @@ export function FlyerDeals({
   }
 
   // The other kinds of the same food on this week's list (a card split by
-  // product group, lib/flyerIngredients.js: whole ham next to sliced ham).
+  // product group or form, lib/flyerIngredients.js: whole ham next to sliced
+  // ham, fresh potatoes next to frozen ones).
   function kinOf(g) {
     const base = g.key.split("#")[0];
-    if (base === g.key) return [];
     return ranked.filter((o) => o.key !== g.key && o.key.split("#")[0] === base);
   }
 
