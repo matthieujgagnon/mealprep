@@ -10,9 +10,12 @@ const SHELVES = { fridge: "Fridge", freezer: "Freezer", pantry: "Pantry" };
 // The shelf card with this name ("freezer" or "Garage Freezer").
 export function shelfCard(page, shelf) {
   const label = SHELVES[shelf] || shelf;
+  const name = new RegExp(`^${label}$`, "i");
+  // Add has cards; the Edit pop-up has one "Kept in" pill switch.
   return itemForm(page)
     .locator(".riso-itemform-loc")
-    .filter({ has: page.locator(".riso-itemform-loc-name", { hasText: new RegExp(`^${label}$`, "i") }) });
+    .filter({ has: page.locator(".riso-itemform-loc-name", { hasText: name }) })
+    .or(itemForm(page).locator(".riso-itemedit-seg button", { hasText: name }));
 }
 
 // Fill the open Add form: the name, and where it goes if given. Fridge, Freezer and Pantry are the
@@ -58,4 +61,16 @@ export async function selectItems(page) {
   const button = page.locator(".inv-mode-btn", { hasText: /^(Select|Sélectionner)$/ });
   if (await button.count()) await button.click();
   await expect(page.locator(".inv-mode-btn.on", { hasText: /^(Done selecting|Fin de la sélection)$/ })).toBeVisible();
+}
+
+// Where it is kept: the Add form's cards, or the Edit pop-up's "Kept in" switch.
+export const keptInNames = (page) => itemForm(page).locator(".riso-itemform-loc-name, .riso-itemedit-seg[aria-label='Kept in'] button");
+export const keptInOn = (page) => itemForm(page).locator(".riso-itemform-loc.on, .riso-itemedit-seg[aria-label='Kept in'] button.on");
+
+// A quick use-by date ("3 months", "No date"). The Edit pop-up keeps them behind its Use by field.
+export async function pickUseBy(page, label) {
+  const form = itemForm(page);
+  const field = form.locator(".riso-itemedit-usebybtn");
+  if ((await field.count()) && (await field.getAttribute("aria-expanded")) !== "true") await field.click();
+  await form.getByRole("button", { name: label, exact: true }).click();
 }

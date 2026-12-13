@@ -1,6 +1,6 @@
 import { expect, specNow, test } from "./spec-clock.js";
 import { waitForClicksAfterDrop } from "./after-drop.js";
-import { addInventoryItem, arrangeShelves, fillAddForm, itemForm, pickCompact, selectItems, shelfCard } from "./inventory-form.js";
+import { addInventoryItem, arrangeShelves, fillAddForm, itemForm, keptInNames, pickCompact, selectItems, shelfCard } from "./inventory-form.js";
 import { quebecDayIn } from "./quebec-day.js";
 
 // Covers the Inventory page (Matt's Compact + Tiles design,
@@ -34,7 +34,7 @@ test("items land on the right shelf and clicking one opens the edit panel", asyn
   await page.getByText("Shrimp", { exact: true }).click();
   await expect(itemForm(page)).toBeVisible();
   await expect(itemForm(page).locator(".riso-itemform-name")).toHaveValue("Shrimp");
-  await expect(itemForm(page).locator(".riso-itemform-loc").first()).toBeVisible();
+  await expect(keptInNames(page).first()).toBeVisible();
 });
 
 test("a shelf's + adds an item straight to that shelf", async ({ page }) => {
@@ -72,7 +72,9 @@ test("the form's amount takes fractions and has quick-pick chips, and nothing sa
   await qty.press("Enter");
   await expect(qty).toHaveValue("¼");
 
-  // The quick chips set the amount; the + and − step it.
+  // The quick chips show once there is a measure (cups); they set the amount, and + and − step it.
+  await expect(form.getByRole("button", { name: "Set to ½" })).toHaveCount(0);
+  await form.getByLabel("Measure").selectOption("cup");
   await form.getByRole("button", { name: "Set to ½" }).click();
   await expect(qty).toHaveValue("½");
   await form.getByRole("button", { name: "More" }).click();
@@ -88,13 +90,14 @@ test("the form's amount takes fractions and has quick-pick chips, and nothing sa
 
   // Save changes keeps it.
   await page.getByText("Olive oil", { exact: true }).click();
+  await itemForm(page).getByLabel("Measure").selectOption("cup");
   await itemForm(page).getByRole("button", { name: "Set to ¾" }).click();
   await itemForm(page).getByRole("button", { name: "Save changes" }).click();
   await expect(page.locator(".riso-toast")).toHaveText("Changes saved");
-  await expect(page.locator(":is(.inv-row, .inv-tile)", { hasText: "Olive oil" }).locator(".inv-qty")).toHaveText("¾");
+  await expect(page.locator(":is(.inv-row, .inv-tile)", { hasText: "Olive oil" }).locator(".inv-qty")).toHaveText(/^¾/);
   await page.reload();
   await page.getByRole("button", { name: "Inventory", exact: true }).click();
-  await expect(page.locator(":is(.inv-row, .inv-tile)", { hasText: "Olive oil" }).locator(".inv-qty")).toHaveText("¾");
+  await expect(page.locator(":is(.inv-row, .inv-tile)", { hasText: "Olive oil" }).locator(".inv-qty")).toHaveText(/^¾/);
 });
 
 test("the item name in the form can be renamed, and saves with Save changes", async ({ page }) => {
@@ -393,37 +396,63 @@ test("Compact rows and Tiles: photo, name and amount; how fresh in words; Eat fi
   await page.getByRole("button", { name: "Done selecting" }).click();
   await page.getByRole("button", { name: "Compact" }).click();
 
-  // A photo added in the item form shows in its preview, and on the card once saved.
+  // The picture opens its own editor: a big preview, Upload / Link / Stock / None, and Save picture
+  // saves it right away (Matt, Dec 2026). Back changes nothing.
   await card("Eggs").click();
   const form = itemForm(page);
-  const preview = form.locator(".riso-itemform-card");
-  await form.getByLabel("Item photo").setInputFiles({
+  const head = form.locator(".riso-itemedit-photo");
+  const editor = page.locator(".riso-photoeditor");
+  const big = editor.locator(".riso-photoeditor-preview");
+  await head.click();
+  await expect(editor.locator(".riso-photoeditor-badge")).toHaveText("Now: stock photo");
+  await expect(editor.getByRole("button", { name: "Save picture" })).toBeDisabled();
+  await editor.getByRole("button", { name: "Upload", exact: true }).click();
+  await editor.getByLabel("Item photo").setInputFiles({
     name: "eggs.png",
     mimeType: "image/png",
     buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64"),
   });
-  await expect(preview.locator("img.inv-card-photo")).toHaveAttribute("src", /\/api\/recipe-images\//);
-  await expect(form.getByRole("button", { name: "Change photo" })).toBeVisible();
-  await form.getByRole("button", { name: "Save changes" }).click();
-  await expect(form).toHaveCount(0);
+  await expect(big.locator("img")).toHaveAttribute("src", /\/api\/recipe-images\//);
+  await expect(editor.locator(".riso-photoeditor-badge")).toHaveText("New");
+  await editor.getByRole("button", { name: "Save picture" }).click();
+  await expect(page.locator(".riso-toast")).toHaveText("Picture saved");
+  await expect(editor).toHaveCount(0);
+  await expect(head.locator("img.inv-card-photo")).toHaveAttribute("src", /\/api\/recipe-images\//);
+  // Saved already: Cancel on the item keeps the picture.
+  await form.getByRole("button", { name: "Cancel" }).click();
   await expect(card("Eggs").locator("img.inv-card-photo")).toHaveAttribute("src", /\/api\/recipe-images\//);
-  // Removing it brings back the stock photo, which can be hidden too.
+
+  // Back changes nothing; Stock brings back the stock photo; None leaves the emoji.
   await card("Eggs").click();
-  await form.getByRole("button", { name: "Remove photo" }).click();
-  await expect(preview.locator("img.inv-card-photo.generic")).toHaveAttribute("src", /ingredients\/Egg-Small\.png$/);
-  await expect(form.getByText("Stock photo ·")).toBeVisible();
-  await form.getByRole("button", { name: "Hide it" }).click();
-  await expect(preview.locator(".inv-card-photo.placeholder")).toHaveText("🥚");
-  await form.getByRole("button", { name: "Show the stock photo" }).click();
-  await expect(preview.locator("img.inv-card-photo.generic")).toHaveCount(1);
-  // Or a link to any picture.
-  await form.getByLabel("Photo link").fill("https://example.com/eggs.png");
-  await form.getByLabel("Photo link").press("Enter");
-  await expect(preview.locator("img.inv-card-photo")).toHaveAttribute("src", "https://example.com/eggs.png");
-  await expect(preview.locator("img.inv-card-photo")).not.toHaveClass(/generic/);
-  await form.getByRole("button", { name: "Save changes" }).click();
-  await expect(form).toHaveCount(0);
-  await expect(card("Eggs").locator("img.inv-card-photo")).toHaveAttribute("src", "https://example.com/eggs.png");
+  await head.click();
+  await editor.getByRole("button", { name: "Stock", exact: true }).click();
+  await editor.getByRole("button", { name: "Back" }).click();
+  await expect(head.locator("img.inv-card-photo")).toHaveAttribute("src", /\/api\/recipe-images\//);
+  await head.click();
+  await editor.getByRole("button", { name: "Stock", exact: true }).click();
+  await expect(big.locator("img.inv-card-photo.generic")).toHaveAttribute("src", /ingredients\/Egg-Small\.png$/);
+  await editor.getByRole("button", { name: "Save picture" }).click();
+  await expect(head.locator("img.inv-card-photo.generic")).toHaveCount(1);
+  await head.click();
+  await editor.getByRole("button", { name: "None", exact: true }).click();
+  await expect(big.locator(".inv-card-photo.placeholder")).toHaveText("🥚");
+  await editor.getByRole("button", { name: "Save picture" }).click();
+  await expect(head.locator(".inv-card-photo.placeholder")).toHaveText("🥚");
+
+  // Or a link to any picture: the preview fills in as it is pasted. The app copies it when the site
+  // hands it over, and keeps the link when it doesn't.
+  await page.route("https://example.com/eggs.png", (route) =>
+    route.fulfill({ contentType: "image/png", body: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64") })
+  );
+  await head.click();
+  await editor.getByRole("button", { name: "Link", exact: true }).click();
+  await editor.getByLabel("Photo link").fill("https://example.com/eggs.png");
+  await expect(big.locator("img")).toHaveAttribute("src", "https://example.com/eggs.png");
+  await expect(editor.getByRole("status")).toHaveText("✓ Picture found. Check it above.");
+  await editor.getByRole("button", { name: "Save picture" }).click();
+  await expect(editor).toHaveCount(0);
+  await form.getByRole("button", { name: "Cancel" }).click();
+  await expect(card("Eggs").locator("img.inv-card-photo")).toHaveAttribute("src", /example\.com\/eggs\.png|\/api\/recipe-images\//);
 });
 
 test("in Compact the amount can be changed right on the row, without opening the item", async ({ page }) => {

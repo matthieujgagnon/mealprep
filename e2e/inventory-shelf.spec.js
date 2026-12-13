@@ -2,7 +2,7 @@ import { expect, specNow, test } from "./spec-clock.js";
 import { PrismaClient } from "@prisma/client";
 import { waitForClicksAfterDrop } from "./after-drop.js";
 import { confirmAdd } from "./inventory-confirm.js";
-import { itemForm, pickCompact } from "./inventory-form.js";
+import { itemForm, keptInOn, pickCompact, shelfCard } from "./inventory-form.js";
 import { asSavedDay, quebecDayIn } from "./quebec-day.js";
 
 // Where an item is KEPT (Fridge, Freezer, Pantry: its use-by follows it) and which SHELF it shows
@@ -53,7 +53,7 @@ test.describe("on a computer", () => {
     // From the pop-up: Stored in stays Freezer, Shelf becomes Garage; nothing is saved until Save changes.
     await page.getByText("Chicken breast", { exact: true }).click();
     await expect(itemForm(page)).toBeVisible();
-    await expect(itemForm(page).locator(".riso-itemform-loc.on")).toContainText("Freezer");
+    await expect(keptInOn(page)).toContainText("Freezer");
     await itemForm(page).locator(".riso-itemform-shelf-select").selectOption({ label: "Garage" });
     expect((await find(page, "Chicken breast")).shelf).toBeNull();
     await itemForm(page).getByRole("button", { name: "Save changes" }).click();
@@ -70,7 +70,7 @@ test.describe("on a computer", () => {
     // Changing where it is kept (Stored in) does not move it off the shelf that was chosen.
     await tile.click();
     await expect(itemForm(page).locator(".riso-itemform-shelf-select")).toHaveValue(garage.id);
-    await itemForm(page).locator(".riso-itemform-loc", { hasText: "Fridge" }).click();
+    await shelfCard(page, "fridge").click();
     await expect(itemForm(page).locator(".riso-itemform-shelf-select")).toHaveValue(garage.id);
     await itemForm(page).getByRole("button", { name: "Save changes" }).click();
     await expect(itemForm(page)).toHaveCount(0);
@@ -135,16 +135,18 @@ test.describe("on a computer", () => {
     expect(await find(page, "Frozen lasagna")).toMatchObject({ location: "freezer", isPreparedMeal: true, shelf: null });
     await expect(shelf(page, "freezer").getByText("Frozen lasagna")).toHaveCount(0);
 
-    // The pop-up's category caps end with · PREPARED MEALS while the switch is on (display only: nothing saved).
+    // In the pop-up, Prepared meal is an on/off switch, and the tag shows under the name while it is
+    // on (display only until Save changes).
     await lasagna.click();
-    const caps = itemForm(page).locator(".riso-itemform-category");
-    await expect(caps).toContainText(/· Prepared meals/i);
-    expect(await caps.evaluate((el) => getComputedStyle(el).textTransform)).toBe("uppercase");
     const pop = itemForm(page).getByRole("switch", { name: "Prepared meal" });
+    const headTag = itemForm(page).locator(".riso-itemedit-pills .prepared-tag");
+    await expect(pop).toHaveAttribute("aria-checked", "true");
+    await expect(headTag).toHaveText("prepared meal");
     await pop.click();
-    await expect(caps).not.toContainText(/Prepared meals/i);
+    await expect(pop).toHaveAttribute("aria-checked", "false");
+    await expect(headTag).toHaveCount(0);
     await pop.click();
-    await expect(caps).toContainText(/· Prepared meals/i);
+    await expect(pop).toHaveAttribute("aria-checked", "true");
     expect((await find(page, "Frozen lasagna")).isPreparedMeal).toBe(true);
   });
 

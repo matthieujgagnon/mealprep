@@ -1,5 +1,5 @@
 import { expect, specNow, test } from "./spec-clock.js";
-import { addInventoryItem, fillAddForm, itemForm, shelfCard } from "./inventory-form.js";
+import { addInventoryItem, fillAddForm, itemForm, keptInNames, pickUseBy, shelfCard } from "./inventory-form.js";
 import { asSavedDay, quebecDayIn } from "./quebec-day.js";
 
 // The Inventory item form (design handoff: docs/design/inventory-item-form/): one form
@@ -241,17 +241,17 @@ test("Edit: shelf, use-by date and amount save together with Save changes, and C
   await card(page, "chicken breast").click();
   const form = itemForm(page);
   // It can be kept in any of the three, even where the USDA gives it no time.
-  await expect(form.locator(".riso-itemform-loc-name")).toHaveText(["Fridge", "Freezer", "Pantry"]);
+  await expect(keptInNames(page)).toHaveText(["Fridge", "Freezer", "Pantry"]);
 
   await shelfCard(page, "freezer").click();
-  await form.getByRole("button", { name: "3 months" }).click();
+  await pickUseBy(page, "3 months");
   await form.getByRole("button", { name: "More" }).click();
   await form.getByRole("button", { name: "Cancel" }).click();
   expect((await inventory(page))[0]).toMatchObject({ location: "fridge", quantity: 2 });
 
   await card(page, "chicken breast").click();
   await shelfCard(page, "freezer").click();
-  await form.getByRole("button", { name: "3 months" }).click();
+  await pickUseBy(page, "3 months");
   await form.getByRole("button", { name: "More" }).click();
   await form.getByRole("button", { name: "Save changes" }).click();
   await expect(toast(page)).toHaveText("Changes saved");

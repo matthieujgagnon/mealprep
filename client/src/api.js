@@ -127,6 +127,8 @@ export const api = {
   // Body is the image itself; returns { url } to store as a recipe photo.
   uploadRecipeImage: (blob) =>
     request("/recipe-images", { method: "POST", headers: { "Content-Type": blob.type }, body: blob }),
+  // Copies the picture at a pasted link into the app; returns { url } to store (the picture editor).
+  photoFromLink: (url) => request("/recipe-images/from-link", { method: "POST", body: JSON.stringify({ url }) }),
 
   listPlanner: (weekStart) => request(`/planner?week=${encodeURIComponent(weekStart)}`),
   // Every planned meal from `from` (a "YYYY-MM-DD" day) onward, across weeks:

@@ -297,7 +297,7 @@ test.describe("a fridge leftover added by hand, in a Quebec browser", () => {
       await expect(card).not.toHaveClass(/expired/);
 
       await card.click();
-      await expect(page.locator(".riso-itemform .riso-itemform-tag")).toHaveText("Today");
+      await expect(page.locator(".riso-itemform .inv-fresh")).toHaveText("Eat today");
     });
   }
 
@@ -319,7 +319,7 @@ test.describe("a fridge leftover added by hand, in a Quebec browser", () => {
     const card = page.locator('.inv-shelf[data-section-id="leftovers"] .inv-row', { hasText: "Pizza" });
     await expect(card.locator(".inv-fresh")).toHaveText("Aujourd'hui");
     await card.click();
-    await expect(page.locator(".riso-itemform .riso-itemform-tag")).toHaveText("Aujourd'hui");
+    await expect(page.locator(".riso-itemform .inv-fresh")).toHaveText("Aujourd'hui");
 
     // The next day (the 17th) it is expired.
     await page.clock.setFixedTime(new Date("2026-10-17T13:00:00Z"));

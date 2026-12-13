@@ -53,12 +53,12 @@ test.describe("on a computer, in English", () => {
     await expect(tile.locator(".prepared-tag")).toHaveCount(0);
     await tile.click();
     await expect(itemForm(page)).toBeVisible();
-    await expect(itemForm(page).locator(".riso-itemform-recipes")).toContainText(`recipes use ${PASTRY}`);
+    await expect(itemForm(page).locator(".riso-itemedit-info")).toContainText(`recipes use ${PASTRY}`);
     await expect(prepared(page)).toHaveAttribute("aria-checked", "false");
 
     // Switch on Prepared meal and save.
     await prepared(page).click();
-    await expect(itemForm(page).locator(".riso-itemform-recipes")).toContainText("A meal, not an ingredient");
+    await expect(itemForm(page).locator(".riso-itemedit-info")).toContainText("A meal, not an ingredient");
     await itemForm(page).getByRole("button", { name: "Save changes" }).click();
     await expect(itemForm(page)).toHaveCount(0);
     expect((await inventory(page)).find((i) => i.name === PASTRY)).toMatchObject({ isPreparedMeal: true, isLeftover: false });
@@ -78,9 +78,9 @@ test.describe("on a computer, in English", () => {
 
     // The pop-up now offers Plan it instead of a recipe count.
     await page.locator(".inv-row", { hasText: PASTRY }).click();
-    await expect(itemForm(page).locator(".riso-itemform-recipes")).toContainText("A meal, not an ingredient");
-    await expect(itemForm(page).locator(".riso-itemform-recipes").getByRole("button", { name: "Plan it" })).toBeVisible();
-    await expect(itemForm(page).locator(".riso-itemform-recipes").getByRole("button", { name: /see them/i })).toHaveCount(0);
+    await expect(itemForm(page).locator(".riso-itemedit-info")).toContainText("A meal, not an ingredient");
+    await expect(itemForm(page).locator(".riso-itemedit-info").getByRole("button", { name: "Plan it" })).toBeVisible();
+    await expect(itemForm(page).locator(".riso-itemedit-info").getByRole("button", { name: /see them/i })).toHaveCount(0);
     await itemForm(page).getByRole("button", { name: "Cancel" }).click();
 
     // The same recipe, next to the same Inventory: nothing is had from the pastry any more.
@@ -311,9 +311,9 @@ test.describe("on a phone, in French", () => {
     // The pop-up of the prepared meal: the line and Planifier fit.
     await page.locator(".inv-row", { hasText: "Lasagne" }).click();
     await expect(itemForm(page).getByRole("switch", { name: "Plat préparé" })).toHaveAttribute("aria-checked", "true");
-    await expect(itemForm(page).locator(".riso-itemform-recipes")).toContainText("Un plat, pas un ingrédient");
-    await expect(itemForm(page).locator(".riso-itemform-recipes").getByRole("button", { name: "Planifier" })).toBeVisible();
-    expect(await cramped(".riso-itemform .riso-itemform-prepared *, .riso-itemform .riso-itemform-recipes, .riso-itemform .riso-itemform-recipes *")).toEqual([]);
+    await expect(itemForm(page).locator(".riso-itemedit-info")).toContainText("Un plat, pas un ingrédient");
+    await expect(itemForm(page).locator(".riso-itemedit-info").getByRole("button", { name: "Planifier" })).toBeVisible();
+    expect(await cramped(".riso-itemform .riso-itemform-prepared *, .riso-itemform .riso-itemedit-info, .riso-itemform .riso-itemedit-info *")).toEqual([]);
     await noSideways();
     await itemForm(page).getByRole("button", { name: "Annuler" }).click();
 

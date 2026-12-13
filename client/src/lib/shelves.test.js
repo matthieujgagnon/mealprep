@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultShelfOf, keptThere, onShelf, ownShelfOf, placeOnShelf, shelfOf, shelfSetOf, storageLabelOf, storageOf } from "./shelves.js";
+import { defaultShelfOf, keptThere, onShelf, ownShelfOf, placeOnShelf, shelfOf, shelfSetOf, storageLabelOf, storageOf, isSpiceShelfName } from "./shelves.js";
 
 const ids = new Set(["fridge", "freezer", "pantry", "leftovers", "prepared", "spices"]);
 const item = (extra = {}) => ({ id: "i", name: "Peas", location: "freezer", shelf: null, isLeftover: false, isPreparedMeal: false, ...extra });
@@ -92,6 +92,24 @@ describe("the small 'kept in' label", () => {
     expect(storageLabelOf(lasagna({ location: "pantry" }), ids)).toBe("pantry");
     expect(storageLabelOf(item({ isLeftover: true, location: "fridge" }), ids)).toBe("fridge");
     expect(storageLabelOf(lasagna({ location: "fridge", shelf: "fridge" }), ids)).toBeNull(); // chose the Fridge shelf
+  });
+
+  it("is left off pantry spices on the person's Spices shelf, and only there (Matt, Dec 2026)", () => {
+    const shelves = shelfSetOf([
+      { id: "fridge", label: "Fridge" },
+      { id: "freezer", label: "Freezer" },
+      { id: "pantry", label: "Pantry" },
+      { id: "s1", label: "Épices" },
+      { id: "s2", label: "Baking" },
+    ]);
+    expect(storageLabelOf(item({ location: "pantry", shelf: "s1" }), shelves)).toBeNull();
+    expect(storageLabelOf(item({ location: "fridge", shelf: "s1" }), shelves)).toBe("fridge"); // a spice paste in the fridge still says so
+    expect(storageLabelOf(item({ location: "pantry", shelf: "s2" }), shelves)).toBe("pantry");
+    expect(isSpiceShelfName("Spices")).toBe(true);
+    expect(isSpiceShelfName("My spice rack")).toBe(true);
+    expect(isSpiceShelfName("épices et herbes")).toBe(true);
+    expect(isSpiceShelfName("Hospices")).toBe(false);
+    expect(isSpiceShelfName("Pantry")).toBe(false);
   });
 
   it("is never made up for an item whose storage is not known yet", () => {
