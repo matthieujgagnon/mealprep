@@ -121,7 +121,7 @@ test.describe("on a phone, in French", () => {
       await page.goto("/admin");
       await adminLoaded(page);
       await expect(page.locator(".riso-admin-names .riso-admin-namecard-meta", { hasText: `Modifié par ${long.emails[0]}` })).toHaveCount(1);
-      await expectAdminFits(page, { cards: 5, seen: long.emails });
+      await expectAdminFits(page, { cards: 6, seen: long.emails });
     } finally {
       await page.unroute(ROUTE_NAMES);
       await long.remove();
