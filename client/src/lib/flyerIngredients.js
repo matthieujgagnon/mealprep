@@ -85,6 +85,22 @@ export function frenchProductName(text) {
   return name ? name[0].toUpperCase() + name.slice(1) : null;
 }
 
+// A deal's name in the language shown, as the server cleaned it (one
+// language, sentence case, no brand or size: server/src/lib/dealNames.js),
+// or the flyer's own half for a deal without one.
+export function dealName(deal) {
+  const label = deal?.label;
+  if (label) return (getLang() === "fr" ? label.fr : label.en) || label.en || label.fr;
+  const halves = splitBilingual(deal?.item || "");
+  return (getLang() === "fr" && halves.fr) || halves.en;
+}
+
+// Its size as a tag ("10 lb bag", « Sac de 10 lb »), or null.
+export function dealSize(deal) {
+  const size = deal?.label?.size;
+  return size ? (getLang() === "fr" ? size.fr : size.en) : null;
+}
+
 // The brand a flyer product carries, as the flyer writes it ("Maple Leaf
 // bacon, 375 g" -> "Maple Leaf"), or null. Flyer rows have no brand field of
 // their own, so it's read from the name against the known brands above. A
@@ -355,6 +371,36 @@ function groupName(id) {
   return en ? { en, fr: dict("fr").flyers?.groupName?.[id] || en } : null;
 }
 
+// The name of a frozen, canned or prepared card: its product's own name, with
+// the form added when that name is only the food's ("Potatoes" -> "Canned
+// potatoes" / « Pommes de terre en conserve »).
+function formCardName(label, form, baseKey) {
+  const plain = (text) => canonicalize(String(text || "")).core === baseKey;
+  // Sold by the L or the lb is no form of its own: the product's name says it.
+  if (form === "volume" || form === "weight") return { en: label.en, fr: label.fr || label.en };
+  // A choice keeps its own words, which name the choices.
+  if (form.startsWith("choice-")) {
+    const en = OR_EN.test(label.en) ? label.en : t("flyers.card.formCard.choice", { name: label.en }, "en");
+    const fr = OR_FR.test(label.fr || "") ? label.fr : t("flyers.card.formCard.choice", { name: label.fr || label.en }, "fr");
+    return { en, fr };
+  }
+  const lower = (text) => String(text || "").replace(/^\p{Lu}(?!\p{Lu})/u, (c) => c.toLowerCase());
+  const en = plain(label.en) ? t(`flyers.card.formCard.${form}`, { name: lower(label.en) }, "en") : label.en;
+  const fr = plain(label.en) || plain(label.fr) ? t(`flyers.card.formCard.${form}`, { name: label.fr }, "fr") : label.fr;
+  return { en, fr };
+}
+
+const OR_EN = /(?<![\p{L}])or(?![\p{L}])/iu;
+const OR_FR = /(?<![\p{L}])ou(?![\p{L}])/iu;
+const mixedChoice = (label) => !!label?.choice && (OR_EN.test(label.en || "") || OR_FR.test(label.fr || ""));
+
+// The label a split card is named after: the first one that says more than
+// the food's plain name ("Drinkable yogurt" over "Yogurt").
+function cardLabel(members, baseKey) {
+  const labels = members.map((m) => m.deal.label).filter(Boolean);
+  return labels.find((l) => canonicalize(String(l.en || "")).core !== baseKey) || labels[0];
+}
+
 export function buildIngredients(deals, { store = null, storeOrder = [], today = new Date() } = {}) {
   const rows = (deals || []).filter((d) => !store || d.store === store);
   const keyed = rows.map((d) => ({ deal: d, key: ingredientKeyOf(d) }));
@@ -376,6 +422,42 @@ export function buildIngredients(deals, { store = null, storeOrder = [], today =
     groups.delete(target);
     for (const id of ids) {
       groups.set(`${target}#${id}`, members.filter((m) => (m.deal.productGroup || "") === id).map((m) => ({ ...m, groupName: id })));
+    }
+  }
+
+  // Only the same form is compared (Matt, Dec 13 2026: frozen bars aren't a
+  // tub of ice cream, fries aren't potatoes): frozen, canned and prepared
+  // products (server lib/dealNames.js `label.form`) get their own card, which
+  // the fresh one links to under "Other kinds on sale". A fresh fruit or
+  // vegetable mostly priced per lb that is sold by the L is in a can or a jar.
+  for (const [target, members] of [...groups]) {
+    const bases = new Map();
+    for (const m of members) {
+      const b = tilePrice(m.deal)?.basis;
+      if (b) bases.set(b, (bases.get(b) || 0) + 1);
+    }
+    const main = [...bases.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+    // Only for fresh produce: drinkable yogurt by the mL next to tubs by the
+    // gram is not a can.
+    const produce = members.filter((m) => m.deal.aisle === "produce").length * 2 > members.length;
+    // Anything else sold by the L next to the same food by the lb is another
+    // product too (drinkable yogurt next to tubs), and the other way round.
+    const formOf = (d) => {
+      // A line that names other foods too ("ice cream or novelties") is
+      // several products, so it is never ranked against one: its own card.
+      if (mixedChoice(d.label)) return `choice-${d.id}`;
+      if (d.label?.form) return d.label.form;
+      const basis = tilePrice(d)?.basis;
+      if (main === "lb" && basis === "L") return produce ? "canned" : "volume";
+      if (main === "L" && basis === "lb") return "weight";
+      return "fresh";
+    };
+    const forms = new Set(members.map((m) => formOf(m.deal)));
+    if (forms.size < 2) continue;
+    groups.delete(target);
+    for (const form of forms) {
+      const key = form === "fresh" ? target : `${target}#${form}`;
+      groups.set(key, members.filter((m) => formOf(m.deal) === form).map((m) => ({ ...m, form: form === "fresh" ? null : form })));
     }
   }
 
@@ -424,7 +506,18 @@ export function buildIngredients(deals, { store = null, storeOrder = [], today =
     // A card split by product group is named after its group ("Boneless
     // ham") when the group has a name, else after its cheapest product.
     const groupLabel = splitGroup ? groupName(splitGroup) : null;
-    const name = groupLabel
+    // A frozen, canned or prepared card is named after its own product
+    // ("Parisian potatoes"), with the form added when its name doesn't say it
+    // ("Canned potatoes"), so it never reads like the fresh card.
+    const form = members[0].form;
+    const formLabel = form && best.label
+      ? formCardName(cardLabel(members, baseKey), form, baseKey)
+      : members.length === 1 && mixedChoice(best.label)
+        ? formCardName(best.label, `choice-${best.id}`, baseKey)
+        : null;
+    const name = formLabel
+      ? formLabel.en
+      : groupLabel
       ? groupLabel.en
       : splitGroup != null
         ? capitalize(ownWords)
@@ -436,7 +529,7 @@ export function buildIngredients(deals, { store = null, storeOrder = [], today =
     // The card's title in French: the French half of the product's own name
     // when the flyer gives one.
     const frOwn = splitBilingual(own.item).fr;
-    const frName = groupLabel ? groupLabel.fr : frenchProductName(frOwn || fr);
+    const frName = formLabel ? formLabel.fr : groupLabel ? groupLabel.fr : frenchProductName(frOwn || fr);
 
     const endsList = all.map((d) => daysLeft(d.validUntil, today)).filter((n) => n != null && n >= 0);
     const freezeDeal = all.find((d) => d.freezeTip);

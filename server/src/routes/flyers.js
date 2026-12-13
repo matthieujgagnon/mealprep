@@ -6,6 +6,7 @@ import { buildImportReport, HISTORY_WINDOW_MS } from "../lib/importReport.js";
 import { currentDeals, forgetAllDeals } from "./deals.js";
 import { flyerScope, pastWhere } from "../lib/sharedFlyers.js";
 import { keepProductMatches } from "../lib/productMatches.js";
+import { keepProductLinks } from "../lib/productLinks.js";
 import { listFlippStores, isValidPostalCode } from "../lib/flipp.js";
 import {
   getOrCreateSettings,
@@ -202,6 +203,7 @@ flyersRouter.post("/upload", upload.single("file"), async (req, res) => {
       }),
     ]);
     await keepProductMatches(deals);
+    await keepProductLinks({ userId: req.userId, isCurrent: true, source });
 
     res.status(201).json({ store: source, count: deals.length });
   } catch (err) {
@@ -270,7 +272,7 @@ flyersRouter.get("/report", async (req, res) => {
     currentDeals(req.userId),
     prisma.flyerDeal.findMany({
       where: { ...pastWhere(req.userId, await flyerScope(req.userId)), createdAt: { gte: new Date(Date.now() - HISTORY_WINDOW_MS) } },
-      select: { id: true, store: true, source: true, item: true, matchName: true, price: true, unitPrice: true, unitBasis: true, createdAt: true },
+      select: { id: true, store: true, source: true, item: true, matchName: true, price: true, unitPrice: true, unitBasis: true, productId: true, createdAt: true },
     }),
   ]);
   const report = buildImportReport(current, history);

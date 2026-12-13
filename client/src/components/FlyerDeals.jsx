@@ -14,10 +14,11 @@ import { itemSaving } from "../lib/savings.js";
 import {
   brandOf,
   buildIngredients,
+  dealName,
+  dealSize,
   foldText,
   RANKS,
   DEAL_KINDS,
-  splitBilingual,
   tilePrice,
   unitLabel,
   dealVerdict,
@@ -604,6 +605,25 @@ function ImportReport({ onFixed }) {
         {comparable > 0 && ` ${t("flyers.comparedShare", { pct: pct(comparable - c.none, comparable) })}`}
       </p>
 
+      {report.products && report.products.total > 0 && (
+        <p className="riso-report-line">
+          <b>{t("flyers.productsLabel")}</b>{" "}
+          {t("flyers.productsLine", {
+            linked: report.products.linked,
+            total: report.products.total,
+            pct: pct(report.products.linked, report.products.total),
+            products: report.products.products,
+            atStores: report.products.atStores,
+            seenBefore: report.products.seenBefore,
+          })}{" "}
+          {t("flyers.productsWhy", {
+            choice: report.products.why.choice,
+            range: report.products.why["size-range"],
+            brands: report.products.why["several-brands"],
+          })}
+        </p>
+      )}
+
       <p className="riso-report-line">
         <b>{t("flyers.historyLabel")}</b>{" "}
         {report.historyWeeks.length === 0
@@ -824,9 +844,8 @@ function IngredientCard({ g, open, onToggle, isListedAt, onList, onOpenDeal, kin
   const shelf = shelfPrice(lead);
   // A card split by product group names the product it prices, in the app's
   // language, never another store's product.
-  const leadHalves = splitBilingual(lead.item);
-  const subName = g.key.includes("#") ? (getLang() === "fr" ? leadHalves.fr || leadHalves.en : leadHalves.en || leadHalves.fr) : names.sub;
-  const sub = [lead.store, subName, g.freeze ? t("flyers.freezesShort", { range: g.freeze }) : null].filter(Boolean).join(" · ");
+  // Store · this product's name · its size (Matt, Dec 13 2026: names that make sense).
+  const sub = [lead.store, lead.label ? dealName(lead) : names.sub, dealSize(lead), g.freeze ? t("flyers.freezesShort", { range: g.freeze }) : null].filter(Boolean).join(" · ");
   const pill = low ? t("flyers.lowPill") : g.saving ? savingText(g.saving) : null;
   const others = g.tiles.length - 1;
   const listed = isListedAt(g, lead.store);
@@ -915,11 +934,10 @@ function IngredientCard({ g, open, onToggle, isListedAt, onList, onOpenDeal, kin
             <small>· {perBasis ? t("flyers.card.cheapestFirstPer", { per: perBasis }) : t("flyers.card.cheapestFirst")}</small>
           </h5>
           {g.variants.map((d) => {
-            const halves = splitBilingual(d.item);
-            // Each product's name in the app's language first, the other under it.
-            const [en, fr] = getLang() === "fr" && halves.fr ? [halves.fr, halves.en] : [halves.en, halves.fr];
             const listed = isListedAt(g, d.store);
             const isLead = d.id === lead.id;
+            const size = dealSize(d);
+            const brand = d.label ? d.label.brand : brandOf(d);
             return (
               <div key={d.id} className={`riso-ing-variant${isLead ? " lead" : ""}`}>
                 <DealPhoto deal={d} size={40} />
@@ -927,10 +945,16 @@ function IngredientCard({ g, open, onToggle, isListedAt, onList, onOpenDeal, kin
                   {d.store.toUpperCase()}
                   {isLead && g.variants.length > 1 && <em>{t("flyers.card.thisOne")}</em>}
                 </span>
-                <button type="button" className="riso-ing-variant-names" aria-label={t("flyers.detailsAria", { item: d.item })} onClick={() => onOpenDeal(d)}>
-                  <span className="riso-ing-variant-name">{en}</span>
-                  {brandOf(d) && <span className="riso-ing-variant-brand">{brandOf(d)}</span>}
-                  {(fr || regularLabel(d)) && <span className="riso-ing-variant-fr">{fr || regularLabel(d)}</span>}
+                <button type="button" className="riso-ing-variant-names" aria-label={t("flyers.detailsAria", { item: dealName(d) })} onClick={() => onOpenDeal(d)}>
+                  <span className="riso-ing-variant-name">{dealName(d)}</span>
+                  {(size || brand || d.label?.choice) && (
+                    <span className="riso-ing-variant-tags">
+                      {size && <span className="riso-ing-tag">{size}</span>}
+                      {brand && <span className="riso-ing-tag brand">{brand}</span>}
+                      {d.label?.choice && <span className="riso-ing-tag pick">{t("flyers.card.yourPick")}</span>}
+                    </span>
+                  )}
+                  {regularLabel(d) && <span className="riso-ing-variant-fr">{regularLabel(d)}</span>}
                 </button>
                 <span className="riso-ing-variant-price">
                   {shelfPrice(d).main}
@@ -1619,10 +1643,10 @@ export function FlyerDeals({
   }
 
   // The other kinds of the same food on this week's list (a card split by
-  // product group, lib/flyerIngredients.js: whole ham next to sliced ham).
+  // product group or form, lib/flyerIngredients.js: whole ham next to sliced
+  // ham, fresh potatoes next to frozen ones).
   function kinOf(g) {
     const base = g.key.split("#")[0];
-    if (base === g.key) return [];
     return ranked.filter((o) => o.key !== g.key && o.key.split("#")[0] === base);
   }
 

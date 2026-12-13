@@ -311,6 +311,8 @@ model FlyerDeal {
   userId       String? // the account that uploaded it; null for a shared row (below), and for rows from before accounts existed - see Recipe.userId
   user         User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
   shared       Boolean  @default(false) // true = a Flipp flyer's item, saved once for every account (userId null). An account sees a shared row as this week's deal when the row's flyerId is in its FlyerSettings.flyerIds, and as price history when the row's store is one of its stores. Uploads are never shared
+  productId    String? // the one product this line is (lib/products.js): brand + group + size + words, the same at every store and in every week; null when the line can't be one product ("X or Y", a size range, two brands)
+  product      Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
   flyerId      String? // the Flipp flyer this row came from (Flipp's own flyer id, the same for every postal code it covers); null for uploads and for shared rows from before Dec 2026
   store        String // the actual store this item's price is from (e.g. "Metro") - extracted per-item for a multi-store roundup image, or just the upload's source for a normal single-store flyer
   source       String? // identifies the flyer/upload this deal came from - the name typed on upload (e.g. "Metro"), or "Flipp" for the weekly import; re-uploading with the same source supersedes its previous deals (see isCurrent below), independent of the per-item store above. Null for rows from before this field existed - falls back to store for those.
@@ -332,6 +334,28 @@ model FlyerDeal {
   @@index([userId, matchName])
   @@index([shared, flyerId])
   @@index([shared, createdAt])
+  @@index([productId])
+}
+
+// One real product on a shelf: one brand (or none), one product group, one
+// size, and the words that name it (lib/products.js). Every flyer line for
+// it, at any store and in any week, points here (FlyerDeal.productId), so
+// "Yogourt Activia | yogurt, 650 g" and "Danone Activia yogurt, 650 g" share
+// one price history. The same for every account. Written by the import; a
+// change to the brand list or the rules re-links lines at start-up.
+model Product {
+  id        String      @id @default(cuid())
+  key       String      @unique // "activia|dairy|650g|yogurt": brand id (or "-"), group, size, words
+  brandId   String? // a lib/brands.js id; null for an unbranded product (loose produce, fresh meat)
+  groupId   String // a PRODUCT_GROUPS id, or an aisle id when no finer group fits
+  grams     Int? // package weight, when the line gives one
+  ml        Int? // package volume
+  count     Int? // items in the pack ("6 un.")
+  words     String // the words that name it, without brand or size, sorted
+  name      String // the latest flyer line for it, as printed, to show
+  deals     FlyerDeal[]
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
 }
 
 // A flyer ingredient the user wants to keep an eye on, from the Riso Poster

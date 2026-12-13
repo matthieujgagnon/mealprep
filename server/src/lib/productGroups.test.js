@@ -100,3 +100,10 @@ describe("product groups", () => {
     expect(groupWithFixes(deal, new Map())).toBe("shrimp-raw");
   });
 });
+
+describe("Drumsticks ice cream cones", () => {
+  it("are not chicken", () => {
+    expect(productGroupFor({ item: "CRÈME GLACÉE FESTIN, 2 L OU FRIANDISES GLACÉES DRUMSTICKS, 4 UN.", aisle: "frozen" })).not.toBe("chicken-parts");
+    expect(productGroupFor({ item: "Chicken drumsticks", aisle: "meat" })).toBe("chicken-parts");
+  });
+});
