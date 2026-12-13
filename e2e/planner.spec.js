@@ -410,7 +410,7 @@ test("clicking a filled slot opens its planned-meal card; only the × removes th
   await expect(card).toContainText("Serves 4");
   await expect(card.getByText("Steps · 2")).toHaveCount(0);
   const line = card.locator(".riso-plannedcard-summary");
-  await expect(line).toHaveText(/2 to buy, (all on your list|2 not on your list)/);
+  await expect(line).toHaveText(/(2 on your list|2 to add)/);
   await expect(line).toHaveAttribute("aria-expanded", "false");
   await expect(card.locator(".ing-marks-buy-pill")).toHaveCount(0);
   await line.click();

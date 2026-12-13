@@ -116,13 +116,13 @@ test("the four states: buttons, pills (proteins left), the bar, and cards keep t
   await expect(ready.locator(".rpc-caption")).toHaveText("Supper · 25 MIN");
 
   const few = card(page, "Riso Two Short");
-  await expect(few.locator(".mkc-btn")).toHaveText(["To buy", "Plan"]);
+  await expect(few.locator(".mkc-btn")).toHaveText(["+ Add 2 to list", "Plan"]);
   await expect(few.locator(".mkc-btn").first()).toHaveClass(/main/);
   await expect(few.locator(".mkc-pill")).toHaveCount(2);
   await expect(few.locator(".mkc-progress span").nth(1)).toHaveText("2 missing");
 
   const shop = card(page, "Riso Needs Shop");
-  await expect(shop.locator(".mkc-btn")).toHaveText(["Plan", "To buy"]); // it can't be cooked yet: no Cook
+  await expect(shop.locator(".mkc-btn")).toHaveText(["Plan", "+ Add 4 to list"]); // it can't be cooked yet: no Cook
   await expect(shop.locator(".mkc-btn").first()).toHaveClass(/main/);
   // The protein is in the left column, everything else in the right one.
   const cols = shop.locator(".mkc-col");
@@ -146,7 +146,8 @@ test("ticks and À acheter change the real grocery list, with Undo, and Grocery 
   // One tick puts that item on the list; ticking again takes it off with the shared Undo toast.
   await tick("broccoli").click();
   await expect(tick("broccoli")).toHaveAttribute("aria-pressed", "true");
-  await expect(tick("broccoli")).toHaveText("✓");
+  await expect(tick("broccoli").locator(".riso-listmark svg")).toHaveCount(1); // the green cart (Matt, Dec 13 2026)
+  await expect(dish.locator(".mkc-cap")).toHaveText("To buy · 1 on your list");
   await tick("broccoli").click();
   const off = page.getByRole("status").filter({ hasText: "taken off your grocery list" });
   await expect(off).toBeVisible();
@@ -154,7 +155,7 @@ test("ticks and À acheter change the real grocery list, with Undo, and Grocery 
   await expect(tick("broccoli")).toHaveAttribute("aria-pressed", "true");
 
   // À acheter adds what is not there yet (just the leeks), says so with Undo, and turns into ✓ Added.
-  await dish.getByRole("button", { name: "To buy", exact: true }).click();
+  await dish.getByRole("button", { name: "+ Add 1 to list", exact: true }).click();
   const added = page.getByRole("status").filter({ hasText: "1 item added to the grocery list." });
   await expect(added).toBeVisible();
   await expect(dish.getByRole("button", { name: "✓ Added" })).toHaveClass(/done/);
@@ -162,9 +163,9 @@ test("ticks and À acheter change the real grocery list, with Undo, and Grocery 
   await added.getByRole("button", { name: "Undo" }).click();
   await expect(tick("leeks")).toHaveAttribute("aria-pressed", "false");
   await expect(tick("broccoli")).toHaveAttribute("aria-pressed", "true"); // Undo took off only what it had added
-  await expect(dish.getByRole("button", { name: "To buy", exact: true })).toBeVisible();
+  await expect(dish.getByRole("button", { name: "+ Add 1 to list", exact: true })).toBeVisible();
 
-  await dish.getByRole("button", { name: "To buy", exact: true }).click();
+  await dish.getByRole("button", { name: "+ Add 1 to list", exact: true }).click();
   await expect(dish.getByRole("button", { name: "✓ Added" })).toBeVisible();
 
   // Grocery shows the same two items; taking one off there is seen here.
@@ -183,7 +184,7 @@ test("at most four pills, then +N that opens the recipe; À acheter still adds e
   const dish = card(page, "Riso Big Shop");
   await expect(dish.locator(".mkc-pill:not(.mkc-more)")).toHaveCount(4);
   await expect(dish.locator(".mkc-more")).toHaveText("+2");
-  await dish.getByRole("button", { name: "To buy", exact: true }).click();
+  await dish.getByRole("button", { name: "+ Add 6 to list", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "6 items added to the grocery list." })).toBeVisible();
 
   await dish.locator(".mkc-more").click();

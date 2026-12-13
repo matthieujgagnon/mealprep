@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { RecipePhotoCard } from "./RecipePhotoCard.jsx";
+import { ListMark } from "./RisoPills.jsx";
 import { DealDetailHost } from "./SaleTag.jsx";
 import { foodEmoji } from "../lib/dealEmoji.js";
 import { saleFor } from "../lib/finder.js";
@@ -12,11 +13,14 @@ import { t } from "../i18n/index.js";
 // The Makeable card (design: docs/design/riso-v2-recipe-cards/): the shared photo
 // card (RecipePhotoCard, variant "panel") with a white panel under the photo:
 //   - a pink "use soon" strip when something the recipe uses goes off within 3 days
-//   - À acheter: what is missing as tickable pills (proteins left, the rest right),
-//     at most four and a "+N" pill, each with a green % when it is really on sale
+//   - À acheter: what is missing as pills (proteins left, the rest right), at most
+//     four and a "+N" pill, each with a green % when it is really on sale. Each has the
+//     shared ListMark: a green cart when it is on the grocery list (soft green pill), a
+//     white + when it is not (dashed pill); tapping it puts it on or takes it off. The
+//     heading says how many are on the list (« À acheter · 2 sur votre liste »)
 //   - the servings and the buttons for the situation (Cook + Plan when ready,
-//     À acheter + Plan when one or two are short, Plan + À acheter when it needs
-//     a shop), and "N on sale" at the end of the row
+//     « + Ajouter N à la liste » + Plan when one or two are short, Plan + that
+//     button when it needs a shop), and "N on sale" at the end of the row
 //   - the ingredient bar: have/total and COMPLETE or N MISSING
 // Everything reads and writes the real thing: `grocery` is App.jsx's one set of
 // grocery functions (a tick and À acheter change the list Grocery shows, and the
@@ -36,18 +40,19 @@ function MissingPill({ name, grocery, sale, showSale, saleOpen, onOpenSale }) {
   // What is drawn is in the language shown; the list, the emoji and the sale lookup keep the recipe's own name.
   const label = ingredientNames.name(name).toLocaleLowerCase();
   return (
-    <span className="mkc-pill" style={{ fontSize: `${pillFontSize(label)}px` }}>
+    <span className={`mkc-pill${on ? " listed" : " to-add"}`} style={{ fontSize: `${pillFontSize(label)}px` }}>
       <button
         type="button"
         className={`mkc-tick${on ? " on" : ""}`}
         aria-pressed={on}
         aria-label={on ? t("finder.takeOffListAria", { name: label }) : t("makeable.addToList", { name: label })}
+        title={on ? t("finder.onListTitle") : t("makeable.addToListTitle")}
         onClick={() => grocery.toggle(name)}
       >
-        {on ? "✓" : ""}
+        <ListMark on={on} />
       </button>
       <span className="mkc-emoji" aria-hidden="true">
-        {foodEmoji(name) || "🛒"}
+        {foodEmoji(name) || "🍽️"}
       </span>
       <span className="mkc-pill-name">{label}</span>
       {sale && showSale && (
@@ -72,7 +77,8 @@ export function MakeableCard({ tile, soon, reason, grocery, deals, showSales, on
   const names = stats.missing;
   const state = cardState(stats);
   const ready = state === "ready";
-  const allListed = names.length > 0 && names.every((name) => grocery.isOnList(name));
+  const listedCount = names.filter((name) => grocery.isOnList(name)).length;
+  const allListed = names.length > 0 && listedCount === names.length;
   const { left, right, more } = pickPills(names);
   const twoColumns = right.length > 0; // a recipe with no protein (or only proteins) is one column: its pills get the whole width
   const saleOf = (name) => saleFor(name, deals);
@@ -100,7 +106,7 @@ export function MakeableCard({ tile, soon, reason, grocery, deals, showSales, on
         </button>
       ) : (
         <button key={id} type="button" className={`mkc-btn ${tone}`} onClick={() => grocery.addWithUndo(namesToAdd(names, grocery.isOnList))}>
-          {t("makeable.card.buy")}
+          {t("makeable.card.addCount", { count: namesToAdd(names, grocery.isOnList).length })}
         </button>
       );
     }
@@ -156,7 +162,7 @@ export function MakeableCard({ tile, soon, reason, grocery, deals, showSales, on
         {reason && <span className="mkc-reason">{reason}</span>}
         {names.length > 0 && (
           <div className="mkc-buy">
-            <span className="mkc-cap">{t("makeable.card.toBuy")}</span>
+            <span className="mkc-cap">{listedCount > 0 ? t("makeable.card.onListCount", { count: listedCount }) : t("makeable.card.toBuy")}</span>
             <div className={`mkc-cols${twoColumns ? "" : " single"}`}>
               <div className="mkc-col">
                 {left.map(pill)}

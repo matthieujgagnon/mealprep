@@ -85,10 +85,24 @@ test("the recipe card and the planned meal's card agree on what you have", async
   await cell(page, today, "dinner").getByRole("button", { name: /Card Marks - open/ }).click();
   const planned = page.locator(".riso-slotcard");
   // The planned meal's card says it in one line; the line unfolds the same marks.
-  await expect(planned.locator(".riso-plannedcard-summary")).toHaveText(/You have 1 · 1 to buy, all on your list/);
+  await expect(planned.locator(".riso-plannedcard-summary")).toHaveText(/You have 1 · 1 on your list/);
   await planned.locator(".riso-plannedcard-summary").click();
   expect(await markColor(planned.locator(".ing-marks-have .riso-pill-mark"))).toBe(BLUE);
   await expect(planned.locator(".ing-marks-buy-pill", { hasText: "Quokka beans" })).toHaveAttribute("aria-pressed", "true");
+  // Three groups, each with its own mark (Matt, Dec 13 2026): the list's pill has the green cart.
+  await expect(planned.locator(".ing-marks-caps")).toHaveText(["IN YOUR INVENTORY · 1", "ON YOUR GROCERY LIST · 1"]);
+  expect(await markColor(planned.locator(".ing-marks-listed .riso-pill-mark"))).toBe(GREEN);
+  await expect(planned.locator(".ing-marks-listed .riso-listmark svg")).toHaveCount(1);
+  await expect(planned.locator(".ing-marks-haveas")).toHaveCount(0);
+
+  // A tap takes it off the list: it moves to Not on your list yet, with the white +.
+  await planned.locator(".ing-marks-buy-pill", { hasText: "Quokka beans" }).click();
+  await expect(planned.locator(".ing-marks-toadd .ing-marks-buy-pill", { hasText: "Quokka beans" })).toHaveAttribute("aria-pressed", "false");
+  await expect(planned.locator(".ing-marks-toadd .riso-listmark")).toHaveText("+");
+  await expect(planned.locator(".riso-plannedcard-summary")).toHaveText(/You have 1 · 1 to add/);
+  // And back.
+  await planned.locator(".ing-marks-buy-pill", { hasText: "Quokka beans" }).click();
+  await expect(planned.locator(".ing-marks-listed .ing-marks-buy-pill", { hasText: "Quokka beans" })).toHaveAttribute("aria-pressed", "true");
 });
 
 test("Planner: already have is a blue border only, leftovers a yellow border only, no shadows", async ({ page }) => {
