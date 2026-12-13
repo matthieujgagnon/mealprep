@@ -12282,27 +12282,6 @@ span.riso-row-qty {
   text-underline-offset: 3px;
 }
 
-.riso-flyer-links {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 14px;
-  margin: 10px 0 0;
-  font-size: 13px;
-}
-
-.riso-flyer-links span {
-  font: 500 10.5px var(--riso-font-mono);
-  letter-spacing: 0.1em;
-  color: var(--riso-muted);
-}
-
-.riso-flyer-links a {
-  color: var(--riso-ink);
-  font-weight: 600;
-  text-underline-offset: 3px;
-}
-
 .riso-deal-detail-other {
   padding: 3px 9px;
   border: 1.5px solid var(--riso-ink);
@@ -16311,10 +16290,6 @@ body.no-select {
   font: 500 12px var(--riso-font-mono);
   letter-spacing: 0.06em;
   color: var(--riso-muted);
-}
-
-.riso-flyers .riso-flyer-links {
-  margin: -6px 0 0;
 }
 
 .riso-deal-stats-none {
@@ -28798,8 +28773,98 @@ body.no-select {
   background: var(--riso-danger);
 }
 
-.riso-mystores .riso-flyer-links {
+/* Step 3: each store's flyer as a little paper flyer (Matt's pick A, Dec 13 2026). */
+.riso-mystores-flyers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 12px;
+  align-self: stretch;
   margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.riso-mystores-flyer {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border: 2px solid var(--riso-ink);
+  border-radius: 10px 22px 10px 10px;
+  background: var(--riso-surface);
+  box-shadow: var(--riso-shadow);
+  color: var(--riso-ink);
+  text-decoration: none;
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+.riso-mystores-flyer:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--riso-ink);
+}
+
+.riso-mystores-flyer:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--riso-ink);
+}
+
+.riso-mystores-flyer-top {
+  min-height: 44px;
+  display: flex;
+  align-items: flex-end;
+  padding: 6px 10px;
+  font: 800 13px/1.1 var(--riso-font-body);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.riso-mystores-flyer-sale {
+  position: absolute;
+  top: 52px;
+  right: 8px;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--riso-ink);
+  border-radius: 999px;
+  background: var(--riso-yellow);
+  font: 800 9.5px var(--riso-font-body);
+  transform: rotate(-12deg);
+}
+
+.riso-mystores-flyer-lines {
+  display: grid;
+  gap: 5px;
+  padding: 10px 10px 4px;
+}
+
+.riso-mystores-flyer-lines i {
+  display: block;
+  width: 55%;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--riso-track);
+}
+
+.riso-mystores-flyer-lines i:nth-child(2) {
+  width: 40%;
+}
+
+.riso-mystores-flyer-open {
+  margin: auto 10px 10px;
+  padding-top: 6px;
+  color: var(--riso-accent);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .riso-mystores-flyer {
+    transition: none;
+  }
 }
 
 .riso-mystores-foot {
@@ -28922,6 +28987,26 @@ body.no-select {
 
   .riso-mystores-mark {
     font-size: 11px;
+  }
+
+  .riso-mystores-flyers {
+    grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+    gap: 8px;
+  }
+
+  .riso-mystores-flyer-top {
+    min-height: 40px;
+    padding: 6px 8px;
+    font-size: 11px;
+    letter-spacing: 0;
+  }
+
+  .riso-mystores-flyer-lines,
+  .riso-mystores-flyer-open {
+    padding-left: 8px;
+    padding-right: 8px;
+    margin-left: 0;
+    margin-right: 0;
   }
 }
 

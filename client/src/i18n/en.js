@@ -1949,6 +1949,8 @@ export const en = {
       getting: "Getting the flyers…",
       step3: "See each store's flyer",
       step3Sub: "On the store's own website.",
+      saleSticker: "SALE",
+      open: "Open ↗",
       details: "Import details",
       addTitle: "Add a store",
       addSub: "Stores with a grocery flyer near {postal}.",

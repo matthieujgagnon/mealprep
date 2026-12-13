@@ -80,9 +80,9 @@ test("Add a store lists only the stores Flipp has near the postal code", async (
 
 test("each store's flyer can be opened from the Flyers page and an item's details", async ({ page }) => {
   await signUpToFlyers(page);
-  const links = page.locator(".riso-flyer-links a");
+  const links = page.locator(".riso-mystores-flyers a");
   await expect(links.first()).toBeVisible();
-  const metro = page.locator(".riso-flyer-links").getByRole("link", { name: "Metro ↗" });
+  const metro = page.locator(".riso-mystores-flyers").getByRole("link", { name: "Open the Metro flyer ↗" });
   if (await metro.count()) await expect(metro).toHaveAttribute("href", "https://www.metro.ca/en/flyer");
   for (const a of await links.all()) {
     await expect(a).toHaveAttribute("target", "_blank");

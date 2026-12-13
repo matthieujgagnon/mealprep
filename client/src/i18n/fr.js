@@ -1948,6 +1948,8 @@ export const fr = {
       getting: "Recherche des circulaires…",
       step3: "Voir la circulaire de chaque magasin",
       step3Sub: "Sur le site du magasin.",
+      saleSticker: "SOLDE",
+      open: "Ouvrir ↗",
       details: "Détails de l'importation",
       addTitle: "Ajouter un magasin",
       addSub: "Magasins avec une circulaire d'épicerie près de {postal}.",

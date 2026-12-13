@@ -1191,6 +1191,8 @@ function FlyerSettingsPanel({ settings, importing, onImport, onSettingsSaved, on
 
   const noFlyer = (name) => nearby && !nearby.some((m) => merchantMatches(m, name) || m.toLowerCase() === name.toLowerCase());
   const failed = settings.lastImportAt && !settings.lastImportOk;
+  // Step 3: your stores' flyers, or this week's stores when none is picked.
+  const flyerStores = settings.stores.length ? settings.stores : stores;
 
   return (
     <section className="riso-flyer-settings riso-mystores" aria-label={t("flyers.settingsPanel")}>
@@ -1273,20 +1275,44 @@ function FlyerSettingsPanel({ settings, importing, onImport, onSettingsSaved, on
           </button>
         </section>
 
-        {stores.length > 0 && (
+        {flyerStores.length > 0 && (
           <section className="riso-mystores-step" aria-labelledby="mystores-step3">
             <h4 id="mystores-step3" className="riso-mystores-step-title">
               <span className="riso-mystores-num" aria-hidden="true">3</span>
               {t("flyers.my.step3")}
             </h4>
             <p className="riso-mystores-sub">{t("flyers.my.step3Sub")}</p>
-            <p className="riso-flyer-links">
-              {stores.map((s) => (
-                <a key={s} href={flyerUrl(s, settings.postalCode)} target="_blank" rel="noreferrer">
-                  {s} ↗
-                </a>
-              ))}
-            </p>
+            <ul className="riso-mystores-flyers">
+              {flyerStores.map((s) => {
+                const bg = colorOfStore(colors, s);
+                return (
+                  <li key={s}>
+                    <a
+                      className="riso-mystores-flyer"
+                      href={flyerUrl(s, settings.postalCode)}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={t("flyers.openFlyer", { store: s })}
+                    >
+                      <span className="riso-mystores-flyer-top" style={{ background: bg, color: textOn(bg) }}>
+                        {s}
+                      </span>
+                      <span className="riso-mystores-flyer-sale" aria-hidden="true">
+                        {t("flyers.my.saleSticker")}
+                      </span>
+                      <span className="riso-mystores-flyer-lines" aria-hidden="true">
+                        <i />
+                        <i />
+                        <i />
+                      </span>
+                      <span className="riso-mystores-flyer-open" aria-hidden="true">
+                        {t("flyers.my.open")}
+                      </span>
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
           </section>
         )}
       </div>
