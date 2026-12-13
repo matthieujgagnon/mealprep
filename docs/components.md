@@ -78,6 +78,7 @@ Everything below is one piece used by every page that shows the same thing. The 
 | Report a problem link | `ReportProblemLink` in `components/Feedback.jsx` | The small link beside an error message that opens the Feedback form with "Something's wrong" chosen. It shows nothing when there is no form to open. |
 | Crash screen | `components/CrashScreen.jsx` (`CrashBoundary`), `main.jsx` | What shows when the app itself breaks while drawing a page: "Something went wrong", Reload and Report a problem. |
 | Feedback inbox | `components/FeedbackInbox.jsx`, `lib/admin.js` | The admin-only page at `/admin/feedback`: everything testers sent, newest first, with a Done tick and an Archive (Inbox / Archive tabs, "Archive all done", "Show older"). Built from Admin's own heading and card and the shared pills, buttons, `Segmented` and Toast. |
+| To sort (flyer lines) | `components/ToSort.jsx` (`ToSortCard`, `kindName`), `server/src/lib/toSort.js`, `GET`/`POST /api/admin/to-sort` | The Admin card "Flyers to sort · N" and its one-question-per-screen flow in the shared Popup (Flyers step 3, Dec 13 2026): the flyer photo (`DealPhoto`), the app's reading, Yes / No, fix it / Skip. The Fix sheet reuses the item pop-up's fields, segmented switch and buttons (`riso-itemedit-*`). See `docs/flyers-how-it-works.md`. |
 | Confetti | `StoreConfetti` in `components/StoreModeParts.jsx`, `lib/storeConfetti.js` | Store mode's celebration, and with `burst` the finished view's. |
 
 ## Recipe card

@@ -4,6 +4,11 @@ import { memberRows } from "../lib/admin.js";
 import { makeAdminResetLink } from "../lib/resetLink.js";
 import { fail } from "../lib/i18n.js";
 import { adminIngredientNamesRouter } from "./adminIngredientNames.js";
+import { currentDeals, forgetAllDeals } from "./deals.js";
+import { flyerScope } from "../lib/sharedFlyers.js";
+import { PRODUCT_GROUPS } from "../lib/productGroups.js";
+import { AISLES } from "../lib/dealAisle.js";
+import { cleanLabelFix, cleanParts, toSortList } from "../lib/toSort.js";
 import {
   FEEDBACK_LIST_LIMIT,
   FEEDBACK_MAX_IDS,
@@ -162,4 +167,55 @@ adminRouter.patch("/feedback/:id", async (req, res) => {
   if (archived !== undefined) data.archivedAt = archived ? found.archivedAt ?? new Date() : null;
   const row = await prisma.feedback.update({ where: { id: found.id }, data, include: { user: { select: { email: true } } } });
   res.json({ item: feedbackRow(row), counts: await feedbackCounts() });
+});
+
+// GET /api/admin/to-sort - this week's flyer lines the rules can't read as
+// one product (lib/toSort.js), the person's stores first, and the kinds a
+// line can be sorted into.
+adminRouter.get("/to-sort", async (req, res) => {
+  const [deals, answered, scope] = await Promise.all([
+    currentDeals(req.userId),
+    prisma.productMatch.findMany({ where: { sortedAt: { not: null } }, select: { name: true } }),
+    flyerScope(req.userId),
+  ]);
+  // The names as printed: the tidy title moves sizes to the end, and a
+  // choice tile is split where each product's size was printed.
+  const own = deals.filter((d) => !d.partOf);
+  const printed = new Map(
+    (await prisma.flyerDeal.findMany({ where: { id: { in: own.map((d) => d.id) } }, select: { id: true, item: true } })).map((r) => [r.id, r.item]),
+  );
+  const items = toSortList(
+    own.map((d) => ({ ...d, item: printed.get(d.id) ?? d.item })),
+    new Set(answered.map((a) => a.name)),
+    scope.stores,
+  );
+  res.json({
+    items,
+    // Kind ids; the page names them (flyers.groupName.<id>, aisles.<id>).
+    groups: [...new Set(PRODUCT_GROUPS.map((g) => g.id))],
+    aisles: AISLES.map((a) => a.id),
+  });
+});
+
+// POST /api/admin/to-sort { key, groupId?, label?, parts? } - Matt's answer
+// for one line: "Yes, right" sends only the key; a fix sends what he
+// changed. Kept for every account; the line never comes back to sort.
+adminRouter.post("/to-sort", async (req, res) => {
+  const key = typeof req.body?.key === "string" ? req.body.key.slice(0, 300) : "";
+  if (!key) return res.status(400).json({ error: "Missing key" });
+  const label = cleanLabelFix(req.body.label);
+  const parts = cleanParts(req.body.parts);
+  const known = new Set([...PRODUCT_GROUPS.map((g) => g.id), ...AISLES.map((a) => a.id)]);
+  const groupId = typeof req.body.groupId === "string" && known.has(req.body.groupId) ? req.body.groupId : null;
+  const existing = await prisma.productMatch.findUnique({ where: { name: key } });
+  const data = {
+    sortedAt: new Date(),
+    label: label ?? undefined,
+    parts: parts ?? undefined,
+    ...(groupId ? { groupId, source: "admin" } : {}),
+  };
+  if (existing) await prisma.productMatch.update({ where: { name: key }, data });
+  else await prisma.productMatch.create({ data: { name: key, groupId: groupId || (known.has(req.body.currentGroupId) ? req.body.currentGroupId : "other"), source: groupId ? "admin" : "rule", ...data } });
+  forgetAllDeals();
+  res.json({ ok: true });
 });

@@ -76,7 +76,7 @@ const CHOICE_RE = /(?<![\p{L}])(ou|or)(?![\p{L}])/iu;
 export function comparablePrice(deal) {
   if (deal.unitPrice == null || !deal.unitBasis) return null;
   if (deal.unitBasis !== "each") return { price: deal.unitPrice, basis: deal.unitBasis };
-  const size = packageSize(deal.item) || packageSize(deal.matchName);
+  const size = packageSize(deal.sizeText) || packageSize(deal.item) || packageSize(deal.matchName);
   // Fruit, vegetables, meat and fish are priced by weight, even in a pack.
   const produce = BY_WEIGHT.has(deal.aisle || aisleFor(deal));
   if (size?.range || (size && !produce && CHOICE_RE.test(String(deal.item || "")))) return { price: deal.unitPrice, basis: "each" };

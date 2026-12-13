@@ -41,6 +41,13 @@ export async function loadProductFixes(db = prisma) {
   return new Map(rows.map((r) => [r.name, r.groupId]));
 }
 
+// Matt's To sort answers (lib/toSort.js), name -> { label, parts }: only
+// the lines he sorted, with what he changed.
+export async function loadSortAnswers(db = prisma) {
+  const rows = await db.productMatch.findMany({ where: { sortedAt: { not: null } }, select: { name: true, label: true, parts: true } });
+  return new Map(rows.map((r) => [r.name, { label: r.label || null, parts: Array.isArray(r.parts) ? r.parts : null }]));
+}
+
 // recordProductMatches for the import and upload routes: never fails them
 // (the names are kept next time instead).
 export async function keepProductMatches(deals) {

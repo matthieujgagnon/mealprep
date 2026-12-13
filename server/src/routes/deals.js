@@ -6,9 +6,10 @@ import { compareToBaseline, findBaseline } from "../lib/statcan.js";
 import { tidyDealTitle } from "../lib/dealTitle.js";
 import { AISLES, aisleFor } from "../lib/dealAisle.js";
 import { buildHistoryIndex, comparablePrice, findHistory, monthlySeries, toBaselineBasis, usualPrice, weekOf } from "../lib/priceCompare.js";
-import { groupWithFixes, plateKindOf } from "../lib/productGroups.js";
+import { groupWithFixes, matchKeyOf, plateKindOf } from "../lib/productGroups.js";
 import { dealLabel } from "../lib/dealNames.js";
-import { loadProductFixes } from "../lib/productMatches.js";
+import { loadProductFixes, loadSortAnswers } from "../lib/productMatches.js";
+import { expandParts, labelWithFix } from "../lib/toSort.js";
 import { checkDealPhoto, loadDealPhoto } from "../lib/dealPhoto.js";
 import { fail } from "../lib/i18n.js";
 import { currentWhere, flyerScope, historyWhere, pastWhere, visibleWhere } from "../lib/sharedFlyers.js";
@@ -273,12 +274,20 @@ async function buildDeals(userId, scope, timer) {
   });
   timer.mark("query");
   const fixes = await loadProductFixes();
+  const sorted = await loadSortAnswers();
   // Stored as printed; shown tidy. The product group is read from the name
-  // as printed, the same way the product database keeps it.
-  const rows = found.map((row) => {
-    const aisle = aisleFor(row);
-    const productGroup = groupWithFixes({ ...row, aisle }, fixes);
-    return { ...row, item: tidyDealTitle(row.item), label: dealLabel(row), aisle, productGroup, plateKind: plateKindOf(productGroup) };
+  // as printed, the same way the product database keeps it. Matt's answers
+  // in To sort (lib/toSort.js) go on top: his reading of the name, brand,
+  // size and form, and a choice tile split into its products.
+  const rows = found.flatMap((row) => {
+    const answer = sorted.get(matchKeyOf(row));
+    const label = labelWithFix(dealLabel(row), answer?.label);
+    const withSize = answer?.label?.size ? { ...row, sizeText: answer.label.size } : row;
+    return expandParts({ ...withSize, label }, answer?.parts).map((d) => {
+      const aisle = aisleFor(d);
+      const productGroup = d.partOf ? groupWithFixes({ ...d, aisle }, new Map()) : groupWithFixes({ ...d, aisle }, fixes);
+      return { ...d, item: tidyDealTitle(d.item), aisle, productGroup, plateKind: plateKindOf(productGroup) };
+    });
   });
   timer.mark("tidy");
 
@@ -428,12 +437,16 @@ dealsRouter.post("/aisles", (req, res) => {
   res.json({ aisles: AISLES, byName: Object.fromEntries(names.map((n) => [n, aisleFor({ item: n })])) });
 });
 
+// A product split out of a choice tile ("~n", lib/toSort.js expandParts)
+// has its tile's photo.
+const tileId = (id) => String(id).replace(/~\d+$/, "");
+
 // GET /api/deals/:id/photo - the deal's product photo, fetched by the
 // server (see lib/dealPhoto.js). 404 when there's none or it can't be
 // fetched; the page then shows a food emoji instead.
 dealsRouter.get("/:id/photo", async (req, res) => {
   const deal = await prisma.flyerDeal.findFirst({
-    where: visibleWhere(req.userId, req.params.id),
+    where: visibleWhere(req.userId, tileId(req.params.id)),
     select: { imageUrl: true },
   });
   const photo = deal?.imageUrl ? await loadDealPhoto(deal.imageUrl) : null;
@@ -447,7 +460,7 @@ dealsRouter.get("/:id/photo", async (req, res) => {
 // address tried and what it answered. Shown in the deal's detail view.
 dealsRouter.get("/:id/photo-check", async (req, res) => {
   const deal = await prisma.flyerDeal.findFirst({
-    where: visibleWhere(req.userId, req.params.id),
+    where: visibleWhere(req.userId, tileId(req.params.id)),
     select: { imageUrl: true },
   });
   if (!deal) return res.status(404).json(fail(req, "notFound.deal"));

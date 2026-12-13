@@ -79,6 +79,9 @@ export const api = {
   adminTimeline: (id) => request(`/admin/stats/${encodeURIComponent(id)}/timeline`),
   // The daily limit on flyer and receipt reading, and each account's use today.
   adminAiUsage: () => request("/admin/ai-usage"),
+  // To sort: the flyer lines the app isn't sure about, and Matt's answer to one.
+  adminToSort: () => request("/admin/to-sort"),
+  adminSortLine: (body) => request("/admin/to-sort", { method: "POST", body: JSON.stringify(body) }),
   adminSetAiLimit: (limit) => request("/admin/ai-limit", { method: "PUT", body: JSON.stringify({ limit }) }),
   // A signed-in tester's feedback: { message, kind, page, locale, device, screen, appVersion, errorName? }.
   sendFeedback: (payload) => request("/feedback", { method: "POST", body: JSON.stringify(payload) }),

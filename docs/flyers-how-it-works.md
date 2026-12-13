@@ -133,7 +133,15 @@ There is one card per product (`client/src/lib/flyerIngredients.js`). Since the 
 
 ## 4. How everything is calculated
 
-**Comparable price.** The deal's per-lb or per-L price, or its pack price divided by the pack size, or per item.
+**Comparable price** (`comparablePrice`, `server/src/lib/priceCompare.js`; Matt, Dec 13 2026). Each food is priced the way a Quebec shelf tag does it:
+
+- **per lb** (or per L): food sold by weight, so produce, meat and fish, including a packaged chicken or a 10 lb bag of potatoes;
+- **per 100 g or 100 mL:** packaged food with one printed size (a 650 g tub of yogurt, a 750 g bag of fries);
+- **the package price only:** a size range ("550–800 g") or a "your pick" choice ("ketchup or mayonnaise"), where a unit price would be a guess.
+
+The Quebec average (kept per lb or per L) is converted to the card's unit (`toBaselineBasis`). A product's price history is keyed by its kind *and* its form (`groupOf`), so frozen fries never borrow the weeks of a fresh potato bag.
+
+**To sort** (Flyers step 3, Admin page, `server/src/lib/toSort.js`, `components/ToSort.jsx`). The lines the rules can't read as one product (a choice, a size range, several brands: `productOf`'s `why`) are asked one at a time: the flyer photo, the app's reading, "Yes, right", "No, fix it" or "Skip for now". The answer is kept on the line's `ProductMatch` row (`sortedAt`, `label`, `parts`) for every account, so the same printed line sorts itself next week. A fix (`label`: name, brand, size, form) goes on top of the clean name (`labelWithFix`), and its size prices the deal per 100 g; a confirmed choice (`parts`) becomes one deal per product (`expandParts`, ids `<id>~n`), each with its own card and history. A changed kind is the row's `groupId`, like any admin fix.
 
 **Saving** (`dealSavings`) is the best real evidence a deal has. It needs to be at least 5% to count, and it is capped at 95%. The evidence is:
 
