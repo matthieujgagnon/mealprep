@@ -132,7 +132,7 @@ async function seedScreen2(page) {
   for (const card of [".riso-home-proteins", ".riso-home-makeable", ".riso-home-useup"]) {
     await expect(page.locator(`[data-screen="2"] ${card}`)).toBeAttached();
   }
-  await expect(page.locator('[data-screen="2"] .riso-protein-list > li')).not.toHaveCount(0);
+  await expect(page.locator('[data-screen="2"] .riso-protein-pick, [data-screen="2"] .riso-protein-chip')).not.toHaveCount(0);
 }
 
 test.describe("a tall computer window: both screens fit, and it still scrolls freely", () => {
@@ -191,7 +191,7 @@ test.describe("a tall computer window: both screens fit, and it still scrolls fr
     expect(pill).toEqual([10, 26, "5px", "2px"]);
   });
 
-  test("the Proteins pop-out opens above everything, and the dots sit under its scrim", async ({ page }) => {
+  test("a protein kind opens in the pop-up above everything, without moving the page", async ({ page }) => {
     await signUp(page);
     const me = await (await page.request.get("/api/auth/me")).json();
     const userId = me.user?.id ?? me.id;
@@ -210,38 +210,25 @@ test.describe("a tall computer window: both screens fit, and it still scrolls fr
     await expect.poll(async () => Math.abs((await scrollTop(page)) - (await screen2Top(page)))).toBeLessThanOrEqual(1);
     const before = await scrollTop(page);
 
-    await page.locator(".riso-protein-list > li button.riso-protein-card").first().click();
-    await expect(page.locator(".riso-protein-panel")).toBeVisible();
+    await page.locator(".riso-protein-pick").first().click();
+    const dialog = page.getByRole("dialog", { name: "Chicken on sale" });
+    await expect(dialog).toBeVisible();
     const what = await page.evaluate(() => {
-      const top = (el) => {
+      const hitIn = (sel) => {
+        const el = document.querySelector(sel);
         const r = el.getBoundingClientRect();
         const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-        return { inside: el.contains(hit), scrim: !!hit?.closest(".riso-protein-scrim") };
+        return { inside: el.contains(hit), overlay: !!hit?.closest(".riso-popup-overlay") };
       };
-      const scrim = document.querySelector(".riso-protein-scrim").getBoundingClientRect();
-      return {
-        row: top(document.querySelector(".riso-protein-list > li.open .riso-protein-card")),
-        panel: top(document.querySelector(".riso-protein-panel")),
-        useItUp: top(document.querySelector(".riso-home-useup")),
-        dots: top(document.querySelector(".home-dots")),
-        header: top(document.querySelector(".app-header")),
-        scrim: [scrim.left, scrim.top, scrim.width, scrim.height],
-        win: [0, 0, window.innerWidth, window.innerHeight],
-      };
+      return { dialog: hitIn(".riso-popup"), useItUp: hitIn(".riso-home-useup"), dots: hitIn(".home-dots"), header: hitIn(".app-header") };
     });
-    expect(what.row.inside).toBe(true);
-    expect(what.panel.inside).toBe(true);
-    expect(what.useItUp.scrim).toBe(true);
-    expect(what.dots.scrim).toBe(true);
-    expect(what.header.scrim).toBe(true);
-    expect(what.scrim).toEqual(what.win);
-
-    // Opening a product scrolls its details into view without snapping the page away.
-    await page.locator(".riso-protein-pcard").first().click();
-    await expect(page.locator(".riso-protein-detail")).toBeInViewport();
-    expect(Math.abs((await scrollTop(page)) - before)).toBeLessThan(200);
+    expect(what.dialog.inside).toBe(true);
+    expect(what.useItUp.overlay).toBe(true);
+    expect(what.dots.overlay).toBe(true);
+    expect(what.header.overlay).toBe(true);
+    expect(Math.abs((await scrollTop(page)) - before)).toBeLessThan(2);
     await page.keyboard.press("Escape");
-    await expect(page.locator(".riso-protein-panel")).toHaveCount(0);
+    await expect(dialog).toHaveCount(0);
   });
 
   test("reduced motion: no smooth scrolling and no dot animation", async ({ page }) => {
@@ -606,12 +593,12 @@ for (const [width, height] of [[1280, 720], [1440, 900], [1920, 1080], [1000, 80
     // Must pass: the case Matt found broken.
     test("with the pointer over Proteins on sale, the wheel and the trackpad scroll Home, both ways", async ({ page }) => {
       const { s2, end } = await computerHome(page);
-      const row = ".riso-protein-list > li button.riso-protein-card";
+      const row = ".riso-protein-pick";
       for (const kind of ["mouse", "trackpad"]) {
         for (const [dir, start] of [[1, Math.max(0, end - 200)], [-1, s2]]) {
           await park(page, start);
           const point = await pointOver(page, row);
-          expect(point, `a Proteins row is on screen at ${start}`).not.toBeNull();
+          expect(point, `a Proteins picture is on screen at ${start}`).not.toBeNull();
           const room = dir > 0 ? end - start : start;
           const { rest, path } = await wheelOver(page, point, kind, dir);
           const want = Math.min(STROKES[kind].dy * STROKES[kind].times, room) / 2;
@@ -737,7 +724,8 @@ async function seedEverything(page) {
     await page.request.post("/api/pantry-inventory", { data: { name, quantity: 1, location: "fridge", expiresAt: quebecDayIn(1 + i * 2, specNow()) } });
   }
   await page.reload();
-  await expect(page.locator('[data-screen="2"] .riso-protein-list > li')).toHaveCount(8);
+  // Three pictures and five chips.
+  await expect(page.locator('[data-screen="2"] .riso-protein-pick, [data-screen="2"] .riso-protein-chip')).toHaveCount(8);
   await expect(page.locator('[data-screen="2"] .riso-home-makeable')).toBeAttached();
 }
 
@@ -759,14 +747,12 @@ for (const [width, height] of [[1280, 720], [1366, 768], [1440, 900], [1536, 864
           past: scroller.scrollHeight - scroller.clientHeight - second.offsetTop,
           lowestCard: Math.max(...cards.map((c) => c.bottom)),
           windowBottom: box.bottom,
-          row: document.querySelector(".riso-protein-card").getBoundingClientRect().height,
           picture: document.querySelector(".riso-useup-row .inv-card-photo").getBoundingClientRect().height,
         };
       });
       expect(fit.past, "nothing of screen 2 is below the window").toBeLessThanOrEqual(1);
       expect(fit.lowestCard, "every card ends inside the window").toBeLessThanOrEqual(fit.windowBottom);
-      expect(fit.row).toBe(50);
-      expect(await page.evaluate(() => [...document.querySelectorAll(".riso-protein-card, .riso-protein-card *")].filter((el) => el.scrollHeight > el.clientHeight + 1).length), "nothing spills out of a row").toBe(0);
+      expect(await page.evaluate(() => [...document.querySelectorAll(".riso-protein-pick *, .riso-protein-chip *")].filter((el) => el.scrollHeight > el.clientHeight + 1).length), "nothing spills out of a picture or a chip").toBe(0);
       expect(fit.picture).toBe(42);
       // Use it up still scrolls inside its card when it has more than it shows.
       const list = page.locator(".riso-home-useup-scroll > .riso-home-rows");
@@ -775,37 +761,35 @@ for (const [width, height] of [[1280, 720], [1366, 768], [1440, 900], [1536, 864
   });
 }
 
-// French at a narrower window: the long verdict « Faites des réserves » makes
-// « Fruits de mer » wrap, and its row grows rather than spill.
-test.describe("a computer, 1100 x 780, in French: a wrapped name makes its row taller", () => {
+// French at a narrower window: the longer words (« Fruits de mer », « 50 % de
+// rabais ») still fit their pictures and chips.
+test.describe("a computer, 1100 x 780, in French: the long words fit", () => {
   test.use({ viewport: { width: 1100, height: 780 } });
 
-  test("nothing spills out of a row, and screen 2 still fits", async ({ page }) => {
+  test("nothing spills out of a picture or a chip, and screen 2 still fits", async ({ page }) => {
     await signUp(page);
     await inFrench(page);
     await seedEverything(page);
     const r = await page.evaluate(() => {
       const scroller = document.querySelector(".home-scroller");
       return {
-        spills: [...document.querySelectorAll(".riso-protein-card, .riso-protein-card *")].filter((el) => el.scrollHeight > el.clientHeight + 1).length,
-        rows: [...document.querySelectorAll(".riso-protein-card")].map((el) => el.getBoundingClientRect().height),
+        spills: [...document.querySelectorAll(".riso-protein-pick *, .riso-protein-chip *")].filter((el) => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1).length,
+        what: [...document.querySelectorAll(".riso-protein-pick *, .riso-protein-chip *")].filter((el) => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1).map((el) => [el.className, el.scrollWidth, el.clientWidth, el.scrollHeight, el.clientHeight, el.textContent.slice(0, 30)]),
         past: scroller.scrollHeight - scroller.clientHeight - document.querySelector('[data-screen="2"]').offsetTop,
       };
     });
-    expect(r.spills).toBe(0);
-    expect(Math.min(...r.rows)).toBe(50);
-    expect(Math.max(...r.rows), "« Fruits de mer » wraps onto two lines").toBeGreaterThan(50);
+    expect(r.spills, JSON.stringify(r.what)).toBe(0);
     expect(r.past).toBeLessThanOrEqual(1);
   });
 });
 
-test.describe("a phone keeps the design's rows", () => {
+test.describe("a phone keeps the design's sizes", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-  test("78px protein rows, a 56px picture in Use it up", async ({ page }) => {
+  test("148px protein pictures, a 56px picture in Use it up", async ({ page }) => {
     await signUp(page);
     await seedEverything(page);
-    expect(await page.locator(".riso-protein-card").first().evaluate((el) => el.getBoundingClientRect().height)).toBe(78);
+    expect(await page.locator(".riso-protein-pick").first().evaluate((el) => el.getBoundingClientRect().width)).toBe(148);
     expect(await page.locator(".riso-useup-row .inv-card-photo").first().evaluate((el) => el.getBoundingClientRect().height)).toBe(56);
   });
 });

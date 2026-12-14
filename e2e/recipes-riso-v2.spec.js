@@ -176,10 +176,10 @@ test.describe("on a phone, in French", () => {
       data: { userId, store: "Metro", source: "Metro", category: "protein", item: "Firm tofu", matchName: "firm tofu", price: "$1.99", unitPrice: 1.99, unitBasis: "each", regularPrice: 3.49, isCurrent: true, createdAt: realNow() },
     });
     await page.reload();
-    const row = page.locator("button.riso-protein-card", { hasText: "Tofu" });
-    await row.scrollIntoViewIfNeeded();
-    await row.click();
-    await page.locator(".riso-protein-recipes-link").click();
+    const tofu = page.getByRole("button", { name: /^Tofu:/ });
+    await tofu.scrollIntoViewIfNeeded();
+    await tofu.click();
+    await page.locator(".riso-protein-sheet .riso-protein-link").first().click();
     await expect(page.locator(".tab.active")).toHaveText("Recipes");
     await expect(menu(page, "PROTEIN")).toContainText("Tofu");
     await expect(names(page)).toHaveCount(2);

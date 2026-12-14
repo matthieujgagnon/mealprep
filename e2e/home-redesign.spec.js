@@ -88,7 +88,7 @@ test("an open protein links to your recipes that use it, and that opens Recipes 
   // The seeded deal is "Boneless chicken breast": opening Chicken ends with
   // a link saying how many recipes use it.
   await page.getByRole("button", { name: /^Chicken:/ }).click();
-  const link = page.locator(".riso-protein-recipes-link");
+  const link = page.getByRole("dialog", { name: "Chicken on sale" }).locator(".riso-protein-link").first();
   await expect(link).toHaveText("See your recipe with chicken →");
 
   await link.click();
@@ -98,10 +98,10 @@ test("an open protein links to your recipes that use it, and that opens Recipes 
   await expect(page.locator(".riso-recipes-searchbar input")).toHaveValue("");
 });
 
-test("Home shows the proteins on sale this week, each kind's best buy, and opens its card", async ({ page }) => {
-  // Rows: emoji, kind, how many products, the best buy's price per lb; the one
-  // whose best buy saves the most is the "Best deal", the rest say how good a
-  // buy they are. A kind with nothing this week has no row.
+test("Home shows the proteins on sale this week: the biggest savings as pictures, the rest as chips, and opens a kind", async ({ page }) => {
+  // Pictures: the best buy of each kind with a real sale, biggest saving first.
+  // A kind on a flyer with nothing to compare is a chip. A kind with nothing
+  // this week isn't shown.
   await signUp(page, uniqueEmail());
   const me = await (await page.request.get("/api/auth/me")).json();
   const userId = me.user?.id ?? me.id;
@@ -124,93 +124,63 @@ test("Home shows the proteins on sale this week, each kind's best buy, and opens
 
   const block = page.locator(".riso-home-proteins");
   await expect(block.getByRole("heading", { name: "Proteins on sale" })).toBeVisible();
-  const chicken = block.getByRole("button", { name: /^Chicken:/ });
-  await expect(chicken).toContainText("2 products");
+  await expect(block.locator(".riso-protein-pick-kicker")).toHaveText(["Chicken · Super C", "Fish · Metro"]);
+  const chicken = block.locator(".riso-protein-pick").first();
   await expect(chicken).toContainText("$4.87/lb");
-  await expect(chicken.locator(".riso-protein-best")).toHaveText("Best deal");
+  await expect(chicken.locator(".riso-protein-pick-off")).toHaveText("43% off");
+  await expect(chicken).toHaveClass(/best/);
   await expect(block).not.toContainText("pie");
-  const fish = block.getByRole("button", { name: /^Fish:/ });
-  await expect(fish).toContainText("$9.99/lb");
-  await expect(fish.locator(".riso-protein-verdict")).toHaveText("Stock up");
-  await expect(fish.locator(".riso-protein-best")).toHaveCount(0);
-  // Nothing to compare ground beef with: it says "Can't tell yet", and it
-  // still opens onto its price.
+  // Nothing to compare ground beef with: a chip, and it still opens onto its price.
   const beef = block.getByRole("button", { name: /^Beef:/ });
-  await expect(beef).toContainText("$5.97/lb");
-  await expect(beef.locator(".riso-protein-verdict")).toHaveText("Can't tell yet");
-  // A kind with nothing on the flyers has no row, and the rest keep the design's order.
+  await expect(beef).toContainText("from $5.97/lb");
   for (const kind of ["Pork", "Seafood", "Turkey", "Lamb", "Tofu"]) {
     await expect(block.getByRole("button", { name: new RegExp(`^${kind}:`) })).toHaveCount(0);
   }
-  await expect(block.locator("button.riso-protein-card")).toHaveCount(3);
-  await expect(block.locator(".riso-protein-name")).toHaveText(["Chicken", "Fish", "Beef"]);
-
   await beef.click();
-  await expect(beef).toHaveAttribute("aria-expanded", "true");
-  const beefProducts = block.locator(".riso-protein-pcard");
-  await expect(beefProducts).toHaveCount(1);
-  await expect(beefProducts.first()).toContainText("$5.97");
-  // Nothing is a real sale there, so no card gets the green shadow.
-  await expect(beefProducts.first()).not.toHaveClass(/best/);
+  const beefSheet = page.getByRole("dialog", { name: "Beef on sale" });
+  await expect(beefSheet.locator(".riso-protein-product")).toHaveCount(1);
+  await expect(beefSheet.locator(".riso-protein-product").first()).toContainText("$5.97");
+  await expect(beefSheet.locator(".riso-protein-unsure")).toHaveText("Can't tell yet");
   await page.keyboard.press("Escape");
-  await expect(block.locator(".riso-protein-panel")).toHaveCount(0);
-  await expect(beef).toBeFocused();
+  await expect(beefSheet).toHaveCount(0);
 
-  // Opening a protein lists its real sales only, blurs the rest of the page,
-  // and a product opens its details.
+  // Opening Chicken lists its real sales only, best buy first.
   await chicken.click();
-  await expect(chicken).toHaveAttribute("aria-expanded", "true");
-  await expect(page.locator(".riso-protein-scrim")).toHaveCount(1);
-  await expect(fish).toHaveClass(/dimmed/);
-  const products = block.locator(".riso-protein-pcard");
+  const sheet = page.getByRole("dialog", { name: "Chicken on sale" });
+  const products = sheet.locator(".riso-protein-product");
   await expect(products).toHaveCount(2);
   await expect(products.first()).toContainText("Chicken breasts");
   await expect(products.first()).toContainText("Super C");
   await expect(products.first().locator(".riso-protein-off")).toHaveText("43% off");
-  await expect(products.first()).toHaveClass(/best/);
+  await expect(products.first().locator(".riso-protein-product-sub")).toHaveText("Reg. $8.49/lb");
   await expect(products.nth(1)).toContainText("Chicken legs");
-  await expect(products.nth(1)).not.toHaveClass(/best/);
-  await products.first().click();
-  const detail = block.locator(".riso-protein-detail");
-  await expect(detail).toContainText("Chicken breasts · Super C");
-  await expect(detail).toContainText("Reg. price");
-  await expect(detail).toContainText("$8.49/lb");
-  // The flyers give no end date and no Quebec average here: those two are left out, not dashes.
-  await expect(detail).not.toContainText("Ends");
-  await expect(detail).not.toContainText("Quebec average");
-  await expect(detail).not.toContainText("—");
 
-  // Add to list puts the product on the grocery list, and the card says so;
+  // + List puts the product on the grocery list, and the row says so;
   // tapping "On list" takes it off again (with the Undo toast).
-  await detail.getByRole("button", { name: "+ Add to list" }).click();
-  await expect(detail.getByRole("button", { name: "✓ On list" })).toBeVisible();
-  await detail.getByRole("button", { name: "✓ On list" }).click();
-  await expect(detail.getByRole("button", { name: "+ Add to list" })).toBeVisible();
+  const listBtn = products.first().locator(".riso-protein-list-btn");
+  await listBtn.click();
+  await expect(listBtn).toHaveText("✓ On list");
+  await listBtn.click();
+  await expect(listBtn).toHaveText("+ List");
   await expect(page.getByText("Chicken breasts taken off your grocery list")).toBeVisible();
-  await detail.getByRole("button", { name: "+ Add to list" }).click();
-  await expect(detail.getByRole("button", { name: "✓ On list" })).toBeVisible();
+  await listBtn.click();
+  await expect(listBtn).toHaveText("✓ On list");
 
-  // Esc, or tapping outside, closes it and gives the row its focus back.
-  await page.keyboard.press("Escape");
-  await expect(page.locator(".riso-protein-scrim")).toHaveCount(0);
-  await expect(block.locator(".riso-protein-panel")).toHaveCount(0);
-  await expect(chicken).toBeFocused();
-  await chicken.click();
-  await page.locator(".riso-protein-scrim").click({ position: { x: 5, y: 5 } });
-  await expect(block.locator(".riso-protein-panel")).toHaveCount(0);
-  await expect(chicken).toBeFocused();
+  // Tapping outside closes it.
+  await page.locator(".riso-popup-overlay").click({ position: { x: 5, y: 5 } });
+  await expect(sheet).toHaveCount(0);
 
   await page.getByRole("button", { name: "Grocery", exact: true }).click();
   await expect(page.getByText("Chicken breasts", { exact: true }).first()).toBeVisible();
 });
 
-test("See in Flyers lands on that deal's card in Flyers, and \"On list\" takes an added product off the list", async ({ page }) => {
+test("a product's deal card goes to that deal in Flyers, and its list button takes an added product off the list", async ({ page }) => {
   await signUp(page, uniqueEmail());
   await seedRealDeal(page);
   const block = page.locator(".riso-home-proteins");
   await block.getByRole("button", { name: /^Chicken:/ }).click();
-  await block.locator(".riso-protein-pcard").first().click();
-  await block.locator(".riso-protein-detail").getByRole("button", { name: "See in Flyers →" }).click();
+  await page.getByRole("dialog", { name: "Chicken on sale" }).locator(".riso-protein-product-open").first().click();
+  await page.locator(".riso-deal-detail").getByRole("button", { name: "See in Flyers →" }).click();
 
   await expect(page.locator(".tab.active")).toHaveText("Flyers");
   const card = page.getByRole("dialog");
@@ -223,17 +193,17 @@ test("See in Flyers lands on that deal's card in Flyers, and \"On list\" takes a
   await page.getByRole("button", { name: "Flyers", exact: true }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
-  // Add a product, check the grocery card counts it, then take it off.
+  // Add a product from its deal card, check the grocery card counts it, then take it off.
   await page.getByRole("button", { name: "Home", exact: true }).click();
   await block.getByRole("button", { name: /^Chicken:/ }).click();
-  await block.locator(".riso-protein-pcard").first().click();
-  const detail = block.locator(".riso-protein-detail");
+  await page.getByRole("dialog", { name: "Chicken on sale" }).locator(".riso-protein-product-open").first().click();
+  const deal = page.locator(".riso-deal-detail");
   const count = page.locator(".home-grocery-number");
   const before = Number(await count.textContent());
-  await detail.getByRole("button", { name: "+ Add to list" }).click();
+  await deal.getByRole("button", { name: "+ Add to grocery list" }).click();
   await expect(count).toHaveText(String(before + 1));
-  await detail.getByRole("button", { name: "✓ On list" }).click();
-  await expect(detail.getByRole("button", { name: "+ Add to list" })).toBeVisible();
+  await deal.getByRole("button", { name: "✓ On your grocery list" }).click();
+  await expect(deal.getByRole("button", { name: "+ Add to grocery list" })).toBeVisible();
   await expect(count).toHaveText(String(before));
 });
 

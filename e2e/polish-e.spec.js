@@ -59,38 +59,32 @@ test.describe("Proteins on sale, by general protein", () => {
     await page.reload();
   }
 
-  test("one card per general protein, with its best deal, and the specific item under the name", async ({ page }) => {
+  test("one picture per general protein, with its best deal, and the specific item under the name", async ({ page }) => {
     await seed(page);
     const block = page.locator(".riso-home-proteins");
-    // Only the kinds with something on sale have a row, in the design's order.
-    await expect(block.locator(".riso-protein-card")).toHaveCount(3);
-    await expect(block.locator(".riso-protein-name")).toHaveText(["Chicken", "Fish", "Beef"]);
+    // The kinds with a real sale, biggest saving first.
+    await expect(block.locator(".riso-protein-pick")).toHaveCount(3);
+    await expect(block.locator(".riso-protein-pick-kicker")).toHaveText(["Chicken · Super C", "Fish · Metro", "Beef · Metro"]);
 
-    // Chicken: the general name as the title and how many products are on
-    // sale under it; opening it lists them, the thighs (the biggest saving) first.
-    const chicken = block.getByRole("button", { name: /^Chicken:/ });
-    await expect(chicken.locator(".riso-protein-name")).toHaveText("Chicken");
-    await expect(chicken.locator(".riso-protein-count")).toHaveText("3 products");
-    await chicken.click();
-    const products = block.locator(".riso-protein-pcard");
+    // Chicken: opening it lists every kind of chicken on sale, the thighs (the biggest saving) first.
+    await block.getByRole("button", { name: /^Chicken:/ }).click();
+    const products = page.getByRole("dialog", { name: "Chicken on sale" }).locator(".riso-protein-product");
     await expect(products).toHaveCount(3);
     await expect(products.first()).toContainText("Chicken thighs");
     await expect(products.first()).toContainText("Super C");
     await expect(products.first()).toContainText("50% off");
-    await chicken.click();
+    await page.keyboard.press("Escape");
 
-    const fish = block.getByRole("button", { name: /^Fish:/ });
-    await expect(fish.locator(".riso-protein-name")).toHaveText("Fish");
-    await fish.click();
-    await expect(block.locator(".riso-protein-pcard").first()).toContainText("Atlantic salmon");
-    await fish.click();
-    await expect(block.getByRole("button", { name: /^Pork:/ })).toHaveCount(0); // nothing on sale: no row
+    await block.getByRole("button", { name: /^Fish:/ }).click();
+    await expect(page.getByRole("dialog", { name: "Fish on sale" }).locator(".riso-protein-product").first()).toContainText("Atlantic salmon");
+    await page.keyboard.press("Escape");
+    await expect(block.getByRole("button", { name: /^Pork:/ })).toHaveCount(0); // nothing on sale: not shown
   });
 
   test("an open protein counts every recipe that uses any kind of it, and See your recipes opens a filter chip with those same recipes", async ({ page }) => {
     await seed(page);
     const block = page.locator(".riso-home-proteins");
-    const link = page.locator(".riso-protein-recipes-link");
+    const link = page.locator(".riso-protein-sheet .riso-protein-link").first();
 
     for (const [kind, count, word, titles] of [
       ["Chicken", 4, "chicken", ["BBQ legs", "Curry", "Lemon chicken", "Roast"]],
@@ -114,9 +108,9 @@ test.describe("Proteins on sale, by general protein", () => {
     await seed(page);
     await langSwitch(page).getByRole("button", { name: "Français" }).click();
     const block = page.locator(".riso-home-proteins");
-    await expect(block.locator(".riso-protein-name")).toHaveText(["Poulet", "Poisson", "Bœuf"]);
+    await expect(block.locator(".riso-protein-pick-kicker")).toHaveText(["Poulet · Super C", "Poisson · Metro", "Bœuf · Metro"]);
     await block.getByRole("button", { name: /^Poulet :/ }).click();
-    await expect(page.locator(".riso-protein-recipes-link")).toHaveText("Voir vos 4 recettes avec du poulet →");
+    await expect(page.locator(".riso-protein-sheet .riso-protein-link").first()).toHaveText("Voir vos 4 recettes avec du poulet →");
   });
 });
 
@@ -332,7 +326,7 @@ test.describe("Recipes protein filter: a sauce or stock is not the protein", () 
       const shown = await page.locator(".rpc-title").count();
       await page.getByRole("button", { name: "Home", exact: true }).click();
       await page.getByRole("button", { name: new RegExp(`^${kind}:`) }).click();
-      await expect(page.locator(".riso-protein-recipes-link")).toContainText(shown === 1 ? "See your recipe with" : `See your ${shown} recipes with`);
+      await expect(page.locator(".riso-protein-sheet .riso-protein-link").first()).toContainText(shown === 1 ? "See your recipe with" : `See your ${shown} recipes with`);
       await page.keyboard.press("Escape");
       await page.getByRole("button", { name: "Recipes", exact: true }).click();
     }
