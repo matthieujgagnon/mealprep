@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api.js";
 import { t, useLang } from "../i18n/index.js";
 import { formatDate } from "../i18n/format.js";
@@ -10,6 +10,7 @@ import { cleanOverride, rowFromOverride } from "../lib/ingredientTable.js";
 import { useRecipeStore } from "../lib/recipeStore.js";
 import { CountPill, Pill } from "./RisoPills.jsx";
 import { IngredientNameForm } from "./IngredientNameForm.jsx";
+import { ToSortCard } from "./ToSort.jsx";
 
 // The Admin page (address /admin), for running the beta: Project HQ, the
 // Members list, a card that opens Stats (how people use the app, its own page
@@ -547,6 +548,7 @@ function AiUsage({ me, onForbidden }) {
 export function Admin({ user, onHome, onOpenStats, names, onToast }) {
   // Turns to "Not allowed" if the server refuses, whatever this page was told.
   const [forbidden, setForbidden] = useState(false);
+  const forbid = useCallback(() => setForbidden(true), []);
   if (!user.isAdmin || forbidden) return <NotAllowed onHome={onHome} />;
 
   return (
@@ -560,6 +562,7 @@ export function Admin({ user, onHome, onOpenStats, names, onToast }) {
           <IngredientNames me={user.email} names={names} onToast={onToast} />
         </div>
         <div className="riso-admin-col">
+          <ToSortCard onForbidden={forbid} />
           <section className="riso-admin-card riso-admin-hq" aria-labelledby="admin-hq-title">
             <div className="riso-eyebrow on-accent">{t("admin.hq.eyebrow")}</div>
             <h2 id="admin-hq-title" className="riso-admin-card-title">

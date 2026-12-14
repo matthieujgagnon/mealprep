@@ -52,7 +52,9 @@ export function unitPriceOf(product) {
   const basis = product.compareBasis || product.unitBasis;
   if (price == null || !basis) return null;
   if (basis === "lb") return { value: Math.round((price / G_PER_LB) * 100 * 100) / 100, per: "100g" };
+  if (basis === "100g") return { value: price, per: "100g" };
   if (basis === "L") return { value: price, per: "L" };
+  if (basis === "100mL") return { value: Math.round(price * 10 * 100) / 100, per: "L" };
   return { value: price, per: "each" };
 }
 

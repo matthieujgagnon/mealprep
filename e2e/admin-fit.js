@@ -94,11 +94,12 @@ export async function adminLoaded(page) {
   await expect(page.locator(".riso-admin-ai .riso-admin-table tbody tr").first()).toBeVisible();
   await expect(page.locator(".riso-admin-stats-link .riso-btn")).toBeVisible();
   await expect(page.locator(".riso-admin-names .riso-admin-namesearch")).toBeVisible();
+  await expect(page.locator(".riso-tosort-card .riso-admin-status, .riso-tosort-card .riso-btn").first()).not.toHaveText(/Loading|Chargement/);
 }
 
-// The page and every Admin card on it (Admin: Project HQ, Members, AI usage, Ingredient names, Stats; the
+// The page and every Admin card on it (Admin: Project HQ, Members, AI usage, Ingredient names, Flyers to sort, Stats; the
 // Feedback inbox: its one card) are no wider than the screen, and nothing inside a card sticks out of it.
-// `cards` is how many Admin cards the page must have (5 on Admin, 1 on the Feedback inbox), and `seen` are texts
+// `cards` is how many Admin cards the page must have (6 on Admin, 1 on the Feedback inbox), and `seen` are texts
 // that must be on the page, so a check can't pass on a page that lost a card or that the worst case never reached.
 // Returns the cards' titles.
 export async function expectAdminFits(page, { cards, seen = [] }) {

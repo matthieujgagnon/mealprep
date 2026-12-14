@@ -363,7 +363,7 @@ test("search finds French or English names", async ({ page }) => {
   await expect(page.locator(".riso-ing-name")).toHaveText(["Ground beef"]);
 });
 
-test("a deal with no history at its own store saves only against its own regular price, per lb", async ({ page }) => {
+test("a deal with no history at its own store saves only against its own regular price", async ({ page }) => {
   const email = uniqueEmail();
   await signUp(page, email);
   const user = await prisma.user.findUniqueOrThrow({ where: { email } });
@@ -382,7 +382,8 @@ test("a deal with no history at its own store saves only against its own regular
 
   await openFlyers(page);
   const butter = card(page, "Salted butter");
-  await expect(butter.locator(".riso-ing-price")).toHaveText(/\$4\.49\s*\$4\.49\/lb/);
+  // Packaged food is priced per 100 g, like a shelf tag: $4.49 for 454 g.
+  await expect(butter.locator(".riso-ing-price")).toHaveText(/\$4\.49\s*\$0\.99\/100 g/);
   const opened = await openCard(page, "Salted butter");
   await expect(opened.locator(".riso-ing-variant-fr")).toHaveText("Reg. $6.49 · 31% off");
   // Other stores' butter never sets Metro's usual price: the saving is

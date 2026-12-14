@@ -679,6 +679,12 @@ model ProductMatch {
   name      String   @unique // the flyer item name, lowercase, no accents, spaces squeezed
   groupId   String // a PRODUCT_GROUPS id, or an aisle id when no finer group fits
   source    String   @default("rule") // "rule" (the fixed rules, kept up to date) | "admin" (a person's fix, never overwritten)
+  // To sort (lib/toSort.js): when Matt answered for this line, his reading of
+  // it ({ en, fr, brand, size, form }, only what he changed) and, for a choice
+  // tile, the products it holds ([{ en, fr, brand, size }]).
+  sortedAt  DateTime?
+  label     Json?
+  parts     Json?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

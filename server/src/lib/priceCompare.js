@@ -12,6 +12,8 @@
 // per-kilogram average and with other pack sizes.
 
 import { isFoodWord } from "./bilingual.js";
+import { aisleFor } from "./dealAisle.js";
+import { formOf } from "./dealNames.js";
 import { groupWithFixes } from "./productGroups.js";
 
 const G_PER_LB = 453.59237;
@@ -37,13 +39,15 @@ export function packageSize(text) {
   if (multi) amount *= Number(multi);
   if (!(amount > 0)) return null;
   const unit = rawUnit.toLowerCase();
-  if (unit === "kg") return { grams: amount * 1000 };
-  if (unit === "g" || unit === "gr") return { grams: amount };
-  if (unit === "mg") return { grams: amount / 1000 };
-  if (unit === "lb" || unit === "lbs") return { grams: amount * G_PER_LB };
-  if (unit === "oz") return { grams: amount * G_PER_OZ };
-  if (unit === "ml") return { ml: amount };
-  return { ml: amount * 1000 }; // l, litre(s), liter(s)
+  // `range`: "650-750 g" has no single size, only its middle.
+  const r = to && !packs ? { range: true } : {};
+  if (unit === "kg") return { grams: amount * 1000, ...r };
+  if (unit === "g" || unit === "gr") return { grams: amount, ...r };
+  if (unit === "mg") return { grams: amount / 1000, ...r };
+  if (unit === "lb" || unit === "lbs") return { grams: amount * G_PER_LB, ...r };
+  if (unit === "oz") return { grams: amount * G_PER_OZ, ...r };
+  if (unit === "ml") return { ml: amount, ...r };
+  return { ml: amount * 1000, ...r }; // l, litre(s), liter(s)
 }
 
 // How many items a pack holds when its name counts them ("SAC D'AVOCATS,
@@ -61,18 +65,42 @@ export function packCount(text) {
   return n >= 2 && n <= 24 ? n : null;
 }
 
-// The deal's price in the basis it's best compared on: its own per-lb or
-// per-L price, a pack price turned into per lb / per L from the size in its
-// name, a counted bag's price per item, or else per item.
+// The deal's price in the basis it's best compared on, the way a shelf tag
+// prices it (Matt, Dec 13 2026: "per lb on a bag of fries doesn't make
+// sense"): fruit, vegetables, meat and fish per lb, packed or not; packaged food per
+// 100 g or per 100 mL; a pack with no single size (a "550-800 g" range, a
+// "this or that" choice) by the pack, since a unit price would be a guess;
+// a counted bag per item; else per item.
+const BY_WEIGHT = new Set(["produce", "meat", "seafood"]);
+const CHOICE_RE = /(?<![\p{L}])(ou|or)(?![\p{L}])/iu;
 export function comparablePrice(deal) {
   if (deal.unitPrice == null || !deal.unitBasis) return null;
   if (deal.unitBasis !== "each") return { price: deal.unitPrice, basis: deal.unitBasis };
-  const size = packageSize(deal.item) || packageSize(deal.matchName);
-  if (size?.grams >= 20) return { price: round2(deal.unitPrice / (size.grams / G_PER_LB)), basis: "lb" };
-  if (size?.ml >= 50) return { price: round2(deal.unitPrice / (size.ml / 1000)), basis: "L" };
+  const size = packageSize(deal.sizeText) || packageSize(deal.item) || packageSize(deal.matchName);
+  // Fruit, vegetables, meat and fish are priced by weight, even in a pack.
+  const produce = BY_WEIGHT.has(deal.aisle || aisleFor(deal));
+  if (size?.range || (size && !produce && CHOICE_RE.test(String(deal.item || "")))) return { price: deal.unitPrice, basis: "each" };
+  if (size?.grams >= 20) {
+    return produce
+      ? { price: round2(deal.unitPrice / (size.grams / G_PER_LB)), basis: "lb" }
+      : { price: round2(deal.unitPrice / (size.grams / 100)), basis: "100g" };
+  }
+  if (size?.ml >= 50) {
+    return produce
+      ? { price: round2(deal.unitPrice / (size.ml / 1000)), basis: "L" }
+      : { price: round2(deal.unitPrice / (size.ml / 100)), basis: "100mL" };
+  }
   const count = packCount(deal.item);
   if (count) return { price: round2(deal.unitPrice / count), basis: "each" };
   return { price: deal.unitPrice, basis: "each" };
+}
+
+// The same price in the basis Statistics Canada uses (per lb, per L), for
+// comparing with Quebec's average.
+export function toBaselineBasis(cmp) {
+  if (cmp?.basis === "100g") return { price: round2((cmp.price * G_PER_LB) / 100), basis: "lb", factor: 100 / G_PER_LB };
+  if (cmp?.basis === "100mL") return { price: round2(cmp.price * 10), basis: "L", factor: 0.1 };
+  return { ...cmp, factor: 1 };
 }
 
 const round2 = (n) => Math.round(n * 100) / 100;
@@ -141,7 +169,7 @@ export function buildHistoryIndex(rows, now = new Date(), fixes = null) {
     if (!cmp) continue;
     const words = productWords(row.matchName || row.item);
     if (words.length === 0) continue;
-    const key = `${groupWithFixes(row, fixes)}:${words.join(" ")}`;
+    const key = `${groupOf(row, fixes)}:${words.join(" ")}`;
     if (!byKey.has(key)) {
       byKey.set(key, []);
       for (const w of words) {
@@ -153,6 +181,14 @@ export function buildHistoryIndex(rows, now = new Date(), fixes = null) {
     byKey.get(key).push({ store: row.store, price: cmp.price, basis: cmp.basis, week: weekOf(when), month: monthOf(when) });
   }
   return { byKey, byWord, fixes };
+}
+
+// A product's group and its form: frozen McCain fries never share a price
+// history with fresh potatoes, nor a can with a bag (Matt, Dec 13 2026).
+function groupOf(deal, fixes) {
+  const group = deal.productGroup || groupWithFixes(deal, fixes);
+  const form = formOf(deal);
+  return form ? `${group}|${form}` : group;
 }
 
 // The words that say which product this is, beyond its main food: a cut
@@ -176,7 +212,7 @@ export function findHistory(deal, index) {
   if (!cmp) return null;
   const words = productWords(deal.matchName || deal.item);
   if (words.length === 0) return null;
-  const group = deal.productGroup || groupWithFixes(deal, index.fixes);
+  const group = groupOf(deal, index.fixes);
   const key = `${group}:${words.join(" ")}`;
   const sameBasis = (e) => e.basis === cmp.basis;
   const weeks = (entries) => new Set(entries.map((e) => e.week)).size;
