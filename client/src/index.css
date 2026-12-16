@@ -18272,6 +18272,117 @@ body.no-select {
   color: var(--riso-soft);
 }
 
+/* Law 25 (components/AdminMemberActions.jsx): the row's ⋯ button and the delete check. */
+.riso-admin-more {
+  min-width: 44px;
+  min-height: 36px;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.riso-admin-delete {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-family: var(--riso-font-body);
+  color: var(--riso-ink);
+}
+
+.riso-admin-delete-step {
+  margin: 0;
+  color: var(--riso-danger);
+}
+
+.riso-admin-delete-step.done {
+  color: var(--riso-green-text);
+}
+
+.riso-admin-delete-title {
+  margin: 0;
+  font: 800 26px/1.15 var(--riso-font-display);
+  overflow-wrap: anywhere;
+}
+
+.riso-admin-delete-counts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 16px;
+  margin: 0;
+  padding: 12px 16px;
+  list-style: none;
+  font-size: 14px;
+  background: var(--riso-canvas);
+  border-radius: 12px;
+}
+
+.riso-admin-delete-first {
+  display: flex;
+  align-items: center;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  font-size: 14px;
+  background: var(--riso-accent-tint);
+  border-radius: 12px;
+}
+
+.riso-admin-delete-first > span {
+  flex: 1 1 200px;
+}
+
+.riso-admin-delete-label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.riso-admin-delete-input {
+  font: inherit;
+  font-size: 16px;
+  padding: 10px 12px;
+  border: 2px solid var(--riso-ink);
+  border-radius: 10px;
+  background: var(--riso-box);
+  color: var(--riso-ink);
+}
+
+.riso-admin-delete-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.riso-btn.riso-admin-delete-go {
+  background: var(--riso-danger);
+  border-color: var(--riso-danger);
+  color: #fff;
+}
+
+.riso-btn.riso-admin-delete-go:disabled {
+  opacity: 0.45;
+}
+
+.riso-admin-delete-todo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding-left: 20px;
+  font-size: 15px;
+}
+
+.riso-admin-delete-todo .muted {
+  color: var(--riso-muted);
+}
+
+.riso-admin-delete-note {
+  margin: 0;
+  padding: 12px 14px;
+  font-size: 13.5px;
+  background: var(--riso-flash);
+  border-radius: 12px;
+}
+
 .riso-admin-denied {
   max-width: 560px;
   gap: 12px;

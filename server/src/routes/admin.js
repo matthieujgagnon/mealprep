@@ -1,7 +1,8 @@
 import { Router } from "express";
 import { prisma } from "../lib/prisma.js";
-import { memberRows } from "../lib/admin.js";
+import { memberRows, normalizeEmail } from "../lib/admin.js";
 import { makeAdminResetLink } from "../lib/resetLink.js";
+import { collectPersonalData, deleteAccount, personalCounts, personalReport } from "../lib/personalData.js";
 import { fail } from "../lib/i18n.js";
 import { adminIngredientNamesRouter } from "./adminIngredientNames.js";
 import { currentDeals, forgetAllDeals } from "./deals.js";
@@ -65,6 +66,42 @@ adminRouter.post("/members/:id/reset-link", async (req, res) => {
   const { url, expiresAt } = await makeAdminResetLink(member.id, { req });
   console.log(`Admin ${req.userId} made a reset link for ${member.email}.`);
   res.status(201).json({ url, expiresAt });
+});
+
+// Law 25 (lib/personalData.js). GET /api/admin/members/:id/summary - what the
+// delete check lists: the email and how many rows of each kind the account holds.
+adminRouter.get("/members/:id/summary", async (req, res) => {
+  const data = await collectPersonalData(req.params.id);
+  if (!data) return res.status(404).json(fail(req, "notFound.member"));
+  res.json({ id: req.params.id, email: data.account.email, self: req.params.id === req.userId, counts: personalCounts(data) });
+});
+
+// GET /api/admin/members/:id/report - "Download their info": a .zip with
+// report.html (in their language), data.json and the files they uploaded.
+// Nothing is emailed: the admin attaches it to their answer. One line goes in
+// PrivacyRequest (the kind and the date, never who); the log says nothing about who either.
+adminRouter.get("/members/:id/report", async (req, res) => {
+  const report = await personalReport(req.params.id);
+  if (!report) return res.status(404).json(fail(req, "notFound.member"));
+  await prisma.privacyRequest.create({ data: { kind: "report" } });
+  console.log(`Admin ${req.userId} downloaded an account's information (Law 25).`);
+  res.set("Content-Type", "application/zip");
+  res.set("Content-Disposition", `attachment; filename="${report.fileName}"`);
+  res.set("Cache-Control", "no-store");
+  res.send(report.zip);
+});
+
+// DELETE /api/admin/members/:id { email } - "Delete account…": the account and
+// everything it holds, at once and for good (no Undo). The body must repeat the
+// account's email, and an admin can't delete their own account here.
+adminRouter.delete("/members/:id", async (req, res) => {
+  if (req.params.id === req.userId) return res.status(400).json(fail(req, "deleteSelf"));
+  const member = await prisma.user.findUnique({ where: { id: req.params.id }, select: { email: true } });
+  if (!member) return res.status(404).json(fail(req, "notFound.member"));
+  if (normalizeEmail(req.body?.email) !== normalizeEmail(member.email)) return res.status(400).json(fail(req, "deleteEmailMismatch"));
+  if (!(await deleteAccount(req.params.id))) return res.status(404).json(fail(req, "notFound.member"));
+  console.log(`Admin ${req.userId} deleted an account on request (Law 25).`);
+  res.json({ deleted: true });
 });
 
 // GET /api/admin/stats?admins=1 - the Stats page: totals, the first-steps

@@ -744,7 +744,7 @@ model ExampleRemoval {
 // "login", or "api" for a change saved through the API. `detail` is a short
 // label (the screen, or "POST /api/planner/:id"); `props` holds a few small
 // extra facts (never free text the person typed). Deleted with the account,
-// and after 24 months (lib/usage.js).
+// and after 90 days (lib/usage.js KEEP_DAYS).
 model UsageEvent {
   id        String   @id @default(cuid())
   userId    String
@@ -774,4 +774,16 @@ model SavingsTrip {
   createdAt DateTime @default(now())
 
   @@index([userId, createdAt])
+}
+
+// One line per Law 25 request an admin handled from Admin › Members
+// (lib/personalData.js): "report" when their info was downloaded, "delete" when
+// the account was deleted. The kind and the date only, never who: it shows
+// requests were handled without keeping anything about the person.
+model PrivacyRequest {
+  id        String   @id @default(cuid())
+  kind      String // "report" | "delete"
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
 }
