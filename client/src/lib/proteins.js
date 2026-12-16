@@ -318,3 +318,32 @@ function quebecText(deal) {
   if (pct >= 1) return { text: t("proteins.qcMore", { pct }), good: false };
   return { text: t("proteins.qcNear"), good: false };
 }
+
+// Home's card (Matt's pick B, Dec 13 2026): the three biggest savings as
+// pictures, then every other kind as a chip. `picks` are rows with a real
+// sale, the biggest saving first (the sale % on its pill, then the lowest
+// price per lb), at most three; the first is the row marked bestDeal. `rest`
+// is every other row (sales that didn't make the three, and kinds we can't
+// judge yet), in PROTEIN_CARD_ORDER.
+export function proteinPicks(rows, count = 3) {
+  const deals = (rows || []).filter((r) => r.status === "deal");
+  const picks = [...deals]
+    .sort((a, b) => shownPct(b.best) - shownPct(a.best) || rank(a.best).perLb - rank(b.best).perLb)
+    .slice(0, count);
+  const rest = (rows || []).filter((r) => !picks.includes(r));
+  return { picks, rest };
+}
+
+// The lowest price a kind has this week, for its chip ("from $2.49/lb"):
+// only among its products priced the same way as its best buy, so a pack
+// price is never compared with a price per lb.
+export function lowestProteinPrice(row) {
+  const basis = tilePrice(row.best)?.basis;
+  let low = null;
+  for (const d of row.products) {
+    const p = tilePrice(d);
+    if (!p || p.basis !== basis) continue;
+    if (!low || p.price < low.price) low = p;
+  }
+  return low ? `${formatMoney(low.price)}${perUnit(low.basis)}` : localizePrice(row.best.price);
+}

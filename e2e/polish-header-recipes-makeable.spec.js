@@ -102,32 +102,30 @@ test("Home lists Tofu, and recipes with any kind of tofu match it", async ({ pag
   });
   await page.reload();
   const proteins = page.locator(".riso-home-proteins");
-  await expect(proteins.getByRole("button", { name: /Tofu: Firm tofu at Metro/ })).toBeVisible();
-  await expect(proteins.getByRole("button", { name: /Tofu: Firm tofu at Metro/ }).locator(".riso-protein-emoji")).toHaveText("⬜"); // its own emoji, not the beans
-  // A kind with nothing this week has no row.
-  await expect(proteins.locator(".riso-protein-card")).toHaveCount(1);
+  const tofu = proteins.getByRole("button", { name: /Tofu: Firm tofu at Metro/ });
+  await expect(tofu).toBeVisible();
+  // Its own drawn block, not the beans (and not ⬜, which read as a broken picture).
+  await expect(tofu.locator("svg.riso-protein-tofu")).toHaveCount(1);
+  // A kind with nothing this week isn't shown.
+  await expect(proteins.locator(".riso-protein-pick, .riso-protein-chip")).toHaveCount(1);
   await expect(proteins.getByRole("button", { name: /^Chicken:/ })).toHaveCount(0);
 
   // Opening it shows the link with the count of recipes Recipes then lists.
-  const row = proteins.locator("button.riso-protein-card", { hasText: "Tofu" }); // the same card in either language
-  const link = page.locator(".riso-protein-recipes-link");
+  const card = proteins.locator(".riso-protein-pick"); // the same picture in either language
+  const link = page.locator(".riso-protein-sheet .riso-protein-link").first();
   await expect(link).toHaveCount(0);
-  await row.click();
-  await expect(row).toHaveAttribute("aria-expanded", "true");
+  await card.click();
   await expect(link).toHaveText("See your 2 recipes with tofu →");
   // The same link in French, with the right article.
   await page.keyboard.press("Escape");
   await langSwitch(page).getByRole("button", { name: "Français" }).click();
-  await row.click();
+  await card.click();
   await expect(link).toHaveText("Voir vos 2 recettes avec du tofu →");
   await page.keyboard.press("Escape");
-  await langSwitch(page).getByRole("button", { name: "English" }).click();
-  await row.click();
-  // Tapping the card again closes it.
-  await row.click();
   await expect(link).toHaveCount(0);
+  await langSwitch(page).getByRole("button", { name: "English" }).click();
 
-  await row.click();
+  await card.click();
   await link.click();
   await expect(page.locator(".tab.active")).toHaveText("Recipes");
   await expect(page.locator(".rpc-title")).toHaveCount(2);
@@ -141,27 +139,27 @@ test("Home shows a tofu deal that has no regular price, and Tofu says so when it
   const userId = await signUp(page, "Matt");
   await page.reload();
   const proteins = page.locator(".riso-home-proteins");
-  // No flyer deals at all: no rows, one calm line.
-  await expect(proteins.locator(".riso-protein-card")).toHaveCount(0);
+  // No flyer deals at all: nothing shown, one calm line.
+  await expect(proteins.locator(".riso-protein-pick, .riso-protein-chip")).toHaveCount(0);
   await expect(proteins).toContainText("No flyer deals loaded yet.");
   // Smoked tofu with nothing to compare it with is still this week's tofu.
   await prisma.flyerDeal.create({
     data: { userId, store: "IGA", source: "IGA", category: "protein", item: "Smoked tofu, 350 g", matchName: "smoked tofu", price: "$2.99", unitPrice: 2.99, unitBasis: "each", isCurrent: true, createdAt: realNow() },
   });
   await page.reload();
-  // No real sale to list, but its price shows, and it opens onto that price.
-  const tofu = proteins.getByRole("button", { name: /^Tofu: Smoked tofu/ });
-  await expect(tofu).toBeVisible();
-  await expect(tofu).toContainText("$3.87/lb"); // 350 g at $2.99, per lb like the rest
-  await expect(tofu).toContainText("Can't tell yet");
-  await expect(proteins.locator(".riso-protein-card")).toHaveCount(1);
+  // No real sale: a chip, not a picture, with its price; it opens onto that price.
+  const tofu = proteins.getByRole("button", { name: /^Tofu:/ });
+  await expect(tofu).toHaveClass(/riso-protein-chip/);
+  await expect(tofu).toContainText("from $3.87/lb"); // 350 g at $2.99, per lb like the rest
+  await expect(proteins.locator(".riso-protein-pick")).toHaveCount(0);
   await tofu.click();
-  await expect(tofu).toHaveAttribute("aria-expanded", "true");
-  await expect(proteins.locator(".riso-protein-pcard")).toHaveCount(1);
-  await expect(proteins.locator(".riso-protein-pcard").first()).toContainText("Smoked tofu");
+  const rows = page.getByRole("dialog", { name: "Tofu on sale" }).locator(".riso-protein-product");
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText("Smoked tofu");
+  await expect(rows.first()).toContainText("Can't tell yet");
 });
 
-test.describe("Proteins on sale panel on a phone", () => {
+test.describe("Proteins on sale on a phone", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
   test("says none use it when no recipe does, with no arrow, and stays inside the screen", async ({ page }) => {
@@ -171,19 +169,17 @@ test.describe("Proteins on sale panel on a phone", () => {
     });
     await page.reload();
     await langSwitch(page).getByRole("button", { name: "Français" }).click();
-    const row = page.locator("button.riso-protein-card", { hasText: "Tofu" });
-    await row.scrollIntoViewIfNeeded();
-    await row.click();
-    const panel = page.locator(".riso-protein-panel");
-    await expect(panel.locator(".riso-protein-recipes")).toHaveText("Aucune de vos recettes n'utilise de tofu pour l'instant.");
-    await expect(panel.locator(".riso-protein-recipes-link")).toHaveCount(0);
-    const box = await panel.boundingBox();
+    const card = page.locator(".riso-protein-pick");
+    await card.scrollIntoViewIfNeeded();
+    await card.click();
+    const sheet = page.getByRole("dialog", { name: "Tofu en rabais" });
+    await expect(sheet.locator(".riso-protein-sheet-foot p")).toHaveText("Aucune de vos recettes n'utilise de tofu pour l'instant.");
+    await expect(sheet.getByRole("button", { name: /Voir vos/ })).toHaveCount(0);
+    const box = await sheet.boundingBox();
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(390);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     await page.screenshot({ path: test.info().outputPath("proteins-panel-phone-fr.png") });
-    await row.click();
-    await expect(panel).toHaveCount(0);
   });
 });
 

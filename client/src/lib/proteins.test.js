@@ -6,7 +6,9 @@ import {
   ingredientIsProtein,
   isSeasoningIngredient,
   mentionsTofu,
+  lowestProteinPrice,
   proteinOf,
+  proteinPicks,
   proteinProduct,
   proteinRows,
   proteinsOnSale,
@@ -401,5 +403,43 @@ describe("a sauce, stock or seasoning is not the protein", () => {
       expect(isSeasoningIngredient(name), name).toBe(true);
     }
     for (const name of ["chicken thighs", "salmon", "tofu"]) expect(isSeasoningIngredient(name), name).toBe(false);
+  });
+});
+
+describe("Home's three biggest savings (proteinPicks)", () => {
+  const sale = (item, aisle, regular, price, extra = {}) => deal(item, aisle, { id: item, regularPrice: regular, unitPrice: price, unitBasis: "lb", ...extra });
+  const rows = () =>
+    proteinRows([
+      sale("Whole chicken", "meat", 3.49, 1.99), // 43%
+      sale("Striploin steak", "meat", 19.99, 9.99), // 50%
+      sale("Pork loin", "meat", 5.99, 3.99), // 33%
+      sale("Whole turkey", "meat", 3.49, 2.99), // 14%
+      deal("Firm tofu", "other"), // can't tell yet
+    ]);
+
+  it("picks the three biggest savings, biggest first, starting with the Best deal row", () => {
+    const { picks } = proteinPicks(rows());
+    expect(picks.map((r) => r.protein.id)).toEqual(["beef", "chicken", "pork"]);
+    expect(picks[0].bestDeal).toBe(true);
+  });
+
+  it("leaves every other kind, sales and unsure ones, as chips in the card's order", () => {
+    const { rest } = proteinPicks(rows());
+    expect(rest.map((r) => r.protein.id)).toEqual(["tofu", "turkey"]);
+  });
+
+  it("never picks a kind we can't judge yet", () => {
+    const { picks, rest } = proteinPicks(proteinRows([deal("Firm tofu", "other")]));
+    expect(picks).toEqual([]);
+    expect(rest.map((r) => r.protein.id)).toEqual(["tofu"]);
+  });
+
+  it("gives a chip its lowest price, only among products priced the same way", () => {
+    const [chicken] = proteinRows([
+      sale("Chicken thighs", "meat", 4.99, 2.49),
+      sale("Chicken drumsticks", "meat", 3.49, 1.99),
+      deal("Chicken wings", "meat", { regularPrice: 1.29, unitPrice: 0.99, unitBasis: "each", price: "$0.99" }),
+    ]);
+    expect(lowestProteinPrice(chicken)).toBe("$1.99/lb");
   });
 });

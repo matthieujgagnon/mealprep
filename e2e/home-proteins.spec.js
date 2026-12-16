@@ -5,14 +5,13 @@ import { PrismaClient } from "@prisma/client";
 
 const prisma = new PrismaClient();
 
-// Home's Proteins on sale card, Matt's redesign (design:
-// docs/design/riso-v2-home-proteins/): a row for each protein with something on
-// sale, a pop-out of its products as cards (three across, two on a phone), a
-// details strip for the one tapped (with Add to list, which Undo takes back,
-// and See in Flyers), the other rows blurred while it is open, and the states the
-// design doesn't draw (loading, no data, a failed load). The logic itself is
-// unit-tested in lib/proteins.test.js; the older checks (the recipes link, the
-// Best deal, "Can't tell yet") are in home-redesign.spec.js and polish-e.spec.js.
+// Home's Proteins on sale card, Matt's pick B (Dec 13 2026, mockup "Cookbook |
+// Protein Deals"): this week's three biggest savings as pictures, a chip for every
+// other kind, each kind in the shared Popup (a bottom sheet on a phone) with a
+// row per product and its own + List (Undo when taken off), a row opening the
+// deal card, and the states the mockup doesn't draw (loading, no data, a failed
+// load). The logic itself is unit-tested in lib/proteins.test.js; the recipes link
+// and "Can't tell yet" are also in home-redesign.spec.js and polish-e.spec.js.
 
 // A flyer's end day is a Quebec day, so "in N days" is counted from the Quebec day (e2e/quebec-day.js).
 const dateIn = (days) => quebecDayIn(days, specNow());
@@ -35,8 +34,8 @@ const PHOTO =
     '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="120"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3c6a5"/><stop offset="1" stop-color="#c9774a"/></linearGradient></defs><rect width="200" height="120" fill="url(#g)"/></svg>'
   );
 
-// Four chicken sales (so a second line of cards shows), fish, pork and tofu with
-// nothing to compare, and a non-protein that must not count.
+// Four chicken sales, fish and pork (so the three pictures are Chicken, Fish and
+// Pork), tofu with nothing to compare (a chip), and a non-protein that must not count.
 async function seed(userId) {
   const row = (item, matchName, unitPrice, extra = {}) => ({
     userId, store: "Metro", source: "Metro", category: "protein", item, matchName, price: `$${unitPrice}/lb`,
@@ -56,20 +55,6 @@ async function seed(userId) {
   });
 }
 
-// What the flyers give for the first chicken product only: a Quebec average
-// (Statistics Canada's table isn't reachable in tests, so it is added to the
-// answer the page asks for).
-async function withQuebecAverage(page) {
-  await page.route(DEALS_URL, async (route) => {
-    const response = await route.fetch();
-    const body = await response.json();
-    for (const deal of body.deals || []) {
-      if (deal.matchName === "boneless chicken breasts") deal.baseline = { product: "Chicken breasts, per kilogram", price: 8.8, month: "2026-09", basis: "lb", pct: -45, verdict: "stock-up" };
-    }
-    await route.fulfill({ response, json: body });
-  });
-}
-
 // The one answer the Home card asks for (the lite list of this week's deals).
 const DEALS_URL = /\/api\/deals\?lite=1/;
 
@@ -84,160 +69,91 @@ async function onScreenTwo(page) {
   });
   await expect(card(page)).toBeInViewport();
 }
-// A kind's row (a button), not one of the product cards in its pop-out.
-const rowButton = (page, kind) =>
-  card(page).locator("button.riso-protein-card", { has: page.locator(".riso-protein-name", { hasText: new RegExp(`^${kind}$`) }) });
+const pick = (page, kind) => card(page).locator(".riso-protein-pick", { has: page.locator(".riso-protein-pick-kicker", { hasText: new RegExp(`^${kind} ·`) }) });
+const chip = (page, kind) => card(page).locator(".riso-protein-chip", { has: page.locator(".riso-protein-chip-kind", { hasText: new RegExp(`^${kind}$`) }) });
+const sheet = (page, title) => page.getByRole("dialog", { name: title });
 
 test.describe("Proteins on sale on a computer", () => {
   test.use({ viewport: { width: 1280, height: 1000 } });
 
-  test("a row opens a pop-out under it with three product cards across, the best buy first with a green shadow", async ({ page }) => {
-    await withQuebecAverage(page);
+  test("the three biggest savings as pictures, biggest first with the green shadow; every other kind a chip", async ({ page }) => {
     await seedAndLoad(page);
     await onScreenTwo(page);
-    const chicken = rowButton(page, "Chicken");
-    await expect(chicken).toContainText("4 products");
-    const below = rowButton(page, "Fish");
-    const belowBefore = await below.boundingBox();
-    const rowBox = await chicken.boundingBox();
-
-    await chicken.click();
-    const panel = card(page).locator(".riso-protein-panel");
-    await expect(panel).toBeVisible();
-    // Right under the row, the width of the row, and the rows below don't move.
-    const panelBox = await panel.boundingBox();
-    expect(Math.abs(panelBox.y - (rowBox.y + rowBox.height))).toBeLessThanOrEqual(2);
-    expect(Math.abs(panelBox.width - rowBox.width)).toBeLessThanOrEqual(5);
-    expect(await below.boundingBox()).toEqual(belowBefore);
-
-    // Three across, then the fourth on a second line; best buy (the biggest saving) first.
-    const cards = panel.locator(".riso-protein-pcard");
-    await expect(cards).toHaveCount(4);
-    const boxes = await cards.evaluateAll((els) => els.map((e) => ({ x: Math.round(e.getBoundingClientRect().x), y: Math.round(e.getBoundingClientRect().y) })));
-    expect(new Set(boxes.slice(0, 3).map((b) => b.y)).size).toBe(1);
-    expect(new Set(boxes.slice(0, 3).map((b) => b.x)).size).toBe(3);
-    expect(boxes[3].y).toBeGreaterThan(boxes[0].y);
-    expect(boxes[3].x).toBe(boxes[0].x);
-    await expect(cards.first()).toContainText("Chicken thighs"); // 50% off
-    await expect(cards.first()).toHaveClass(/best/);
-    const shadows = await cards.evaluateAll((els) => els.map((e) => getComputedStyle(e).boxShadow));
+    const picks = card(page).locator(".riso-protein-pick");
+    await expect(picks).toHaveCount(3);
+    await expect(card(page).locator(".riso-protein-pick-kicker")).toHaveText(["Chicken · Metro", "Fish · Maxi", "Pork · Super C"]);
+    await expect(picks.first()).toContainText("Chicken thighs");
+    await expect(picks.first()).toContainText("$2.49/lb");
+    await expect(picks.first().locator(".riso-protein-pick-off")).toHaveText("50% off");
+    await expect(picks.first()).toHaveClass(/best/);
+    const shadows = await picks.evaluateAll((els) => els.map((e) => getComputedStyle(e).boxShadow));
     expect(shadows[0]).toMatch(/16, 201, 92/); // --riso-green
-    expect(shadows[0]).toMatch(/5px 5px 0px/);
     for (const s of shadows.slice(1)) expect(s).toBe("none");
+    // Three across, one line.
+    const ys = await picks.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().y)));
+    expect(new Set(ys).size).toBe(1);
+    await expect(card(page).locator(".riso-protein-cap").first()).toHaveText("This week's 3 biggest savings");
 
-    // The other rows blur and dim; the open one doesn't. They fade over 0.15 s,
-    // from whenever the browser next draws, so wait for the end of the fade.
-    await expect(rowButton(page, "Fish")).toHaveClass(/dimmed/);
-    await expect(rowButton(page, "Pork")).toHaveClass(/dimmed/);
-    await expect(chicken).not.toHaveClass(/dimmed/);
-    await expect(rowButton(page, "Fish")).toHaveCSS("filter", "blur(3px)");
-    await expect(rowButton(page, "Fish")).toHaveCSS("opacity", "0.55");
+    // Tofu has nothing to compare: a chip, with its price and its drawn mark (not ⬜).
+    await expect(card(page).locator(".riso-protein-chip")).toHaveCount(1);
+    await expect(chip(page, "Tofu")).toContainText("from $2.99");
+    await expect(chip(page, "Tofu").locator("svg.riso-protein-tofu")).toHaveCount(1);
+    await expect(card(page)).not.toContainText("⬜");
   });
 
   test("a product with a photo shows it; one without gets the striped paper with the kind's emoji", async ({ page }) => {
     await seedAndLoad(page);
-    await rowButton(page, "Chicken").click();
-    const cards = card(page).locator(".riso-protein-pcard");
-    const breasts = cards.filter({ hasText: "Chicken breasts" });
+    await expect(pick(page, "Chicken").locator(".riso-deal-photo.placeholder")).toHaveText("🍗");
+    expect(await pick(page, "Chicken").locator(".riso-deal-photo.placeholder").evaluate((e) => getComputedStyle(e).backgroundImage)).toContain("repeating-linear-gradient");
+    expect((await pick(page, "Chicken").locator(".riso-protein-pick-photo").boundingBox()).height).toBeCloseTo(96, 0);
+    await pick(page, "Chicken").click();
+    const breasts = sheet(page, "Chicken on sale").locator(".riso-protein-product", { hasText: "Chicken breasts" });
     await expect(breasts.locator("img.riso-deal-photo")).toBeVisible();
-    const thighs = cards.filter({ hasText: "Chicken thighs" });
-    await expect(thighs.locator("img")).toHaveCount(0);
-    await expect(thighs.locator(".riso-deal-photo.placeholder")).toHaveText("🍗");
-    expect(await thighs.locator(".riso-deal-photo.placeholder").evaluate((e) => getComputedStyle(e).backgroundImage)).toContain("repeating-linear-gradient");
-    // The photo area is 96px high on a computer.
-    expect((await thighs.locator(".riso-protein-pcard-photo").boundingBox()).height).toBeCloseTo(96, 0);
   });
 
-  test("a tapped product opens its strip: only the values the flyers give, and one card at a time", async ({ page }) => {
-    await withQuebecAverage(page);
+  test("a picture opens its kind: every product as a row, best buy first, with only the values the flyers give", async ({ page }) => {
     await seedAndLoad(page);
-    await rowButton(page, "Chicken").click();
-    const cards = card(page).locator(".riso-protein-pcard");
-    const strip = card(page).locator(".riso-protein-detail");
-
-    // Breasts: regular price, ends tomorrow and Quebec's average, in green.
-    await cards.filter({ hasText: "Chicken breasts" }).click();
-    await expect(strip).toContainText("Chicken breasts · Super C");
-    const values = strip.locator(".riso-protein-stats > div");
-    await expect(values).toHaveCount(3);
-    await expect(values.nth(0)).toContainText("Reg. price");
-    await expect(values.nth(0)).toContainText("$8.49/lb");
-    await expect(values.nth(1)).toContainText("Ends");
-    await expect(values.nth(1)).toContainText("tomorrow");
-    await expect(values.nth(2)).toContainText("Quebec average");
-    await expect(values.nth(2).locator(".riso-protein-stat-val")).toHaveText("−45%");
-    await expect(values.nth(2).locator(".riso-protein-stat-val")).toHaveClass(/good/);
-    await expect(cards.filter({ hasText: "Chicken breasts" })).toHaveAttribute("aria-expanded", "true");
-
-    // Drumsticks: the flyer has no end date and there is no Quebec average: those two are left out, not dashes.
-    await cards.filter({ hasText: "Chicken drumsticks" }).click();
-    await expect(strip).toHaveCount(1);
-    await expect(strip).toContainText("Chicken drumsticks · IGA");
-    await expect(strip.locator(".riso-protein-stats > div")).toHaveCount(1);
-    await expect(strip).toContainText("$3.49/lb");
-    await expect(strip).not.toContainText("Quebec average");
-    await expect(strip).not.toContainText("Ends");
-    await expect(cards.filter({ hasText: "Chicken breasts" })).toHaveAttribute("aria-expanded", "false");
-
-    // Tapping the same card again closes the strip.
-    await cards.filter({ hasText: "Chicken drumsticks" }).click();
-    await expect(strip).toHaveCount(0);
-
+    await pick(page, "Chicken").click();
+    const dialog = sheet(page, "Chicken on sale");
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole("heading", { name: "Chicken on sale" })).toBeVisible();
+    await expect(dialog).toContainText("4 on sale this week · biggest saving first");
+    const rows = dialog.locator(".riso-protein-product");
+    await expect(rows).toHaveCount(4);
+    await expect(rows.first()).toContainText("Chicken thighs");
+    await expect(rows.first().locator(".riso-protein-off")).toHaveText("50% off");
+    // Breasts: regular price and ends tomorrow.
+    const breasts = rows.filter({ hasText: "Chicken breasts" });
+    await expect(breasts.locator(".riso-protein-product-sub")).toHaveText("Reg. $8.49/lb · ends tomorrow");
+    // Drumsticks: the flyer has no end date: only the regular price.
+    await expect(rows.filter({ hasText: "Chicken drumsticks" }).locator(".riso-protein-product-sub")).toHaveText("Reg. $3.49/lb");
+    // Esc closes it.
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
     // A product that ends today says so.
-    await page.keyboard.press("Escape");
-    await rowButton(page, "Fish").click();
-    await card(page).locator(".riso-protein-pcard").first().click();
-    await expect(card(page).locator(".riso-protein-detail")).toContainText("today");
+    await pick(page, "Fish").click();
+    await expect(sheet(page, "Fish on sale").locator(".riso-protein-product-sub")).toContainText("ends today");
   });
 
-  test("rows are buttons: Enter opens one, Esc closes it and focus goes back to the row", async ({ page }) => {
+  test("+ List, then \"On list\" takes it off with the Undo toast, and Undo puts it back", async ({ page }) => {
     await seedAndLoad(page);
-    const chicken = rowButton(page, "Chicken");
-    expect(await chicken.evaluate((e) => e.tagName)).toBe("BUTTON");
-    await chicken.focus();
-    await page.keyboard.press("Enter");
-    await expect(chicken).toHaveAttribute("aria-expanded", "true");
-    await expect(card(page).getByRole("region", { name: "Chicken products on sale" })).toBeVisible();
-    // Tab goes into the cards.
-    await page.keyboard.press("Tab");
-    await expect(card(page).locator(".riso-protein-pcard").first()).toBeFocused();
-    await page.keyboard.press("Escape");
-    await expect(card(page).locator(".riso-protein-panel")).toHaveCount(0);
-    await expect(chicken).toBeFocused();
-
-    // Only one is open at a time: opening Fish from the keyboard closes Chicken.
-    await page.keyboard.press("Enter");
-    await rowButton(page, "Fish").focus();
-    await page.keyboard.press("Enter");
-    await expect(rowButton(page, "Fish")).toHaveAttribute("aria-expanded", "true");
-    await expect(chicken).toHaveAttribute("aria-expanded", "false");
-    await expect(card(page).locator(".riso-protein-panel")).toHaveCount(1);
-
-    // Clicking outside closes it and gives the row its focus back.
-    await page.locator(".riso-protein-scrim").click({ position: { x: 5, y: 5 } });
-    await expect(card(page).locator(".riso-protein-panel")).toHaveCount(0);
-    await expect(rowButton(page, "Fish")).toBeFocused();
-  });
-
-  test("Add to list, then \"On list\" takes it off with the Undo toast, and Undo puts it back", async ({ page }) => {
-    await seedAndLoad(page);
-    await rowButton(page, "Pork").click();
-    await card(page).locator(".riso-protein-pcard").first().click();
-    const strip = card(page).locator(".riso-protein-detail");
     const count = page.locator(".home-grocery-number");
     const before = Number(await count.textContent());
+    await pick(page, "Pork").click();
+    const row = sheet(page, "Pork on sale").locator(".riso-protein-product").first();
 
-    await strip.getByRole("button", { name: "+ Add to list" }).click();
-    await expect(strip.getByRole("button", { name: "✓ On list" })).toBeVisible();
+    await row.getByRole("button", { name: "Add Pork loin to the grocery list" }).click();
+    const onList = row.getByRole("button", { name: "Pork loin is on the grocery list. Tap to take it off." });
+    await expect(onList).toHaveText("✓ On list");
     await expect(count).toHaveText(String(before + 1));
 
-    await strip.getByRole("button", { name: "✓ On list" }).click();
-    await expect(strip.getByRole("button", { name: "+ Add to list" })).toBeVisible();
+    await onList.click();
+    await expect(row.getByRole("button", { name: "Add Pork loin to the grocery list" })).toHaveText("+ List");
     await expect(count).toHaveText(String(before));
     const toast = page.locator(".riso-toast");
     await expect(toast).toContainText("taken off your grocery list");
     await toast.getByRole("button", { name: "Undo" }).click();
-    await expect(strip.getByRole("button", { name: "✓ On list" })).toBeVisible();
+    await expect(onList).toBeVisible();
     await expect(count).toHaveText(String(before + 1));
 
     // And it is really on the list, with its flyer deal.
@@ -245,46 +161,55 @@ test.describe("Proteins on sale on a computer", () => {
     expect(extras.filter((e) => /pork/i.test(e.name))).toHaveLength(1);
   });
 
-  test("two quick taps on Add to list add it once", async ({ page }) => {
+  test("two quick taps on + List add it once", async ({ page }) => {
     await seedAndLoad(page);
-    await rowButton(page, "Pork").click();
-    await card(page).locator(".riso-protein-pcard").first().click();
-    const add = card(page).locator(".riso-protein-detail").getByRole("button", { name: "+ Add to list" });
-    await add.dblclick();
-    await expect(card(page).locator(".riso-protein-detail").getByRole("button", { name: "✓ On list" })).toBeVisible();
+    await pick(page, "Pork").click();
+    const row = sheet(page, "Pork on sale").locator(".riso-protein-product").first();
+    await row.locator(".riso-protein-list-btn").dblclick();
+    await expect(row.locator(".riso-protein-list-btn")).toHaveText("✓ On list");
     const extras = await (await page.request.get("/api/grocery-extra-items")).json();
     expect(extras.filter((e) => /pork/i.test(e.name))).toHaveLength(1);
   });
 
-  test("a kind with a price but nothing to compare it with still opens and shows its prices", async ({ page }) => {
+  test("tapping a product opens the deal card every sale opens; closing it comes back to the kind", async ({ page }) => {
     await seedAndLoad(page);
-    const tofu = rowButton(page, "Tofu");
-    await expect(tofu).toContainText("Can't tell yet");
-    await expect(tofu.locator(".riso-protein-best")).toHaveCount(0);
-    await tofu.click();
-    const cards = card(page).locator(".riso-protein-pcard");
-    await expect(cards).toHaveCount(1);
-    await expect(cards.first()).toContainText("Firm tofu");
-    await expect(cards.first()).toContainText("$2.99");
-    // Nothing is a sale there: no sale pill, no green shadow, and the strip has nothing to compare.
-    await expect(cards.first().locator(".riso-protein-off")).toHaveCount(0);
-    await expect(cards.first()).not.toHaveClass(/best/);
-    await cards.first().click();
-    await expect(card(page).locator(".riso-protein-stats")).toHaveCount(0);
-    await expect(card(page).locator(".riso-protein-detail").getByRole("button", { name: "See in Flyers →" })).toBeVisible();
+    await pick(page, "Chicken").click();
+    await sheet(page, "Chicken on sale").locator(".riso-protein-product-open", { hasText: "Chicken drumsticks" }).click();
+    const deal = page.locator(".riso-deal-detail");
+    await expect(deal).toBeVisible();
+    await expect(deal).toContainText("$1.99");
+    await expect(sheet(page, "Chicken on sale")).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(deal).toHaveCount(0);
+    await expect(sheet(page, "Chicken on sale")).toBeVisible();
   });
 
-  test("the rows come in the design's order, and a kind with nothing on sale has none", async ({ page }) => {
+  test("a kind with a price but nothing to compare it with opens from its chip and shows its prices", async ({ page }) => {
     await seedAndLoad(page);
-    await expect(card(page).locator(".riso-protein-name")).toHaveText(["Chicken", "Fish", "Pork", "Tofu"]);
-    await expect(card(page).getByText("No deal this week")).toHaveCount(0);
+    await chip(page, "Tofu").click();
+    const dialog = sheet(page, "Tofu on sale");
+    await expect(dialog).toContainText("1 on a flyer · can't tell yet if it's a good price");
+    const rows = dialog.locator(".riso-protein-product");
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toContainText("Firm tofu");
+    await expect(rows.first()).toContainText("$2.99");
+    await expect(rows.first().locator(".riso-protein-off")).toHaveCount(0);
+    await expect(rows.first().locator(".riso-protein-unsure")).toHaveText("Can't tell yet");
+  });
+
+  test("See all in Flyers closes the kind and opens Flyers", async ({ page }) => {
+    await seedAndLoad(page);
+    await pick(page, "Chicken").click();
+    await sheet(page, "Chicken on sale").getByRole("button", { name: "See all in Flyers →" }).click();
+    await expect(sheet(page, "Chicken on sale")).toHaveCount(0);
+    await expect(page.locator(".tab.active")).toHaveText("Flyers");
   });
 });
 
 test.describe("Proteins on sale on a wide screen", () => {
   test.use({ viewport: { width: 1600, height: 1000 } });
 
-  test("beside Makeable now as well, the card is a third of the page: one column, the names whole", async ({ page }) => {
+  test("beside Makeable now as well, the card is a third of the page: the three pictures fit, nothing cut", async ({ page }) => {
     const userId = await signUp(page);
     await seed(userId);
     // A recipe ready to cook, so Makeable now shows beside it.
@@ -292,89 +217,55 @@ test.describe("Proteins on sale on a wide screen", () => {
     await page.request.post("/api/pantry-inventory", { data: { name: "eggs", quantity: 12, location: "fridge", expiresAt: quebecDayIn(30, specNow()) } });
     await page.reload();
     await expect(page.locator(".riso-home-bottom-row.three .riso-home-makeable")).toBeVisible();
-    const chicken = await rowButton(page, "Chicken").boundingBox();
-    const fish = await rowButton(page, "Fish").boundingBox();
-    expect(fish.y).toBeGreaterThan(chicken.y + chicken.height - 1); // under it, not beside it
-    expect(Math.abs(fish.x - chicken.x)).toBeLessThanOrEqual(1);
-    // Each name on one line.
-    const names = await card(page).locator(".riso-protein-name").evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));
-    for (const h of names) expect(h).toBeLessThan(24);
-  });
-
-  test("two columns of rows from 1560 px; an open row and its pop-out take both columns", async ({ page }) => {
-    await seedAndLoad(page);
-    const chicken = rowButton(page, "Chicken");
-    const fish = rowButton(page, "Fish");
-    const [c, f] = [await chicken.boundingBox(), await fish.boundingBox()];
-    expect(f.x).toBeGreaterThan(c.x + c.width); // beside it, not under it
-    expect(Math.abs(f.y - c.y)).toBeLessThanOrEqual(1);
-    const list = await card(page).locator(".riso-protein-list").boundingBox();
-
-    // A row in the right column opens over both columns, from the left edge to the right.
-    await fish.click();
-    const open = await fish.boundingBox();
-    const panel = await card(page).locator(".riso-protein-panel").boundingBox();
-    expect(Math.abs(open.x - list.x)).toBeLessThanOrEqual(3);
-    expect(Math.abs(open.width - list.width)).toBeLessThanOrEqual(3);
-    expect(Math.abs(panel.x - list.x)).toBeLessThanOrEqual(5);
-    expect(Math.abs(panel.width - list.width)).toBeLessThanOrEqual(8);
+    await expect(card(page).locator(".riso-protein-pick")).toHaveCount(3);
+    const cardBox = await card(page).boundingBox();
+    for (const box of await card(page).locator(".riso-protein-pick").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()))) {
+      expect(box.right).toBeLessThanOrEqual(cardBox.x + cardBox.width);
+    }
+    expect(await fitProblems(page, 1600)).toEqual([]);
   });
 });
 
 test.describe("Proteins on sale on a phone", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("one column of rows and two product cards across, inside the screen", async ({ page }) => {
+  test("the pictures scroll sideways inside the card, the page doesn't; a kind opens as a bottom sheet with round + buttons", async ({ page }) => {
     await seedAndLoad(page);
-    const chicken = rowButton(page, "Chicken");
-    await chicken.scrollIntoViewIfNeeded();
-    await chicken.click();
-    const panel = card(page).locator(".riso-protein-panel");
-    const cards = panel.locator(".riso-protein-pcard");
-    await expect(cards).toHaveCount(4);
-    const xs = await cards.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().x)));
-    expect(new Set(xs).size).toBe(2); // two columns
-    expect(xs[2]).toBe(xs[0]);
-    expect((await cards.first().locator(".riso-protein-pcard-photo").boundingBox()).height).toBeCloseTo(84, 0);
-    const box = await panel.boundingBox();
-    expect(box.x).toBeGreaterThanOrEqual(0);
-    expect(box.x + box.width).toBeLessThanOrEqual(390);
+    await onScreenTwo(page);
+    const list = card(page).locator(".riso-protein-picks");
+    expect(await list.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+    const cardBox = await card(page).boundingBox();
+    expect(cardBox.x + cardBox.width).toBeLessThanOrEqual(390);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-    // The strip comes into view when a product is tapped.
-    await cards.nth(3).click();
-    const strip = card(page).locator(".riso-protein-detail");
-    await expect(strip).toBeVisible();
-    await expect(strip.getByRole("button", { name: "+ Add to list" })).toBeInViewport();
+
+    await pick(page, "Chicken").click();
+    const dialog = sheet(page, "Chicken on sale");
+    await expect(dialog).toHaveClass(/riso-sheet/);
+    const add = dialog.locator(".riso-protein-list-btn").first();
+    await expect(add).toHaveText("+");
+    const box = await add.boundingBox();
+    expect(Math.round(box.width)).toBe(44);
+    expect(Math.round(box.height)).toBe(44);
+    await add.click();
+    await expect(add).toHaveText("✓");
   });
 
-  test("in French everything fits: words, buttons, the strip and the page", async ({ page }) => {
-    await withQuebecAverage(page);
+  test("in French everything fits: the pictures, the chips, the sheet and the page", async ({ page }) => {
     await seedAndLoad(page);
     await langSwitch(page).getByRole("button", { name: "Français" }).click();
     await expect(card(page).getByRole("heading", { name: "Protéines en rabais" })).toBeVisible();
-    const chicken = rowButton(page, "Poulet");
-    await chicken.scrollIntoViewIfNeeded();
-    // The real wording, not the design README's guesses.
-    await expect(chicken).toContainText("Meilleure aubaine");
-    await expect(rowButton(page, "Poisson")).toContainText("Faites des réserves");
-    await expect(rowButton(page, "Tofu")).toContainText("Difficile à dire");
-    await chicken.click();
-    const cards = card(page).locator(".riso-protein-pcard");
-    await expect(cards.first()).toContainText("50 % de rabais");
+    await expect(pick(page, "Poulet").locator(".riso-protein-pick-off")).toHaveText("50 % de rabais");
     // The product is named from the French half of the flyer's name.
-    await cards.filter({ hasText: "Poitrines de poulet" }).click();
-    const strip = card(page).locator(".riso-protein-detail");
-    await expect(strip).toContainText("Poitrines de poulet");
-    await expect(strip).toContainText("Prix courant");
-    await expect(strip).toContainText("Moyenne du Québec");
-    await expect(strip).toContainText("demain");
-    await expect(strip.getByRole("button", { name: "+ Ajouter à la liste" })).toBeVisible();
-    await expect(strip.getByRole("button", { name: "Voir dans Circulaires →" })).toBeVisible();
+    await expect(pick(page, "Poulet")).toContainText("Cuisses de poulet");
+    await expect(chip(page, "Tofu")).toContainText("dès 2,99");
     expect(await fitProblems(page)).toEqual([]);
-
-    await strip.getByRole("button", { name: "+ Ajouter à la liste" }).click();
-    await expect(strip.getByRole("button", { name: "✓ Sur la liste" })).toBeVisible();
-    expect(await fitProblems(page)).toEqual([]);
+    await pick(page, "Poulet").click();
+    const dialog = sheet(page, "Poulet en rabais");
+    await expect(dialog).toContainText("4 en rabais cette semaine · plus gros rabais en premier");
+    await expect(dialog.getByRole("button", { name: "Tout voir dans Circulaires →" })).toBeVisible();
+    for (const el of await dialog.locator("button").evaluateAll((els) => els.map((e) => ({ name: e.getAttribute("aria-label") || e.textContent.trim(), cut: e.scrollWidth > e.clientWidth + 1 })))) {
+      expect(el.cut, `"${el.name}" cuts its text`).toBe(false);
+    }
     await page.screenshot({ path: test.info().outputPath("proteins-phone-fr.png") });
   });
 });
@@ -382,7 +273,7 @@ test.describe("Proteins on sale on a phone", () => {
 test.describe("Proteins on sale: loading, nothing to show and a failed load", () => {
   test.use({ viewport: { width: 1280, height: 1000 } });
 
-  test("while the deals load, quiet grey rows; then the rows", async ({ page }) => {
+  test("while the deals load, quiet grey tiles; then the pictures", async ({ page }) => {
     await signUp(page).then(seed);
     await page.route(DEALS_URL, async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 1500));
@@ -392,9 +283,9 @@ test.describe("Proteins on sale: loading, nothing to show and a failed load", ()
     const loading = card(page).getByRole("status", { name: "Loading this week's flyers…" });
     await expect(loading).toBeVisible();
     await expect(loading).toHaveAttribute("aria-busy", "true");
-    await expect(loading.locator(".riso-protein-card.skeleton")).toHaveCount(3);
+    await expect(loading.locator(".riso-protein-pick.skeleton")).toHaveCount(3);
     await expect(card(page)).not.toContainText("No flyer deals loaded yet.");
-    await expect(rowButton(page, "Chicken")).toBeVisible();
+    await expect(pick(page, "Chicken")).toBeVisible();
     await expect(loading).toHaveCount(0);
   });
 
@@ -402,7 +293,7 @@ test.describe("Proteins on sale: loading, nothing to show and a failed load", ()
     await signUp(page);
     await page.reload();
     await expect(card(page)).toContainText("No flyer deals loaded yet.");
-    await expect(card(page).locator(".riso-protein-card")).toHaveCount(0);
+    await expect(card(page).locator(".riso-protein-pick, .riso-protein-chip")).toHaveCount(0);
     await expect(card(page).getByRole("button", { name: "Flyers →" })).toBeVisible();
   });
 
@@ -413,7 +304,7 @@ test.describe("Proteins on sale: loading, nothing to show and a failed load", ()
     });
     await page.reload();
     await expect(card(page)).toContainText("No proteins on sale this week.");
-    await expect(card(page).locator(".riso-protein-card")).toHaveCount(0);
+    await expect(card(page).locator(".riso-protein-pick, .riso-protein-chip")).toHaveCount(0);
   });
 
   test("a failed load says so and Try again loads them", async ({ page }) => {
@@ -423,10 +314,10 @@ test.describe("Proteins on sale: loading, nothing to show and a failed load", ()
     await page.reload();
     await expect(card(page)).toContainText("Couldn't load this week's flyers.");
     await expect(card(page)).not.toContainText("No flyer deals loaded yet.");
-    await expect(card(page).locator(".riso-protein-card")).toHaveCount(0);
+    await expect(card(page).locator(".riso-protein-pick, .riso-protein-chip")).toHaveCount(0);
     fail = false;
     await card(page).getByRole("button", { name: "Try again" }).click();
-    await expect(rowButton(page, "Chicken")).toBeVisible();
+    await expect(pick(page, "Chicken")).toBeVisible();
     await expect(card(page)).not.toContainText("Couldn't load");
   });
 
@@ -445,29 +336,27 @@ async function seedAndLoad(page) {
   const userId = await signUp(page);
   await seed(userId);
   await page.reload();
-  await expect(rowButton(page, "Chicken").or(rowButton(page, "Poulet"))).toBeVisible();
+  await expect(pick(page, "Chicken").or(pick(page, "Poulet"))).toBeVisible();
 }
 
-// Whether every button, pill and value in the card fits its box at 390 px (the
-// French words are the long ones), and the page never scrolls sideways.
-function fitProblems(page) {
-  return page.evaluate(() => {
+// Whether every button, sticker and price in the card fits its box (the French
+// words are the long ones), and the page never scrolls sideways.
+function fitProblems(page, width = 390) {
+  return page.evaluate((width) => {
     const out = [];
     const root = document.querySelector(".riso-home-proteins");
     const rootBox = root.getBoundingClientRect();
-    for (const el of root.querySelectorAll("button, a, .riso-protein-off, .riso-protein-best, .riso-protein-verdict, .riso-protein-stat-cap, .riso-protein-stat-val, .riso-protein-pcard-name")) {
+    const scroller = root.querySelector(".riso-protein-picks");
+    for (const el of root.querySelectorAll("button, .riso-protein-pick-off, .riso-protein-pick-price, .riso-protein-chip-price")) {
       const r = el.getBoundingClientRect();
       if (!r.width) continue;
       const name = el.getAttribute("aria-label") || el.textContent.trim();
       if (el.scrollWidth > el.clientWidth + 1) out.push(`"${name}" cuts its text`);
+      // The pictures may run past the card's edge on a phone: they scroll sideways.
+      if (scroller && scroller.scrollWidth > scroller.clientWidth && scroller.contains(el)) continue;
       if (r.left < rootBox.left - 1 || r.right > rootBox.right + 1) out.push(`"${name}" sticks out of the card`);
     }
-    for (const el of root.querySelectorAll(".riso-protein-detail button")) {
-      const parent = el.closest(".riso-protein-detail").getBoundingClientRect();
-      const r = el.getBoundingClientRect();
-      if (r.right > parent.right + 1) out.push(`"${el.textContent.trim()}" sticks out of the strip`);
-    }
-    if (document.documentElement.scrollWidth > 390) out.push("the page scrolls sideways");
+    if (document.documentElement.scrollWidth > width) out.push("the page scrolls sideways");
     return out;
-  });
+  }, width);
 }

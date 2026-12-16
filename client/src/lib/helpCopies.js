@@ -32,7 +32,7 @@ export const HELP_COPIES = {
   swap: { kind: "pill", cls: "riso-btn outline-on-accent", label: "home.swap", onAccent: true },
   eatingOut: { kind: "pill", cls: "riso-btn outline-on-accent", label: "home.eatingOut", onAccent: true },
   openList: { kind: "pill", cls: "riso-btn ink", label: "home.openList", strong: true },
-  addProteinToList: { kind: "pill", cls: "riso-protein-add", label: "proteins.addToList" },
+  addProteinToList: { kind: "pill", cls: "riso-protein-list-btn", label: "proteins.addShort" },
 
   // Recipes
   filterAll: { kind: "pill", cls: "riso-filter-chip", label: "recipes.d.chipAll" },
