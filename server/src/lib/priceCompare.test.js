@@ -31,6 +31,12 @@ describe("package sizes and comparable prices", () => {
     expect(comparablePrice({ item: "Cucumbers", unitPrice: 1, unitBasis: "each" })).toEqual({ price: 1, basis: "each" });
   });
 
+  it("prices pieces of one food by the box, not per piece", () => {
+    expect(comparablePrice({ item: "LANIÈRES DE POULET 8 MORCEAUX | CHICKEN TENDERS 8 PIECES", unitPrice: 9, unitBasis: "each" })).toEqual({ price: 9, basis: "each" });
+    expect(comparablePrice({ item: "LANIÈRES DE POULET 8 PIÈCES | CHICKEN TENDERS 8 PIECE", unitPrice: 9, unitBasis: "each" })).toEqual({ price: 9, basis: "each" });
+    expect(comparablePrice({ item: "POULET FRIT PC | FRIED CHICKEN, 9 MORCEAUX/PIECES", unitPrice: 12, unitBasis: "each" })).toEqual({ price: 12, basis: "each" });
+  });
+
   it("prices a counted bag per item, but not a carton of eggs", () => {
     expect(comparablePrice({ item: "SAC D'AVOCATS DÉLICES DU MARCHÉ, 5 UN. | FARMER'S MARKET™ AVOCADO BAG", unitPrice: 4.5, unitBasis: "each" })).toEqual({ price: 0.9, basis: "each" });
     expect(comparablePrice({ item: "mini concombres | mini cucumbers, 6 un. bag", unitPrice: 2.99, unitBasis: "each" })).toEqual({ price: 0.5, basis: "each" });

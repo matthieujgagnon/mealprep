@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api.js";
 import { dealEmoji } from "../lib/dealEmoji.js";
 import { groceryCore } from "../lib/groceryDedupe.js";
@@ -176,28 +176,45 @@ function photoHostLabel(url) {
 // it won't load. `fill` makes it fill its parent (a product card's photo area,
 // whose own box sets the size) instead of a square of `size`, and its
 // placeholder is the striped paper; `emoji` is what that placeholder shows
-// instead of the food's own (a category's).
+// instead of the food's own (a category's). While the photo is still on its
+// way the placeholder shows, never an empty white box (Matt, Dec 16 2026):
+// the photo loads unseen beside it (1px, in the placeholder's place) and
+// takes its place once it has arrived.
 export function DealPhoto({ deal, size, fill = false, emoji }) {
   const [failed, setFailed] = useState(false);
-  useEffect(() => setFailed(false), [deal.imageUrl]);
+  const [loaded, setLoaded] = useState(false);
+  const imgRef = useRef(null);
+  useEffect(() => {
+    setFailed(false);
+    // Already in the browser's cache: complete before React heard its load.
+    setLoaded(Boolean(imgRef.current?.complete && imgRef.current.naturalWidth));
+  }, [deal.imageUrl]);
   const src = dealPhotoSrc(deal);
-  return src && !failed ? (
+  const showPhoto = src && !failed;
+  const img = showPhoto && (
     <img
-      className={`riso-deal-photo${fill ? " fill" : ""}`}
+      ref={imgRef}
+      className={`riso-deal-photo${fill ? " fill" : ""}${loaded ? "" : " waiting"}`}
       src={src}
       alt=""
       loading="lazy"
+      onLoad={() => setLoaded(true)}
       onError={() => setFailed(true)}
-      style={fill ? undefined : { width: size, height: size }}
+      style={fill || !loaded ? undefined : { width: size, height: size }}
     />
-  ) : (
-    <div
-      className={`riso-deal-photo placeholder${fill ? " fill" : ""}`}
-      style={fill ? undefined : { width: size, height: size, fontSize: Math.round(size * 0.5) }}
-      aria-hidden="true"
-    >
-      {emoji ?? dealEmoji(deal)}
-    </div>
+  );
+  if (showPhoto && loaded) return img;
+  return (
+    <>
+      <div
+        className={`riso-deal-photo placeholder${fill ? " fill" : ""}`}
+        style={fill ? undefined : { width: size, height: size, fontSize: Math.round(size * 0.5) }}
+        aria-hidden="true"
+      >
+        {emoji ?? dealEmoji(deal)}
+      </div>
+      {img}
+    </>
   );
 }
 

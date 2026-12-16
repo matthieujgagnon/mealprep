@@ -10,7 +10,8 @@ import { groupWithFixes, matchKeyOf, plateKindOf } from "../lib/productGroups.js
 import { dealLabel } from "../lib/dealNames.js";
 import { loadProductFixes, loadSortAnswers } from "../lib/productMatches.js";
 import { expandParts, labelWithFix } from "../lib/toSort.js";
-import { checkDealPhoto, loadDealPhoto } from "../lib/dealPhoto.js";
+import { checkDealPhoto } from "../lib/dealPhoto.js";
+import { dealPhotoFor } from "../lib/dealPhotoStore.js";
 import { fail } from "../lib/i18n.js";
 import { currentWhere, flyerScope, historyWhere, pastWhere, visibleWhere } from "../lib/sharedFlyers.js";
 
@@ -441,15 +442,16 @@ dealsRouter.post("/aisles", (req, res) => {
 // has its tile's photo.
 const tileId = (id) => String(id).replace(/~\d+$/, "");
 
-// GET /api/deals/:id/photo - the deal's product photo, fetched by the
-// server (see lib/dealPhoto.js). 404 when there's none or it can't be
+// GET /api/deals/:id/photo - the deal's product photo: the copy the server
+// saved (lib/dealPhotoStore.js), or fetched from the flyer site and saved
+// (lib/dealPhoto.js). 404 when there's none or it can't be
 // fetched; the page then shows a food emoji instead.
 dealsRouter.get("/:id/photo", async (req, res) => {
   const deal = await prisma.flyerDeal.findFirst({
     where: visibleWhere(req.userId, tileId(req.params.id)),
     select: { imageUrl: true },
   });
-  const photo = deal?.imageUrl ? await loadDealPhoto(deal.imageUrl) : null;
+  const photo = deal?.imageUrl ? await dealPhotoFor(deal.imageUrl) : null;
   if (!photo) return res.status(404).end();
   res.set("Content-Type", photo.type);
   res.set("Cache-Control", "private, max-age=604800");

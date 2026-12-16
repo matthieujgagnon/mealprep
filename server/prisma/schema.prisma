@@ -337,6 +337,19 @@ model FlyerDeal {
   @@index([productId])
 }
 
+// A small copy of a flyer item's photo (FlyerDeal.imageUrl), saved by the
+// server so a deal's photo shows at once instead of being fetched from the
+// flyer site while someone waits (lib/dealPhotoStore.js). One row per photo
+// address, shared by every deal and account that uses it. Filled after each
+// import and at start-up for this week's deals; a photo no current deal uses
+// is deleted then too, so only this week's photos are kept.
+model DealPhoto {
+  url       String   @id // the photo's address, exactly as FlyerDeal.imageUrl has it
+  type      String // the saved copy's type, e.g. "image/webp"
+  body      Bytes
+  createdAt DateTime @default(now())
+}
+
 // One real product on a shelf: one brand (or none), one product group, one
 // size, and the words that name it (lib/products.js). Every flyer line for
 // it, at any store and in any week, points here (FlyerDeal.productId), so
