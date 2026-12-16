@@ -2,7 +2,7 @@ import { expect, test } from "./spec-clock.js";
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 
-// Password reset in the beta, when no email can be sent: the Reset link button
+// Password reset in the beta, when no email can be sent: the Reset link in a member's ⋯ menu
 // in Admin → Members, and a Forgot password page that says it can't send
 // emails instead of pretending. playwright.config.js lists e2e-reset-admin in
 // ADMIN_EMAILS and leaves Resend unset. Signup refuses a listed email, so the
@@ -62,7 +62,8 @@ test.describe("on a computer, in English", () => {
     await page.goto("/admin");
     await logIn(page, ADMIN, PASSWORD);
     const row = page.locator(".riso-admin-members .riso-admin-table tbody tr", { hasText: member });
-    await row.getByRole("button", { name: `Make a reset link for ${member}` }).click();
+    await row.getByRole("button", { name: `Actions for ${member}` }).click();
+    await page.getByRole("menuitem", { name: "Reset link" }).click();
 
     // The link shows under the member, with how long it lasts, and Copy says so on the button.
     const box = page.locator(".riso-admin-reset");
@@ -76,7 +77,8 @@ test.describe("on a computer, in English", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1280);
 
     // Making another replaces it.
-    await row.getByRole("button", { name: `Make a reset link for ${member}` }).click();
+    await row.getByRole("button", { name: `Actions for ${member}` }).click();
+    await page.getByRole("menuitem", { name: "Reset link" }).click();
     await expect(box.locator(".riso-admin-reset-url")).not.toHaveText(first);
     const second = (await box.locator(".riso-admin-reset-url").textContent()).trim();
 
@@ -159,7 +161,8 @@ test.describe("on a phone, in French", () => {
     await page.goto("/admin");
     await logIn(page, ADMIN, PASSWORD);
     const block = page.locator(".riso-admin-members .riso-admin-table tbody tr", { hasText: member });
-    await block.getByRole("button", { name: `Créer un lien de réinitialisation pour ${member}` }).click();
+    await block.getByRole("button", { name: `Actions pour ${member}` }).click();
+    await page.getByRole("menuitem", { name: "Lien de réinitialisation" }).click();
 
     const box = page.locator(".riso-admin-reset");
     await expect(box).toContainText("Il ne fonctionne qu'une fois et expire dans 1 heure");

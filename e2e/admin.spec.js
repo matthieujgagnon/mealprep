@@ -85,7 +85,7 @@ test.describe("on a computer, in English", () => {
     const me = table.locator("tbody tr", { hasText: ADMIN });
     await expect(me.getByText("You", { exact: true })).toBeVisible();
     await expect(me.locator("td").nth(1)).toHaveText("Today");
-    await expect(table.locator("tbody tr", { hasText: member }).locator("td")).toHaveText([/\d{4}|Today/, "Not yet", "Reset link"]);
+    await expect(table.locator("tbody tr", { hasText: member }).locator("td")).toHaveText([/\d{4}|Today/, "Not yet", "⋯"]);
 
     // The Stats card opens the Stats page (e2e/stats.spec.js goes through it), and AI usage is a working section.
     const stats = page.locator(".riso-admin-card", { has: page.getByRole("heading", { name: "Stats" }) });

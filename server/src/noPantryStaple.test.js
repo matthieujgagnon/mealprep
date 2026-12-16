@@ -24,13 +24,18 @@ function files(dir, keep) {
 
 const code = (path) => /\.(js|jsx|mjs)$/.test(path) && relative(root, path) !== SELF;
 
+// The one exception: Law 25's report (lib/personalData.js, with its heading in
+// lib/i18n.js) lists every row the database still holds about a person, old
+// staples included. It only reads them for that report; nothing in the app does.
+const LAW_25 = new Set(["server/src/lib/personalData.js", "server/src/lib/i18n.js", "server/src/lib/personalData.test.js"]);
+
 describe("nothing touches the unused PantryStaple table", () => {
   it("no server, client or browser-test code mentions it", () => {
     const hits = [];
     for (const dir of ["server/src", "client/src", "e2e"]) {
       for (const path of files(join(root, dir), code)) {
         const text = readFileSync(path, "utf8");
-        if (/pantry[-_ ]?staple/i.test(text)) hits.push(relative(root, path));
+        if (/pantry[-_ ]?staple/i.test(text) && !LAW_25.has(relative(root, path))) hits.push(relative(root, path));
       }
     }
     expect(hits).toEqual([]);

@@ -73,6 +73,23 @@ export const api = {
   adminMembers: () => request("/admin/members"),
   // A one-time reset link for a member (works once, expires in 1 hour): { url, expiresAt }.
   adminResetLink: (id) => request(`/admin/members/${encodeURIComponent(id)}/reset-link`, { method: "POST" }),
+  // Law 25: how many rows of each kind a member holds ({ email, self, counts }), for the delete check.
+  adminMemberSummary: (id) => request(`/admin/members/${encodeURIComponent(id)}/summary`),
+  // Law 25: "Delete account…". email must be the account's email, typed by the admin.
+  adminDeleteMember: (id, email) =>
+    request(`/admin/members/${encodeURIComponent(id)}`, { method: "DELETE", body: JSON.stringify({ email }) }),
+  // Law 25: "Download their info": the .zip as { blob, fileName }.
+  adminMemberReport: async (id) => {
+    const res = await fetch(`${BASE}/admin/members/${encodeURIComponent(id)}/report`, { credentials: "include", headers: { "X-Lang": getLang() } });
+    if (!res.ok) {
+      const data = await res.json().catch(() => null);
+      const err = new Error(data?.error || t("common.requestFailed", { status: res.status }));
+      err.status = res.status;
+      throw err;
+    }
+    const name = /filename="([^"]+)"/.exec(res.headers.get("content-disposition") || "")?.[1] || "cookbook-info.zip";
+    return { blob: await res.blob(), fileName: name };
+  },
   // The Stats page: totals, funnel, pages and one row per account (admins left out unless includeAdmins).
   adminStats: (includeAdmins = false) => request(`/admin/stats${includeAdmins ? "?admins=1" : ""}`),
   // One account's last 50 usage events, newest first.

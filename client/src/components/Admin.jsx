@@ -11,6 +11,7 @@ import { useRecipeStore } from "../lib/recipeStore.js";
 import { CountPill, Pill } from "./RisoPills.jsx";
 import { IngredientNameForm } from "./IngredientNameForm.jsx";
 import { ToSortCard } from "./ToSort.jsx";
+import { DeleteMemberPopup, MemberMenu, downloadMemberReport } from "./AdminMemberActions.jsx";
 
 // The Admin page (address /admin), for running the beta: Project HQ, the
 // Members list, a card that opens Stats (how people use the app, its own page
@@ -67,6 +68,9 @@ function Members({ me, onForbidden }) {
   // replaces it.
   const [links, setLinks] = useState({});
   const [busyId, setBusyId] = useState(null);
+  // Law 25 (components/AdminMemberActions.jsx): the member whose delete check is open.
+  const [deleting, setDeleting] = useState(null);
+  const [downloadError, setDownloadError] = useState(null);
 
   function load() {
     setError(false);
@@ -88,6 +92,19 @@ function Members({ me, onForbidden }) {
     } catch (err) {
       if (err.status === 403) onForbidden();
       else setLinks((all) => ({ ...all, [member.id]: { error: true } }));
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function download(member) {
+    setBusyId(member.id);
+    setDownloadError(null);
+    try {
+      await downloadMemberReport(member.id);
+    } catch (err) {
+      if (err.status === 403) onForbidden();
+      else setDownloadError(member.id);
     } finally {
       setBusyId(null);
     }
@@ -140,17 +157,25 @@ function Members({ me, onForbidden }) {
                     <td data-label={t("admin.members.signedUp")}>{dayText(member.signedUpAt)}</td>
                     <td data-label={t("admin.members.lastActive")}>{dayText(member.lastActiveAt)}</td>
                     <td className="riso-admin-actions">
-                      <button
-                        type="button"
-                        className="riso-btn small"
-                        disabled={busyId === member.id}
-                        aria-label={t("admin.members.resetLinkLabel", { email: member.email })}
-                        onClick={() => makeLink(member)}
-                      >
-                        {busyId === member.id ? t("admin.members.resetting") : t("admin.members.resetLink")}
-                      </button>
+                      <MemberMenu
+                        member={member}
+                        self={member.email === me}
+                        busy={busyId === member.id}
+                        onResetLink={() => makeLink(member)}
+                        onDownload={() => download(member)}
+                        onDelete={() => setDeleting(member)}
+                      />
                     </td>
                   </tr>
+                  {downloadError === member.id && (
+                    <tr className="riso-admin-link-row">
+                      <td colSpan={4}>
+                        <p className="riso-admin-status" role="alert">
+                          {t("admin.members.downloadError")}
+                        </p>
+                      </td>
+                    </tr>
+                  )}
                   {link && (
                     <tr className="riso-admin-link-row">
                       <td colSpan={4}>
@@ -175,6 +200,14 @@ function Members({ me, onForbidden }) {
             })}
           </tbody>
         </table>
+      )}
+      {deleting && (
+        <DeleteMemberPopup
+          member={deleting}
+          onClose={() => setDeleting(null)}
+          onDeleted={(id) => setMembers((all) => all.filter((m) => m.id !== id))}
+          onForbidden={onForbidden}
+        />
       )}
     </section>
   );
