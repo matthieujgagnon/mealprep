@@ -11,9 +11,10 @@
 // ("Butter, 454 g" at $4.99 is $4.99/lb), so a pack price lines up with a
 // per-kilogram average and with other pack sizes.
 
-import { isFoodWord } from "./bilingual.js";
+import { fold, isFoodWord } from "./bilingual.js";
 import { aisleFor } from "./dealAisle.js";
 import { formOf } from "./dealNames.js";
+import { implausiblePack } from "./dealTitle.js";
 import { groupWithFixes } from "./productGroups.js";
 
 const G_PER_LB = 453.59237;
@@ -32,9 +33,12 @@ export function packageSize(text) {
   const m = SIZE_RE.exec(String(text || ""));
   if (!m) return null;
   const [, multi, from, to, rawUnit] = m;
+  // "7/840 g": a garbled line, not seven 840 g packs (dealTitle.js).
+  if (multi && /\//.test(m[0]) && !to && implausiblePack(multi, from, rawUnit)) return null;
   // "2–175 g" in a flyer is two packs of 175 g, not a range from 2 to 175:
   // a small whole count before a size ten times bigger.
   const packs = to && !multi && /^\d{1,2}$/.test(from) && num(from) >= 2 && num(from) <= 12 && num(to) >= num(from) * 10;
+  if (packs && implausiblePack(from, to, rawUnit)) return null;
   let amount = packs ? num(from) * num(to) : to ? (num(from) + num(to)) / 2 : num(from);
   if (multi) amount *= Number(multi);
   if (!(amount > 0)) return null;
@@ -73,9 +77,22 @@ export function packCount(text) {
 // a counted bag per item; else per item.
 const BY_WEIGHT = new Set(["produce", "meat", "seafood"]);
 const CHOICE_RE = /(?<![\p{L}])(ou|or)(?![\p{L}])/iu;
+// Ready-made food sold as one box (Matt, Dec 16 2026: "for items like the
+// pizza it makes more sense to compare its price"): compared box to box,
+// never per 100 g.
+const ONE_BOX = /(?<![a-z])(pizzas?|lasagnes?|lasagnas?|pot pies?|pates? (?:au|aux|chinois)|tourtieres?|quiches?|frozen (?:meals?|dinners?|entrees?)|repas (?:surgeles?|congeles?)|burritos?|shepherd'?s pies?|cannellonis?)(?![a-z])/;
+// What goes into one ("pizza sauce", "lasagna noodles", « fromage à pizza »)
+// is an ingredient, priced like one.
+const FOR_ONE = /(?<![a-z])(sauces?|noodles?|nouilles|pizza crusts?|croutes? (?:a|pour) pizza|dough|pates? a pizza|a pizza|pour pizza|for pizza|pizza (?:cheese|mozzarella|kit)|seasonings?|mix)(?![a-z])/;
+export function oneBox(deal) {
+  const t = fold(`${deal.item || ""} ${deal.matchName || ""}`);
+  return ONE_BOX.test(t) && !FOR_ONE.test(t);
+}
+
 export function comparablePrice(deal) {
   if (deal.unitPrice == null || !deal.unitBasis) return null;
   if (deal.unitBasis !== "each") return { price: deal.unitPrice, basis: deal.unitBasis };
+  if (oneBox(deal)) return { price: deal.unitPrice, basis: "each" };
   const size = packageSize(deal.sizeText) || packageSize(deal.item) || packageSize(deal.matchName);
   // Fruit, vegetables, meat and fish are priced by weight, even in a pack.
   const produce = BY_WEIGHT.has(deal.aisle || aisleFor(deal));

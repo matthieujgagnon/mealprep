@@ -13,6 +13,17 @@ export const SIZE_RE = new RegExp(
   "giu"
 );
 
+// "N/M g" in a flyer is N packs of M g ("16/100 g" yogurt pots), but a pack
+// of food weighing more than 3 kg in all for one flyer price is a garbled
+// line, not a pack: Metro's Mikes pizza came through as "7/840 g" (the flyer
+// said 777/871 g). Its size is then unknown, never 7 pizzas.
+const GRAMS_IN = { kg: 1000, g: 1, gr: 1, mg: 0.001, lb: 453.59237, lbs: 453.59237, oz: 28.349523 };
+export function implausiblePack(count, each, unit) {
+  const per = GRAMS_IN[String(unit).toLowerCase()];
+  if (!per) return false; // volumes: "24/500 mL" water is a real case
+  return Number(count) * Number(String(each).replace(",", ".")) * per > 3000;
+}
+
 const UNIT_NAMES = { kg: "kg", mg: "mg", gr: "g", g: "g", lbs: "lb", lb: "lb", oz: "oz", ml: "mL", l: "L" };
 
 export function formatSize(multi, from, to, unit) {
@@ -70,7 +81,9 @@ export function tidyDealTitle(name) {
   if (!text) return text;
 
   const sizes = [];
-  text = text.replace(SIZE_RE, (_, multi, from, to, unit) => {
+  text = text.replace(SIZE_RE, (whole, multi, from, to, unit) => {
+    // A garbled "7/840 g" says nothing true about the size: left out.
+    if (to && !multi && /\//.test(whole) && /^\d{1,2}$/.test(from) && implausiblePack(from, to, unit)) return " ";
     sizes.push(formatSize(multi, from, to, unit));
     return " ";
   });
