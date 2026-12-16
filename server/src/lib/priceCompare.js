@@ -77,6 +77,11 @@ export function packCount(text) {
 // a counted bag per item; else per item.
 const BY_WEIGHT = new Set(["produce", "meat", "seafood"]);
 const CHOICE_RE = /(?<![\p{L}])(ou|or)(?![\p{L}])/iu;
+// Pieces of one food ("chicken tenders 8 pieces", « poulet frit 9 morceaux»)
+// are one box bought whole, priced by the box (Matt, Dec 16 2026: "the chicken
+// tenders are 9 dollars why are you giving me an individual price"); only a
+// bag of separate things (5 avocados, 6 cucumbers) is priced per item.
+const PIECES_RE = /(?<![\d.,])\d{1,2}\s*(?:pcs?|pieces?|morceaux)\b/;
 // Ready-made food sold as one box (Matt, Dec 16 2026: "for items like the
 // pizza it makes more sense to compare its price"): compared box to box,
 // never per 100 g.
@@ -108,7 +113,7 @@ export function comparablePrice(deal) {
       : { price: round2(deal.unitPrice / (size.ml / 100)), basis: "100mL" };
   }
   const count = packCount(deal.item);
-  if (count) return { price: round2(deal.unitPrice / count), basis: "each" };
+  if (count && !PIECES_RE.test(fold(deal.item))) return { price: round2(deal.unitPrice / count), basis: "each" };
   return { price: deal.unitPrice, basis: "each" };
 }
 

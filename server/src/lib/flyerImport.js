@@ -5,6 +5,7 @@
 // weeks are the price history. Runs on demand (Flyers -> My stores -> Get this week's flyers now) and on its
 // own each week (see runDueImports and startFlyerScheduler below).
 import { prisma } from "./prisma.js";
+import { fillDealPhotosLater } from "./dealPhotoStore.js";
 import { fetchFlippDeals, isValidPostalCode, normalizePostalCode, toMatchName } from "./flipp.js";
 import { refreshBaselinesIfDue } from "./baselines.js";
 import { keepProductMatches } from "./productMatches.js";
@@ -169,6 +170,8 @@ export async function importFlipp(userId, settings, { fetchImpl = fetch } = {}) 
   await retireOwnRows(userId);
   await endPastFlyers();
   const repaired = result.deals.length ? await repairPastFlippRows(result.deals.map((d) => ({ ...d, source: FLIPP_SOURCE }))) : 0;
+  // This week's photos saved ready to show, last week's deleted (lib/dealPhotoStore.js).
+  fillDealPhotosLater();
   return {
     count: mine.length,
     photos: countPhotos(mine),
@@ -352,7 +355,9 @@ export function startFlyerScheduler({ onRenamed } = {}) {
     .then((r) => {
       if (r.changed > 0) console.log(`Linked ${r.changed} flyer lines to ${r.products} products.`);
     })
-    .catch((err) => console.error("Linking flyer lines to products failed:", err));
+    .catch((err) => console.error("Linking flyer lines to products failed:", err))
+    // Then a saved copy of every current deal's photo still missing one.
+    .then(() => fillDealPhotosLater());
   const tick = () =>
     Promise.all([
       runDueImports().catch((err) => {

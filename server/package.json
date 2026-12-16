@@ -20,7 +20,8 @@
     "cors": "^2.8.5",
     "express": "^4.21.0",
     "multer": "^2.0.0",
-    "resend": "^6.30.0"
+    "resend": "^6.30.0",
+    "sharp": "^0.34.5"
   },
   "devDependencies": {
     "prisma": "^5.20.0"
