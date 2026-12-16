@@ -618,3 +618,24 @@ test("each deal says whether to buy it, and Also on sale opens the other store's
   await dialog.getByRole("button", { name: "Maxi · $0.99/lb →" }).click();
   await expect(dialog.locator(".riso-deal-detail-name")).toHaveText("Wombat apples");
 });
+
+// Dec 16 2026: Metro's "Free with purchase" rice noodles (a price that can't be
+// read, alone in its card) broke the whole Flyers page.
+test("a deal whose price can't be read gets its card and the page still opens", async ({ page }) => {
+  const email = uniqueEmail();
+  await signUp(page, email);
+  const user = await prisma.user.findUniqueOrThrow({ where: { email } });
+  await seedChickenHistory(user.id);
+  await prisma.flyerDeal.create({
+    data: {
+      userId: user.id, store: "Metro", source: "Metro", category: "pantry",
+      item: "NOUILLES AU RIZ HAIKU | RICE NOODLES, 200-300 g", matchName: "rice noodles", price: "Free with purchase",
+      unitPrice: null, unitBasis: null, isCurrent: true, createdAt: realNow(),
+    },
+  });
+
+  await openFlyers(page);
+  await expect(page.getByText("Something went wrong")).toHaveCount(0);
+  await expect(card(page, "Chicken breast")).toBeVisible();
+  await expect(page.locator(".riso-ing-card").filter({ hasText: /rice noodles/i })).toBeVisible();
+});

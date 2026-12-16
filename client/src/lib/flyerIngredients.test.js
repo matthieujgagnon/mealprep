@@ -394,3 +394,13 @@ describe("a choice of other foods", () => {
     expect(list.find((g) => g.key === "ice cream#choice-c").name).toBe("Ice cream or other choices");
   });
 });
+
+describe("a food whose every flyer price couldn't be read", () => {
+  it("still makes its card instead of breaking the Flyers page", () => {
+    const deals = [deal(1, "Metro", "Clementines", null, null), deal(2, "IGA", "Clementines", null, null)];
+    const list = buildIngredients(deals, { storeOrder: ["Metro", "IGA"], today: new Date("2026-12-16T12:00:00Z") });
+    expect(list).toHaveLength(1);
+    expect(list[0].mainBasis).toBe(null);
+    expect(list[0].lo).toBe(null);
+  });
+});

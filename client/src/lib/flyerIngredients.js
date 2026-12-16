@@ -502,8 +502,10 @@ export function buildIngredients(deals, { store = null, storeOrder = [], today =
     const mainKind = most(all.map((d) => basisKind(tilePrice(d)?.basis)));
     // The basis the card's heading names ("cheapest per lb first"): the one
     // every ranked product uses, or none when they mix lb and 100 g.
-    const ranked = all.filter((d) => basisKind(tilePrice(d)?.basis) === mainKind);
-    const mainBasis = new Set(ranked.map((d) => tilePrice(d).basis)).size === 1 ? tilePrice(ranked[0]).basis : mainKind === "each" ? "each" : null;
+    // A deal whose price couldn't be read ("Free with purchase") has no
+    // tile price and is never ranked; a card of only those has no basis.
+    const ranked = mainKind ? all.filter((d) => basisKind(tilePrice(d)?.basis) === mainKind) : [];
+    const mainBasis = ranked.length && new Set(ranked.map((d) => tilePrice(d).basis)).size === 1 ? tilePrice(ranked[0]).basis : mainKind === "each" ? "each" : null;
     const priceOf = (d) => {
       const p = tilePrice(d);
       return p && basisKind(p.basis) === mainKind ? perGramOrMl(p) : Infinity;
