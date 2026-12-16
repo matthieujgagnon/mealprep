@@ -5,7 +5,7 @@
 // price history. Read through StatCan's Web Data Service (WDS).
 
 import { frenchToEnglish, isFoodWord, looksFrench, splitBilingual } from "./bilingual.js";
-import { PARTS, PREPARED, SMOKED_ANYWAY, packageSize } from "./priceCompare.js";
+import { PARTS, PREPARED, SMOKED_ANYWAY, oneBox, packageSize, toBaselineBasis } from "./priceCompare.js";
 
 const WDS = "https://www150.statcan.gc.ca/t1/wds/rest";
 export const STATCAN_TABLE = 18100245;
@@ -253,3 +253,26 @@ export function compareToBaseline(unitPrice, averagePrice) {
   const verdict = pct <= -25 ? "stock-up" : pct <= -10 ? "good" : pct <= 10 ? "normal" : "high";
   return { pct, verdict };
 }
+
+// The Quebec average that fits a deal, on the deal's own footing: { match,
+// factor }, where factor turns Statistics Canada's price into the deal's unit,
+// or null. A packaged food per 100 g / 100 mL is looked up per lb / per L. A
+// ready-made box (oneBox: a frozen pizza, a pâté) is compared box to box,
+// only when Statistics Canada's size is within a quarter of the box's: an
+// 840 g pizza is not their 390 g one (Matt, Dec 16 2026).
+export function quebecMatch(deal, compare, baselines) {
+  if (!compare) return null;
+  if (compare.basis === "each" && oneBox(deal)) {
+    const size = packageSize(deal.sizeText) || packageSize(deal.item) || packageSize(deal.matchName);
+    if (!size?.grams || size.range) return null;
+    const lbs = size.grams / G_PER_LB_SC;
+    const match = findBaseline({ ...deal, unitPrice: compare.price / lbs, unitBasis: "lb" }, baselines);
+    const theirs = match && baselineSize(match.product);
+    if (!theirs || Math.abs(theirs - size.grams) / size.grams > 0.25) return null;
+    return { match, factor: lbs };
+  }
+  const asQuebec = toBaselineBasis(compare);
+  const match = findBaseline({ ...deal, unitPrice: asQuebec.price, unitBasis: asQuebec.basis }, baselines);
+  return match ? { match, factor: asQuebec.factor } : null;
+}
+const G_PER_LB_SC = 453.59237;

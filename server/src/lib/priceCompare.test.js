@@ -115,3 +115,24 @@ describe("a frozen product's history", () => {
     expect(out.isNew).toBe(true);
   });
 });
+
+describe("ready-made boxes and garbled sizes (Matt, Dec 16 2026)", () => {
+  const mikes = { item: "PIZZA MIKES | MIKES FROZEN PIZZA, 7/840 g", unitPrice: 5.99, unitBasis: "each" };
+  it("reads \"7/840 g\" as an unknown size, never seven 840 g pizzas", () => {
+    expect(packageSize(mikes.item)).toBe(null);
+    expect(packageSize("YOGOURT, 16/100 g")).toEqual({ grams: 1600 });
+    expect(packageSize("COKE, 12/355 ml")).toEqual({ ml: 4260 });
+    expect(packageSize("Bacon, 2-175 g")).toEqual({ grams: 350 });
+  });
+  it("prices a frozen pizza, a pâté or a frozen meal by the box", () => {
+    expect(comparablePrice(mikes)).toEqual({ price: 5.99, basis: "each" });
+    expect(comparablePrice({ item: "Delissio rising crust pizza, 800 g", unitPrice: 7.99, unitBasis: "each" })).toEqual({ price: 7.99, basis: "each" });
+    expect(comparablePrice({ item: "PÂTÉ AU POULET | CHICKEN POT PIE, 800 g", unitPrice: 6.99, unitBasis: "each" }).basis).toBe("each");
+    expect(comparablePrice({ item: "MIKES FROZEN MEAL, 1 kg", unitPrice: 13.99, unitBasis: "each" }).basis).toBe("each");
+  });
+  it("still prices what goes into one per 100 g", () => {
+    expect(comparablePrice({ item: "Pizza sauce, 400 ml", unitPrice: 2, unitBasis: "each" }).basis).toBe("100mL");
+    expect(comparablePrice({ item: "Lasagna noodles, 500 g", unitPrice: 2, unitBasis: "each" }).basis).toBe("100g");
+    expect(comparablePrice({ item: "FROMAGE À PIZZA | PIZZA CHEESE, 320 g", unitPrice: 5, unitBasis: "each" }).basis).toBe("100g");
+  });
+});

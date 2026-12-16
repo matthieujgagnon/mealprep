@@ -322,7 +322,8 @@ export function DealDetailModal({ deal, onClose, onList, onToggleWatch, onOpenCi
   const unitText = comparePriceOf(deal) != null ? `${money(comparePriceOf(deal))}/${basisText(compareBasisOf(deal))}` : null;
   const quebecRange = deal.rangeSource === "quebec";
   // Skip the unit price when the printed price already says the same thing.
-  const unit = unitText && unitText.replace(/\s/g, "") !== localizePrice(deal.price).replace(/\s/g, "") ? unitText : null;
+  // A box priced by the box ("each") says it once, in the big price.
+  const unit = unitText && !(compareBasisOf(deal) === "each" && comparePriceOf(deal) === deal.unitPrice) && unitText.replace(/\s/g, "") !== localizePrice(deal.price).replace(/\s/g, "") ? unitText : null;
   // A manually uploaded flyer keeps its page; imported items have their own photo.
   const flyerPage =
     !deal.imageUrl && deal.source && !["Le Rabais", "Flipp"].includes(deal.source) ? api.flyerUploadImageUrl(deal.source) : null;

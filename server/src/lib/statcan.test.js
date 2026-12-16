@@ -262,3 +262,19 @@ describe("matching deals to the Quebec average", () => {
     expect(deal.baseline).toMatchObject({ basis: "lb", pct: -23 });
   });
 });
+
+describe("Quebec's average for a ready-made box", () => {
+  // Statistics Canada's frozen pizza is 390 g, stored per lb ($4.49 a box).
+  const pizza = { product: "Frozen pizza, 390 grams", item: "frozen pizza", unitBasis: "lb", price: 5.22, month: "2026-10", history: [{ month: "2026-09", price: 5.3 }, { month: "2026-10", price: 5.22 }] };
+  it("shows for a box close to its size, box to box", () => {
+    const [d] = attachBaselines([{ item: "Frozen pizza, 400 g", matchName: "frozen pizza", unitPrice: 3.99, unitBasis: "each" }], [pizza]);
+    expect(d.baseline.basis).toBe("each");
+    expect(d.baseline.price).toBeCloseTo(4.6, 1);
+  });
+  it("is left out for an 840 g box, or a size the flyer garbled", () => {
+    const [big] = attachBaselines([{ item: "Frozen pizza, 840 g", matchName: "frozen pizza", unitPrice: 5.99, unitBasis: "each" }], [pizza]);
+    const [garbled] = attachBaselines([{ item: "PIZZA MIKES | MIKES FROZEN PIZZA, 7/840 g", matchName: "frozen pizza", unitPrice: 5.99, unitBasis: "each" }], [pizza]);
+    expect(big.baseline).toBeUndefined();
+    expect(garbled.baseline).toBeUndefined();
+  });
+});

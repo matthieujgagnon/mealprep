@@ -12,7 +12,7 @@
 // same reading the price comparison uses (packageSize, packCount).
 import { brandsIn, brandsMentioned } from "./brands.js";
 import { fold, frenchToEnglish, looksFrench, splitBilingual } from "./bilingual.js";
-import { caseWord, formatSize, SIZE_RE } from "./dealTitle.js";
+import { caseWord, formatSize, implausiblePack, SIZE_RE } from "./dealTitle.js";
 
 const NUM = String.raw`\d+(?:[.,]\d+)?`;
 const UNIT = String.raw`kg|mg|g|gr|lbs?|oz|ml|l|litres?|liters?`;
@@ -29,6 +29,9 @@ function sizeOf(text) {
   const [, multi, from, to, unit] = m;
   // "16/100 g" is sixteen pots of 100 g, not a range from 16 to 100.
   const packs = to && !multi && /^\d{1,2}$/.test(from) && Number(from) >= 2 && /\d\s*\/\s*\d/.test(m[0]) && Number(to.replace(",", ".")) > Number(from);
+  // "7/840 g" is a garbled line (dealTitle.js implausiblePack): no size tag
+  // rather than a wrong one.
+  if (to && !multi && /\d\s*\/\s*\d/.test(m[0]) && /^\d{1,2}$/.test(from) && implausiblePack(from, to, unit)) return null;
   const en = packs ? formatSize(from, to, null, unit) : formatSize(multi, from, to, unit);
   const fr = en.replace(/(\d)\.(\d)/g, "$1,$2").replace(/-pack$/, " un.");
   if (BAG.test(t) && !/pack$/.test(en)) return { en: `${en} bag`, fr: `Sac de ${fr}` };
