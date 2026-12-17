@@ -10,7 +10,7 @@ import { requireAdmin, warnAboutAdminEmails } from "./lib/admin.js";
 import { authRouter } from "./routes/auth.js";
 import { recipesRouter } from "./routes/recipes.js";
 import { plannerRouter } from "./routes/planner.js";
-import { dealsRouter, forgetAllDeals } from "./routes/deals.js";
+import { dealsRouter, forgetAllDeals, warmDeals } from "./routes/deals.js";
 import { flyersRouter } from "./routes/flyers.js";
 import { grocerySectionsRouter } from "./routes/grocerySections.js";
 import { groceryCheckedRouter } from "./routes/groceryChecked.js";
@@ -116,7 +116,15 @@ process.on("unhandledRejection", (err) => {
 const port = process.env.PORT || 4000;
 const server = app.listen(port, () => {
   console.log(`Server running on http://localhost:${port}`);
-  startFlyerScheduler({ onRenamed: forgetAllDeals });
+  // After an import the week's deals are built for every account straight
+  // away, and once at start-up (or loaded from their saved copy), so nobody's
+  // first visit waits for them (routes/deals.js warmDeals).
+  startFlyerScheduler({ onRenamed: forgetAllDeals, onImported: () => warmDeals() });
+  // And every hour: a new day changes them ("ends tomorrow", the 6 months).
+  if (process.env.DEALS_WARM !== "off") {
+    setTimeout(() => warmDeals(), 20 * 1000).unref();
+    setInterval(() => warmDeals(), 60 * 60 * 1000).unref();
+  }
   warnAboutAdminEmails().catch((err) => console.error("Couldn't check ADMIN_EMAILS:", err));
   // Usage events older than 24 months are deleted, at start and once a day (lib/usage.js).
   const cleanUsage = () => cleanOldUsage().catch((err) => console.error("Couldn't delete old usage events:", err.message));

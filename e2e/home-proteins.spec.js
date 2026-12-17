@@ -279,6 +279,8 @@ test.describe("Proteins on sale: loading, nothing to show and a failed load", ()
       await new Promise((resolve) => setTimeout(resolve, 1500));
       await route.continue();
     });
+    // No copy of the last deals kept in this browser yet (lib/dealsStore.js).
+    await page.evaluate(() => localStorage.removeItem("mealprep-deals"));
     await page.reload();
     const loading = card(page).getByRole("status", { name: "Loading this week's flyers…" });
     await expect(loading).toBeVisible();

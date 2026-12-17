@@ -236,6 +236,9 @@ const MOCK_DEALS = [
 // or retires rows changes that signature, so it's never stale.
 const dealsCache = new Map(); // userId -> { sig, full, lite }
 const MAX_CACHED_USERS = 50;
+// GET /compare-prices, kept per account like the deals under the same
+// signature: about 16,000 past rows read and sorted on every Grocery visit otherwise.
+const comparePricesCache = new Map(); // userId -> { sig, body }
 
 async function dealsSignature(userId, scope) {
   const [groups, shared, base, fixes] = await Promise.all([
@@ -325,6 +328,37 @@ async function buildDeals(userId, scope, timer) {
   };
 }
 
+// A built answer as kept: the two strings sent, and the deals by id, read
+// from the full answer only when something asks (a detail view, the import check).
+function keptDeals(sig, full, lite, byId = null) {
+  let ids = byId;
+  return {
+    sig,
+    full,
+    lite,
+    get byId() {
+      if (!ids) {
+        const body = JSON.parse(full);
+        ids = body.isMockData ? null : new Map(body.deals.map((d) => [d.id, d]));
+      }
+      return ids;
+    },
+  };
+}
+
+function remember(userId, built) {
+  dealsCache.delete(userId);
+  dealsCache.set(userId, built);
+  if (dealsCache.size > MAX_CACHED_USERS) dealsCache.delete(dealsCache.keys().next().value);
+}
+
+// One build at a time for an account: Home, Grocery and Flyers opening
+// together wait for the same one instead of each starting its own.
+const building = new Map(); // userId -> { sig, promise }
+
+// The kept copy, else the copy saved in the database (DealsCache, so a
+// restart or a sleep of the server doesn't build them again), else a build,
+// saved for next time. Each only while the signature still matches.
 async function getDeals(userId, timer) {
   const scope = await flyerScope(userId);
   const sig = await dealsSignature(userId, scope);
@@ -334,20 +368,74 @@ async function getDeals(userId, timer) {
     timer.mark("cached");
     return kept;
   }
-  const built = { sig, ...(await buildDeals(userId, scope, timer)) };
-  dealsCache.delete(userId);
-  dealsCache.set(userId, built);
-  if (dealsCache.size > MAX_CACHED_USERS) dealsCache.delete(dealsCache.keys().next().value);
-  return built;
+  const running = building.get(userId);
+  if (running && running.sig === sig) return running.promise;
+  const promise = (async () => {
+    const saved = await prisma.dealsCache.findUnique({ where: { userId } }).catch(() => null);
+    if (saved && saved.sig === sig) {
+      timer.mark("saved");
+      const built = keptDeals(sig, saved.full, saved.lite);
+      remember(userId, built);
+      return built;
+    }
+    const fresh = await buildDeals(userId, scope, timer);
+    const built = keptDeals(sig, fresh.full, fresh.lite, fresh.byId ?? null);
+    remember(userId, built);
+    await prisma.dealsCache
+      .upsert({ where: { userId }, create: { userId, sig, full: fresh.full, lite: fresh.lite }, update: { sig, full: fresh.full, lite: fresh.lite } })
+      .catch((err) => console.error("Couldn't save the week's deals:", err.message));
+    return built;
+  })().finally(() => {
+    if (building.get(userId)?.promise === promise) building.delete(userId);
+  });
+  building.set(userId, { sig, promise });
+  return promise;
+}
+
+// Tests: drop the copies this server process keeps, as a restart does.
+export function forgetKeptDeals() {
+  dealsCache.clear();
+  comparePricesCache.clear();
 }
 
 // For a change the signature can't see (an edit to existing rows).
 export function forgetDeals(userId) {
   dealsCache.delete(userId);
+  comparePricesCache.delete(userId);
+  prisma.dealsCache.deleteMany({ where: { userId } }).catch(() => {});
 }
 
 export function forgetAllDeals() {
   dealsCache.clear();
+  comparePricesCache.clear();
+  prisma.dealsCache.deleteMany({}).catch(() => {});
+  warmDealsSoon();
+}
+
+// Builds (or loads) the week's deals for every account that has opened
+// Flyers, one after the other, so the first visit after a start-up, an import
+// or a new day doesn't wait for them. Never fails; a second call while one
+// runs waits for it.
+let warming = null;
+export function warmDeals() {
+  if (warming) return warming;
+  warming = (async () => {
+    const accounts = await prisma.flyerSettings.findMany({ select: { userId: true } }).catch(() => []);
+    for (const { userId } of accounts) {
+      await getDeals(userId, stageTimer()).catch((err) => console.error("Couldn't prepare the week's deals:", err.message));
+    }
+  })().finally(() => {
+    warming = null;
+  });
+  return warming;
+}
+
+let warmTimer = null;
+function warmDealsSoon(ms = 5000) {
+  if (process.env.DEALS_WARM === "off") return;
+  clearTimeout(warmTimer);
+  warmTimer = setTimeout(() => warmDeals(), ms);
+  warmTimer.unref?.();
 }
 
 // This week's deals as GET /api/deals builds them (for the import check).
@@ -405,19 +493,27 @@ export function latestPerStore(rows) {
 // kind of product (lib/statcan.js), the estimate when a store has never had
 // the item in a flyer.
 dealsRouter.get("/compare-prices", async (req, res) => {
+  const scope = await flyerScope(req.userId);
+  const sig = await dealsSignature(req.userId, scope);
+  const kept = comparePricesCache.get(req.userId);
+  if (kept && kept.sig === sig) return res.type("json").send(kept.body);
   const cutoff = new Date(Date.now() - SIX_MONTHS_MS);
   const [rows, baselines] = await Promise.all([
     prisma.flyerDeal.findMany({
-      where: { ...pastWhere(req.userId, await flyerScope(req.userId)), unitPrice: { not: null }, unitBasis: { not: null }, createdAt: { gte: cutoff } },
+      where: { ...pastWhere(req.userId, scope), unitPrice: { not: null }, unitBasis: { not: null }, createdAt: { gte: cutoff } },
       orderBy: { createdAt: "desc" },
       select: { id: true, store: true, item: true, matchName: true, price: true, unitPrice: true, unitBasis: true, imageUrl: true, createdAt: true },
     }),
     loadBaselines(),
   ]);
-  res.json({
+  const body = JSON.stringify({
     lastSeen: latestPerStore(rows),
     quebec: baselines.map((b) => ({ product: b.product, productFr: b.productFr || null, item: b.item, unitBasis: b.unitBasis, price: b.price, month: b.month })),
   });
+  comparePricesCache.delete(req.userId);
+  comparePricesCache.set(req.userId, { sig, body });
+  if (comparePricesCache.size > MAX_CACHED_USERS) comparePricesCache.delete(comparePricesCache.keys().next().value);
+  res.type("json").send(body);
 });
 
 // GET /api/deals/:id - one current deal with its full history, for a

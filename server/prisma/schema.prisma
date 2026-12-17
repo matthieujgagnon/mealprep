@@ -343,6 +343,19 @@ model FlyerDeal {
 // address, shared by every deal and account that uses it. Filled after each
 // import and at start-up for this week's deals; a photo no current deal uses
 // is deleted then too, so only this week's photos are kept.
+// The week's deals as GET /api/deals last built them for an account
+// (routes/deals.js getDeals): kept so a restart or a sleep of the server
+// doesn't build them again, which takes seconds. Used only while `sig` (how
+// many deal rows, the newest, the fixes, the day) still matches; an import or
+// a fix changes it, and forgetDeals/forgetAllDeals clear the copies.
+model DealsCache {
+  userId    String   @id // no relation: a copy of shared flyer data, not the person's own; deleting an account deletes it (routes/admin.js)
+  sig       String
+  full      String // the answer with each deal's history, as sent
+  lite      String // ?lite=1: without the monthly bars
+  updatedAt DateTime @updatedAt
+}
+
 model DealPhoto {
   url       String   @id // the photo's address, exactly as FlyerDeal.imageUrl has it
   type      String // the saved copy's type, e.g. "image/webp"
