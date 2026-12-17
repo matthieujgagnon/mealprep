@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { dealVerdict } from "../lib/flyerIngredients.js";
 import { findDealsFor } from "../lib/similarRecipes.js";
-import { lowestProteinPrice, proteinPicks, proteinProduct, proteinRows, recipesUsingProtein } from "../lib/proteins.js";
+import { lowestProteinPrice, proteinCuts, proteinPicks, proteinProduct, proteinRows, recipesUsingProtein } from "../lib/proteins.js";
 import { useIsPhone } from "../hooks/useIsPhone.js";
 import { DealPhoto } from "./FlyerDeals.jsx";
 import { DealDetailHost } from "./SaleTag.jsx";
@@ -269,20 +269,29 @@ export function ProteinsOnSale({
               <ProteinMark protein={opened.protein} size={24} />
               {t("proteins.sheetTitle", { kind: opened.protein.label })}
             </h2>
-            <ul className="riso-protein-products">
-              {opened.products.map((deal, i) => (
-                <ProductCard
-                  key={deal.id}
-                  deal={deal}
-                  best={i === 0 && opened.status === "deal"}
-                  protein={opened.protein}
-                  listed={!!listedName(proteinProduct(deal))}
-                  busy={busyId === deal.id}
-                  onOpen={() => setDealId(deal.id)}
-                  onToggleList={() => toggleOnList(deal)}
-                />
-              ))}
-            </ul>
+            {proteinCuts(opened.products, opened.protein.id).map((cut) => (
+              <section key={cut.id} className="riso-protein-cut" aria-label={cut.label || undefined}>
+                {cut.label && (
+                  <h3 className="riso-protein-cut-title">
+                    {cut.label} <span>{cut.products.length}</span>
+                  </h3>
+                )}
+                <ul className="riso-protein-products">
+                  {cut.products.map((deal) => (
+                    <ProductCard
+                      key={deal.id}
+                      deal={deal}
+                      protein={opened.protein}
+                      best={deal.id === opened.products[0]?.id && opened.status === "deal"}
+                      listed={!!listedName(proteinProduct(deal))}
+                      busy={busyId === deal.id}
+                      onOpen={() => setDealId(deal.id)}
+                      onToggleList={() => toggleOnList(deal)}
+                    />
+                  ))}
+                </ul>
+              </section>
+            ))}
             <div className="riso-protein-sheet-foot">
               {using.length > 0 ? (
                 <button type="button" className="riso-protein-link" onClick={() => {

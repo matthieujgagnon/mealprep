@@ -465,3 +465,32 @@ describe("party food and ready dishes aren't proteins to cook with", () => {
     expect(proteinOf(deal("Rôti de filet mignon de boeuf", "meat"))?.id).toBe("beef");
   });
 });
+
+describe("a kind's pop-up by cut", () => {
+  const chicken = (item) => deal(item, "meat");
+  it("puts breasts, thighs, tenders, drumsticks and legs each together, best first, other last", async () => {
+    const { proteinCuts, cutOf } = await import("./proteins.js");
+    const products = [
+      chicken("Poitrines de poulet désossées | Boneless chicken breasts"),
+      chicken("Hauts de cuisses de poulet | Chicken thighs"),
+      chicken("Poulet de grain Naturalia | Grain-fed chicken, 2 kg"),
+      chicken("Poitrine de poulet marinée | Marinated chicken breast"),
+      chicken("Lanières de poulet 8 morceaux | Chicken tenders 8 pieces"),
+      chicken("Pilons de poulet | Chicken drumsticks"),
+      chicken("Cuisses de poulet avec dos | Chicken legs with back"),
+      chicken("Poulet halal"),
+    ];
+    expect(cutOf(products[1], "chicken")).toBe("thighs");
+    expect(cutOf(products[6], "chicken")).toBe("legs");
+    const cuts = proteinCuts(products, "chicken");
+    expect(cuts.map((c) => c.id)).toEqual(["breasts", "thighs", "whole", "tenders", "drumsticks", "legs", "other"]);
+    expect(cuts[0].products).toHaveLength(2);
+  });
+
+  it("a kind with one cut is one section with no heading", async () => {
+    const { proteinCuts } = await import("./proteins.js");
+    const cuts = proteinCuts([chicken("Chicken breasts"), chicken("Halal chicken breasts")], "chicken");
+    expect(cuts).toHaveLength(1);
+    expect(cuts[0].label).toBeNull();
+  });
+});

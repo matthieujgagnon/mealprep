@@ -321,6 +321,79 @@ function quebecText(deal) {
   return { text: t("proteins.qcNear"), good: false };
 }
 
+// The cuts inside a kind, so its pop-up shows breasts together, thighs
+// together, and so on (Matt, Dec 17 2026). The first cut whose words the
+// name has wins, so the narrower ones come first ("hauts de cuisses" are
+// thighs before "cuisses" are legs). A product that names none is "other".
+const CUTS = {
+  chicken: [
+    ["tenders", /\b(tenders?|strips?|lanieres?|aiguillettes?)\b/],
+    ["wings", /\b(wings?|ailes?|ailerons?)\b/],
+    ["drumsticks", /\b(drumsticks?|pilons?)\b/],
+    ["thighs", /\b(thighs?|hauts? de cuisses?)\b/],
+    ["legs", /\b(legs?|cuisses?)\b/],
+    ["breasts", /\b(breasts?|poitrines?|escalopes?|cutlets?)\b/],
+    ["ground", /\b(ground|hache?e?s?)\b/],
+    ["whole", /\b(whole|entiers?|cornish|poussins?|poulet de grain|grain-? ?fed chicken)\b/],
+  ],
+  beef: [
+    ["ground", /\b(ground|hache?e?s?)\b/],
+    ["stew", /\b(stew(ing)?|ragout|cubes?)\b/],
+    ["roasts", /\b(roasts?|roti|rotis|filet mignon|tenderloin)\b/],
+    ["steaks", /\b(steaks?|bifteck|bavette|flap|faux-filet|ribeye|sirloin|surlonge|pinwheels?|rosettes?)\b/],
+  ],
+  pork: [
+    ["ground", /\b(ground|hache?e?s?)\b/],
+    ["chops", /\b(chops?|cotelettes?)\b/],
+    ["tenderloin", /\b(tenderloins?|filets? de porc)\b/],
+    ["ribs", /\b(ribs?|cotes?)\b/],
+    ["roasts", /\b(roasts?|roti|rotis|shoulder|epaule|loin|longe|picnic|hocks?|jarrets?|osso buco)\b/],
+  ],
+  fish: [
+    ["salmon", /\b(salmon|saumon)\b/],
+    ["trout", /\b(trout|truite|steelhead|arctic char|omble)\b/],
+    ["tilapia", /\b(tilapia)\b/],
+    ["cod", /\b(cod|morue|haddock|aiglefin|pollock|goberge|sole)\b/],
+    ["tuna", /\b(tuna|thon)\b/],
+  ],
+  seafood: [
+    ["shrimp", /\b(shrimps?|prawns?|crevettes?)\b/],
+    ["scallops", /\b(scallops?|petoncles?)\b/],
+    ["mussels", /\b(mussels?|moules)\b/],
+    ["lobster", /\b(lobsters?|homards?|crabs?|crabes?)\b/],
+  ],
+  turkey: [
+    ["ground", /\b(ground|hache?e?s?)\b/],
+    ["breasts", /\b(breasts?|poitrines?)\b/],
+    ["whole", /\b(whole|entiers?|young turkey|jeune dindon)\b/],
+  ],
+  "lamb-veal": [
+    ["lamb", /\b(lamb|agneau)\b/],
+    ["veal", /\b(veal|veau)\b/],
+  ],
+};
+
+export function cutOf(deal, kindId) {
+  const text = foldText(`${deal?.matchName || ""} ${deal?.item || ""}`).replace(/œ/g, "oe");
+  for (const [id, re] of CUTS[kindId] || []) if (re.test(text)) return id;
+  return "other";
+}
+
+// A kind's products by cut: [{ id, label, products }], each cut where its
+// best product is in the list given (best first), "other" last. One cut, or a
+// kind we don't split (tofu), is one section with no label.
+export function proteinCuts(products, kindId) {
+  const byCut = new Map();
+  for (const deal of products || []) {
+    const id = cutOf(deal, kindId);
+    if (!byCut.has(id)) byCut.set(id, []);
+    byCut.get(id).push(deal);
+  }
+  if (byCut.size <= 1) return [{ id: "all", label: null, products: [...(products || [])] }];
+  const cuts = [...byCut.entries()].map(([id, list]) => ({ id, label: t(`proteins.cuts.${id}`), products: list }));
+  return [...cuts.filter((c) => c.id !== "other"), ...cuts.filter((c) => c.id === "other")];
+}
+
 // Home's card (Matt's pick B, Dec 13 2026): the three biggest savings as
 // pictures, then every other kind as a chip. `picks` are rows with a real
 // sale, the biggest saving first (the sale % on its pill, then the lowest

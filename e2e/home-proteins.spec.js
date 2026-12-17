@@ -242,9 +242,8 @@ test.describe("Proteins on sale on a phone", () => {
     const dialog = sheet(page, "Chicken on sale");
     await expect(dialog).toHaveClass(/riso-sheet/);
     const cards = dialog.locator(".riso-protein-product");
-    // Two across: side by side, inside the screen (read together, as the sheet slides up).
-    const pair = () => cards.evaluateAll((els) => els.slice(0, 2).map((el) => el.getBoundingClientRect()));
-    await expect.poll(async () => { const [a, b] = await pair(); return Math.round(a.top) === Math.round(b.top) && b.right <= 390 && b.left > a.left; }).toBe(true);
+    // Two across: each card is under half the screen and inside it (read as the sheet slides up).
+    await expect.poll(() => cards.first().evaluate((el) => { const r = el.getBoundingClientRect(); return r.width < 195 && r.right <= 390; })).toBe(true);
     const add = cards.first().locator(".riso-protein-list-btn");
     await expect(add).toHaveText("+ List");
     expect((await add.boundingBox()).height).toBeGreaterThanOrEqual(40);
