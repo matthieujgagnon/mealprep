@@ -23,12 +23,15 @@ import { t } from "../i18n/index.js";
 // the Cookbook / Imported buttons with the Time and Sort menus, one row of chips
 // (Tout, Rapide, Repas ▾, Protéine ▾), then the two sections one under the other:
 // the Cookbook as a bento grid of photo tiles, and Imported, underneath, as the
-// plain grid of photo cards (two across on a phone). Search and every filter
-// apply to both. The two buttons scroll to their section.
+// plain grid of photo cards (two across on a phone). The two tabs show one
+// section at a time, and the chips and menus filter inside it. A search looks in
+// both: while there is one, the two sections show one under the other with their
+// match counts, and the tabs jump to each.
 
 const SORTS = ["recent", "fewest", "quickest"];
 const SCROLL_GAP = 12; // px between the top of the screen (or the pinned header) and a section's heading after a jump
 const SOURCES = ["cookbook", "imported"];
+const TAB_KEY = "recipes-tab"; // the tab picked last, kept while the app is open
 const sourceOf = (recipe) => (recipe.inCookbook ? "cookbook" : "imported");
 
 // The Meal menu is single-choice: the page's one `filter` (which Home's "See
@@ -92,9 +95,12 @@ export function Recipes({
   onToast,
 }) {
   const phone = useIsPhone();
-  // Cookbook and Imported are two sections of one page. The two buttons above them
-  // scroll to their section, and the lit one (`tab`) is the section being looked at.
-  const [tab, setTab] = useState("cookbook");
+  // Cookbook and Imported are two tabs: one shows at a time. While searching, both
+  // show (a search looks everywhere), and the tabs scroll to their section instead.
+  const [tab, setTab] = useState(() => (sessionStorage.getItem(TAB_KEY) === "imported" ? "imported" : "cookbook"));
+  useEffect(() => {
+    sessionStorage.setItem(TAB_KEY, tab);
+  }, [tab]);
   const cookbookRef = useRef(null);
   const importedRef = useRef(null);
   const sectionRef = { cookbook: cookbookRef, imported: importedRef };
@@ -174,6 +180,9 @@ export function Recipes({
   const shown = Object.fromEntries(SOURCES.map((id) => [id, visible.filter((r) => sourceOf(r) === id)]));
 
   const tabCounts = Object.fromEntries(SOURCES.map((id) => [id, allRecipes.filter((r) => sourceOf(r) === id).length]));
+  // A search shows both sections; otherwise only the picked tab's. The count line counts what shows.
+  const showSources = searching ? SOURCES : [tab];
+  const counted = searching ? visible : shown[tab];
   const makeableCount = allRecipes.filter((r) => info.get(r.id).ready && isMakeableMeal(r, includeSides)).length;
   const expiringCount = allRecipes.filter((r) => info.get(r.id).expiring).length;
 
@@ -206,12 +215,13 @@ export function Recipes({
   }
   function pickTab(id) {
     setTab(id);
-    scrollToSection(id);
+    if (searching) scrollToSection(id);
   }
 
-  // The lit button follows the page as it scrolls: Imported once its heading is in the
-  // top part of the screen (or the page is scrolled to the end), the Cookbook before.
+  // While searching, the lit tab follows the page as it scrolls: Imported once its heading
+  // is in the top part of the screen (or the page is scrolled to the end), the Cookbook before.
   useEffect(() => {
+    if (!searching) return undefined;
     const follow = () => {
       const imported = importedRef.current;
       if (!imported) return;
@@ -221,11 +231,12 @@ export function Recipes({
     };
     window.addEventListener("scroll", follow, { passive: true });
     return () => window.removeEventListener("scroll", follow);
-  }, []);
+  }, [searching]);
 
   useEffect(() => {
     if (!jump) return;
-    pickTab(jump.id);
+    setTab(jump.id);
+    scrollToSection(jump.id);
     setJump(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [jump]);
@@ -320,13 +331,17 @@ export function Recipes({
     <PillMenu key={m.id} {...m} phone={phone} openLeft={phone && i % 2 === 0} open={menu === m.id} onToggle={toggleMenu} />
   ));
 
-  const countText = filtered
+  const countText = searching
     ? visible.length === 1
-      ? t("recipes.d.matchOne")
-      : t("recipes.d.matchMany", { count: visible.length })
-    : visible.length === 1
-      ? t("recipes.d.countOne")
-      : t("recipes.d.countMany", { count: visible.length });
+      ? t("recipes.d.searchOne")
+      : t("recipes.d.searchMany", { count: visible.length })
+    : filtered
+      ? counted.length === 1
+        ? t("recipes.d.matchOne")
+        : t("recipes.d.matchMany", { count: counted.length })
+      : counted.length === 1
+        ? t("recipes.d.countOne")
+        : t("recipes.d.countMany", { count: counted.length });
 
   return (
     <div className="riso-theme riso-recipes rv2" data-theme="light">
@@ -393,7 +408,7 @@ export function Recipes({
 
       <HintStrip
         userId={user.id}
-        screenKey="recipes-v5"
+        screenKey="recipes-v6"
         items={[t("recipes.d.hint1"), t("recipes.d.hint2"), t("recipes.d.hint3"), t("recipes.d.hint4")]}
       />
 
@@ -408,7 +423,7 @@ export function Recipes({
               onClick={() => pickTab(id)}
             >
               {t(`recipes.sources.${id}`)}
-              <span className="rv2-tab-count">{tabCounts[id]}</span>
+              <span className="rv2-tab-count">{searching ? shown[id].length : tabCounts[id]}</span>
             </button>
           ))}
         </nav>
@@ -447,12 +462,13 @@ export function Recipes({
         )}
       </div>
 
-      {SOURCES.map((id) => {
+      {showSources.map((id) => {
         const list = shown[id];
         const layout = bentoLayout(list.length);
         return (
           <section key={id} id={`recipes-${id}`} ref={sectionRef[id]} className="rv2-section" aria-labelledby={`recipes-${id}-title`}>
-            <div className="rv2-section-head">
+            {/* The heading only while searching: otherwise the lit tab already names the section. */}
+            <div className={`rv2-section-head${searching ? "" : " riso-pill-sr"}`}>
               <h2 id={`recipes-${id}-title`} className="rv2-section-title">
                 {t(`recipes.sources.${id}`)}
               </h2>
