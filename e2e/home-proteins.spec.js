@@ -229,7 +229,7 @@ test.describe("Proteins on sale on a wide screen", () => {
 test.describe("Proteins on sale on a phone", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("the pictures scroll sideways inside the card, the page doesn't; a kind opens as a bottom sheet with round + buttons", async ({ page }) => {
+  test("the pictures scroll sideways inside the card, the page doesn't; a kind opens as a bottom sheet of cards, two across, each with its own + List", async ({ page }) => {
     await seedAndLoad(page);
     await onScreenTwo(page);
     const list = card(page).locator(".riso-protein-picks");
@@ -241,13 +241,15 @@ test.describe("Proteins on sale on a phone", () => {
     await pick(page, "Chicken").click();
     const dialog = sheet(page, "Chicken on sale");
     await expect(dialog).toHaveClass(/riso-sheet/);
-    const add = dialog.locator(".riso-protein-list-btn").first();
-    await expect(add).toHaveText("+");
-    const box = await add.boundingBox();
-    expect(Math.round(box.width)).toBe(44);
-    expect(Math.round(box.height)).toBe(44);
+    const cards = dialog.locator(".riso-protein-product");
+    // Two across: side by side, inside the screen (read together, as the sheet slides up).
+    const pair = () => cards.evaluateAll((els) => els.slice(0, 2).map((el) => el.getBoundingClientRect()));
+    await expect.poll(async () => { const [a, b] = await pair(); return Math.round(a.top) === Math.round(b.top) && b.right <= 390 && b.left > a.left; }).toBe(true);
+    const add = cards.first().locator(".riso-protein-list-btn");
+    await expect(add).toHaveText("+ List");
+    expect((await add.boundingBox()).height).toBeGreaterThanOrEqual(40);
     await add.click();
-    await expect(add).toHaveText("✓");
+    await expect(add).toHaveText("✓ On list");
   });
 
   test("in French everything fits: the pictures, the chips, the sheet and the page", async ({ page }) => {

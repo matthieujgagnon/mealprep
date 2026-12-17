@@ -59,46 +59,44 @@ function PickTile({ row, best, onOpen }) {
   );
 }
 
-// One product in a kind's pop-up: a row (photo, store, name, regular price and
-// end day, price and % off) that opens the deal card, and its own list button.
-function ProductRow({ deal, protein, listed, busy, isPhone, onOpen, onToggleList }) {
+// One product in a kind's pop-up, as a card like the three pictures (Matt,
+// Dec 17 2026: cards suit main proteins better than rows): the photo with its
+// % off on a sticker, the store, the name, the regular price and end day, the
+// price, then its own list button. The card opens the deal card; the first
+// (the best buy) gets the green shadow.
+function ProductCard({ deal, protein, best, listed, busy, onOpen, onToggleList }) {
   const facts = proteinProduct(deal);
   const verdict = facts.off ? null : dealVerdict(deal);
   const sub = [facts.regular && t("proteins.regular", { price: facts.regular }), facts.ends && t("proteins.ends", { when: facts.ends })]
     .filter(Boolean)
     .join(" · ");
   return (
-    <li className="riso-protein-product">
+    <li className={`riso-protein-product${best ? " best" : ""}`}>
       <button type="button" className="riso-protein-product-open" onClick={onOpen}>
         <span className="riso-protein-product-photo">
-          <DealPhoto deal={deal} fill emoji={photoMark(protein, 24)} />
+          <DealPhoto deal={deal} fill emoji={photoMark(protein, 36)} />
+          {facts.off && <span className="riso-protein-off">{facts.off}</span>}
         </span>
         <span className="riso-protein-product-text">
           <span className="riso-protein-product-store">{facts.store}</span>
           <span className="riso-protein-product-name">{facts.name}</span>
-          {sub && !isPhone && <span className="riso-protein-product-sub">{sub}</span>}
-        </span>
-        <span className="riso-protein-product-right">
+          {sub && <span className="riso-protein-product-sub">{sub}</span>}
           <span className="riso-protein-product-price">
             {facts.amount}
             {facts.unit && <small>{facts.unit}</small>}
           </span>
-          {facts.off ? (
-            <span className="riso-protein-off">{facts.off}</span>
-          ) : (
-            verdict && <span className="riso-protein-unsure">{verdict.label}</span>
-          )}
+          {verdict && <span className="riso-protein-unsure">{verdict.label}</span>}
         </span>
       </button>
       <button
         type="button"
-        className={`riso-protein-list-btn${listed ? " listed" : ""}${isPhone ? " round" : ""}`}
+        className={`riso-protein-list-btn${listed ? " listed" : ""}`}
         aria-busy={busy}
         aria-pressed={listed}
         aria-label={listed ? t("proteins.onListAria", { name: facts.name }) : t("proteins.addAria", { name: facts.name })}
         onClick={onToggleList}
       >
-        {isPhone ? (listed ? "✓" : "+") : listed ? t("proteins.onList") : t("proteins.addShort")}
+        {listed ? t("proteins.onList") : t("proteins.addShort")}
       </button>
     </li>
   );
@@ -272,12 +270,12 @@ export function ProteinsOnSale({
               {t("proteins.sheetTitle", { kind: opened.protein.label })}
             </h2>
             <ul className="riso-protein-products">
-              {opened.products.map((deal) => (
-                <ProductRow
+              {opened.products.map((deal, i) => (
+                <ProductCard
                   key={deal.id}
                   deal={deal}
+                  best={i === 0 && opened.status === "deal"}
                   protein={opened.protein}
-                  isPhone={isPhone}
                   listed={!!listedName(proteinProduct(deal))}
                   busy={busyId === deal.id}
                   onOpen={() => setDealId(deal.id)}
