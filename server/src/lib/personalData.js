@@ -217,12 +217,12 @@ export function reportFileName(email, now = new Date()) {
 // cascades), and one line in PrivacyRequest with the kind and the date only,
 // no name or email, so it can be shown that requests were handled. Signs the
 // person out everywhere (their sessions go too). Returns false when there was
-// no such account. Their saved copy of the week's deals (DealsCache, shared
-// flyer data with no link to the account) goes in the same save.
+// no such account. The saved copy of the week's deals built from their own
+// uploads (DealsCache "own:<id>") goes in the same save.
 export async function deleteAccount(userId, db = prisma) {
   try {
     await db.$transaction([
-      db.dealsCache.deleteMany({ where: { userId } }),
+      db.dealsCache.deleteMany({ where: { key: `own:${userId}` } }),
       db.user.delete({ where: { id: userId } }),
       db.privacyRequest.create({ data: { kind: "delete" } }),
     ]);
