@@ -138,7 +138,9 @@ const NOT_RAW = new RegExp(
       "sliced meats?", "viandes? tranchees?", "salami", "pepperoni", "prosciutto", "lasagna", "lasagne", "pizza", "dinners?", "combos?",
       "platters?", "plateaux?", "soups?", "soupes?", "sauces?", "broth", "bouillon", "gravy", "salads?", "salades?", "sandwich(?:es)?",
       "wraps?", "spread", "canned", "conserve", "flaked", "pouch", "sushi", "wellington", "stuffed", "farcie?s?", "kebabs?", "souvlaki",
-      "dumplings?", "noodles?", "pet", "cat", "dog", "chien", "chat", "treats?", "gateries", "jerky", "pogo", "rillettes", "creton", "shaved", "emincee?s?", "cold cuts",
+      "dumplings?", "noodles?", "pet",
+      // Party food and ready dishes, not something to cook a meal from (Matt, Dec 17 2026: a shrimp ring isn't a meal).
+      "rings?", "couronnes?", "anneaux?", "cocktail", "fried", "frite?s?", "general tao", "meatballs?", "boulettes", "poke", "cat", "dog", "chien", "chat", "treats?", "gateries", "jerky", "pogo", "rillettes", "creton", "shaved", "emincee?s?", "cold cuts",
     ].join("|") +
     ")\\b"
 );

@@ -443,3 +443,25 @@ describe("Home's three biggest savings (proteinPicks)", () => {
     expect(lowestProteinPrice(chicken)).toBe("$1.99/lb");
   });
 });
+
+describe("party food and ready dishes aren't proteins to cook with", () => {
+  it("leaves out shrimp rings, fried chicken, General Tao, meatballs and poke", () => {
+    for (const name of [
+      "Couronne de crevettes blanches du Pacifique Irrésistible | Irresistible Pacific white shrimp ring, 312 g",
+      "Demi-couronne de crevettes blanches du Pacifique",
+      "Shrimp cocktail, 340 g",
+      "Poulet frit PC | Fried chicken, 9 pieces",
+      "Poulet Général Tao Kim Lam, 400 g",
+      "Boulettes de porc | Pork meatballs, 350 g",
+      "Saumon à poké | Frozen salmon poke, 400 g",
+    ]) {
+      expect(proteinOf(deal(name, "seafood"))).toBeNull();
+    }
+  });
+
+  it("keeps raw shrimp, wings and plain cuts", () => {
+    expect(proteinOf(deal("Crevettes papillons | Butterflied shrimp, 340 g", "seafood"))?.id).toBe("seafood");
+    expect(proteinOf(deal("Frozen chicken wings, 550 g", "meat"))?.id).toBe("chicken");
+    expect(proteinOf(deal("Rôti de filet mignon de boeuf", "meat"))?.id).toBe("beef");
+  });
+});
