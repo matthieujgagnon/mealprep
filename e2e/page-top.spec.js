@@ -4,7 +4,7 @@ import { PrismaClient } from "@prisma/client";
 // Fix batch 7: every page opens at its top. Opening a page from the header (a tab, the
 // app name, Back and Forward) starts it at the top, and Home on its first screen;
 // tapping the tab you are already on scrolls that page smoothly back up. The scrolls
-// that are on purpose (Recipes' section buttons, Flyers' Jump to and back-to-top, a link
+// that are on purpose (Recipes' tabs while searching, Flyers' Jump to and back-to-top, a link
 // that opens a page at a given spot) are not touched.
 
 const prisma = new PrismaClient();
@@ -186,16 +186,20 @@ test.describe("the scrolls that are on purpose stay", () => {
     expect(await scrollY(page)).toBeGreaterThan(100); // it scrolled to the banner, not to the top
   });
 
-  test("Recipes' Imported button still scrolls on its own page, and Flyers then opens at its top", async ({ page }) => {
+  test("Recipes' Imported tab still scrolls on its own page while searching, and Flyers then opens at its top", async ({ page }) => {
     await signUpWithRecipes(page, 12);
     // A recipe in Imported (it has a source link) so that section has a heading to jump to.
-    await page.request.post("/api/recipes", {
+    const made = await page.request.post("/api/recipes", {
       data: { title: "Imported one", ingredients: [{ name: "flour" }], instructions: ["Cook it."], sourceUrl: "https://example.com/imported-one" },
-    });
+    }).then((r) => r.json());
+    await page.request.put(`/api/recipes/${made.id}`, { data: { inCookbook: false } });
     await page.reload();
     await tab(page, "recipes").click();
     await expect(page.locator(".rpc").first()).toBeVisible();
     expect(await scrollY(page)).toBe(0);
+    // A search shows both sections; the tab then scrolls to its own.
+    await page.locator(".riso-recipes-searchbar input").fill("e");
+    await expect(page.locator("#recipes-imported .rpc")).toHaveCount(1);
     await page.locator(".rv2-tabs").getByRole("button", { name: /^Imported/ }).click();
     await expect.poll(() => scrollY(page)).toBeGreaterThan(100);
 

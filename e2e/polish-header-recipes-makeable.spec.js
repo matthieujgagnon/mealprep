@@ -204,7 +204,7 @@ test.describe("Recipes", () => {
     await expect(page.locator(".rpc-title")).toHaveText(["Pancakes", "Lunch wrap", "Chicken curry"]);
   });
 
-  test("Cookbook and Imported are two sections with their own counts, one under the other", async ({ page }) => {
+  test("Cookbook and Imported are two tabs with their own counts, one shown at a time", async ({ page }) => {
     const userId = await signUp(page);
     await recipe(page, "Grandma's lasagna", "dinner", ["pasta"]); // by hand: Cookbook
     await prisma.recipe.create({
@@ -213,9 +213,11 @@ test.describe("Recipes", () => {
     await page.reload();
     await page.getByRole("button", { name: "Recipes", exact: true }).click();
 
-    const tabs = page.getByRole("navigation", { name: "Go to Cookbook or Imported" });
+    const tabs = page.getByRole("navigation", { name: "Show Cookbook or Imported" });
     await expect(tabs.getByRole("button")).toHaveText([/Cookbook\s*1/, /Imported\s*1/]);
     await expect(page.locator("#recipes-cookbook .rpc-title")).toHaveText(["Grandma's lasagna"]);
+    await expect(page.locator("#recipes-imported")).toHaveCount(0);
+    await tabs.getByRole("button", { name: /^Imported/ }).click();
     await expect(page.locator("#recipes-imported .rpc-title")).toHaveText(["Imported pad thai"]);
 
     // An import can be moved to the Cookbook from its editor.
@@ -236,7 +238,7 @@ test.describe("Recipes", () => {
 test.describe("Recipes Meal menu", () => {
   test.use({ viewport: { width: 1280, height: 1000 } });
 
-  test("the Meal menu counts what the other filters leave across both sections, and Clear filters resets", async ({ page }) => {
+  test("the Meal menu counts what the other filters leave in the shown tab, and Clear filters resets", async ({ page }) => {
     const userId = await signUp(page);
     await recipe(page, "Chicken curry", "dinner", ["chicken"], { prepTimeMinutes: 30 });
     await recipe(page, "Pasta bake", "dinner", ["pasta"], { prepTimeMinutes: 90 });
@@ -252,9 +254,9 @@ test.describe("Recipes Meal menu", () => {
     const all = chips.getByRole("button", { name: "All", exact: true });
     const meal = chips.getByRole("button", { name: /^MEAL/ });
     const option = (name) => page.getByRole("option", { name });
-    await expect(page.locator(".rv2-count")).toHaveText("5 RECIPES"); // four in the Cookbook, one imported
+    await expect(page.locator(".rv2-count")).toHaveText("4 RECIPES"); // the Cookbook tab; one more is imported
     await meal.click();
-    await expect(option(/^All · 5$/)).toBeVisible();
+    await expect(option(/^All · 4$/)).toBeVisible();
     await expect(option(/^Breakfast · 1$/)).toBeVisible();
     await expect(option(/^Supper · 2$/)).toBeVisible();
     await expect(option(/^Sides · 1$/)).toBeVisible();
@@ -277,22 +279,23 @@ test.describe("Recipes Meal menu", () => {
 
     // Clear filters: everything back, the sort stays.
     await page.getByRole("button", { name: "Clear filters" }).click();
-    await expect(page.locator(".rv2-count")).toHaveText("5 RECIPES");
+    await expect(page.locator(".rv2-count")).toHaveText("4 RECIPES");
     await expect(all).toHaveAttribute("aria-pressed", "true");
 
-    // The filter applies to both sections: Sides leaves one Cookbook recipe, and the
-    // Imported section says nothing matches. Jumping to Imported keeps the filter.
+    // The filter stays when switching tabs: Sides leaves one Cookbook recipe, and on
+    // Imported it says nothing matches, with Meal's counts for that tab.
     await meal.click();
     await option(/^Sides/).click();
     await expect(page.locator("#recipes-cookbook .rpc-title")).toHaveText(["Garlic rice"]);
-    await expect(page.locator("#recipes-imported .riso-recipes-empty")).toHaveText("No recipes match these filters.");
     await page.locator(".rv2-tabs").getByRole("button", { name: /^Imported/ }).click();
     await expect(all).toHaveAttribute("aria-pressed", "false");
-    await expect(page.locator("#recipes-cookbook .rpc-title")).toHaveText(["Garlic rice"]);
-
-    // Nothing matches anywhere: each section says so.
+    await expect(page.locator("#recipes-imported .riso-recipes-empty")).toHaveText("No recipes match these filters.");
     await meal.click();
-    await option(/^Lunch/).click();
+    await expect(option(/^All · 1$/)).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    // A search looks in both tabs, with the filter kept: each section says nothing matches.
+    await page.locator(".riso-recipes-searchbar input").fill("pad");
     await expect(page.locator(".riso-recipes-empty")).toHaveText(["No recipes match these filters.", "No recipes match these filters."]);
   });
 });

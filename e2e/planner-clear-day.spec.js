@@ -99,7 +99,7 @@ test.describe("desktop", () => {
 
     const cards = page.locator("#recipes-cookbook .rpc");
     await expect(cards).toHaveCount(3);
-    await expect(page.locator("#recipes-imported .rpc")).toHaveCount(2);
+    await expect(page.locator(".rv2-tabs").getByRole("button", { name: /^Imported/ })).toContainText("2");
     await expect(page.locator(".riso-recipe-card-havebar, .riso-recipe-card-havelabel")).toHaveCount(0);
 
     const chicken = cards.filter({ hasText: "Roast chicken" });
@@ -121,12 +121,15 @@ test.describe("desktop", () => {
     expect(big.x).toBe(Math.min(...tiles.map((b) => b.x)));
     expect(big.y).toBe(Math.min(...tiles.map((b) => b.y)));
 
-    // Imported keeps the plain cards: every one the same size, even with a very long title.
+    await page.locator(".rv2-bento").evaluate((el) => el.scrollIntoView({ block: "start" }));
+    await page.screenshot({ path: test.info().outputPath("desktop-en-recipes-cards.png") });
+
+    // Imported, in its own tab, keeps the plain cards: every one the same size, even with a very long title.
+    await page.locator(".rv2-tabs").getByRole("button", { name: /^Imported/ }).click();
+    await expect(page.locator("#recipes-imported .rpc")).toHaveCount(2);
     const imported = await rects(page.locator("#recipes-imported .rpc"));
     expect(imported.filter((b) => b.y === imported[0].y).length).toBeGreaterThan(1);
     expect(new Set(imported.map((b) => `${b.w}x${b.h}`)).size).toBe(1);
-    await page.locator(".rv2-bento").evaluate((el) => el.scrollIntoView({ block: "start" }));
-    await page.screenshot({ path: test.info().outputPath("desktop-en-recipes-cards.png") });
   });
 });
 
@@ -165,15 +168,16 @@ test.describe("phone, in French", () => {
     await page.getByRole("button", { name: "Recettes", exact: true }).first().click();
     const cards = page.locator("#recipes-cookbook .rpc");
     await expect(cards).toHaveCount(2);
-    await expect(page.locator("#recipes-imported .rpc")).toHaveCount(2);
     // On the phone every Cookbook tile is the same size (two across), and so is every Imported card.
     const boxes = await rects(cards);
     expect(boxes.filter((b) => b.y === boxes[0].y).length).toBe(2);
     expect(new Set(boxes.map((b) => `${b.w}x${b.h}`)).size).toBe(1);
+    await page.locator(".rv2-bento").evaluate((el) => el.scrollIntoView({ block: "start" }));
+    await page.screenshot({ path: test.info().outputPath("phone-fr-recipes-cards.png") });
+    await page.locator(".rv2-tabs").getByRole("button", { name: /^Importées/ }).click();
+    await expect(page.locator("#recipes-imported .rpc")).toHaveCount(2);
     const importedBoxes = await rects(page.locator("#recipes-imported .rpc"));
     expect(new Set(importedBoxes.map((b) => `${b.w}x${b.h}`)).size).toBe(1);
     expect(Math.max(...boxes.map((b) => b.right), ...importedBoxes.map((b) => b.right))).toBeLessThanOrEqual(390);
-    await page.locator(".rv2-bento").evaluate((el) => el.scrollIntoView({ block: "start" }));
-    await page.screenshot({ path: test.info().outputPath("phone-fr-recipes-cards.png") });
   });
 });

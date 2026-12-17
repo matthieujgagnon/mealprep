@@ -104,7 +104,6 @@ export function Recipes({
   const cookbookRef = useRef(null);
   const importedRef = useRef(null);
   const sectionRef = { cookbook: cookbookRef, imported: importedRef };
-  const [jump, setJump] = useState(null); // a section to scroll to once the page has updated (after an import)
   const [time, setTime] = useState("any");
   const [quick, setQuick] = useState(false); // Rapide: half an hour or less, like the finder
   const [sortIndex, setSortIndex] = useState(0);
@@ -166,9 +165,11 @@ export function Recipes({
   const searching = query !== "" && !isUrl;
 
   // Everything except the Meal menu. Its counts use this, so a choice says how
-  // many you'd get by picking it with the other filters kept.
+  // many you'd get by picking it with the other filters kept: in the shown tab,
+  // or in both while searching.
   const beforeChip = allRecipes.filter(
     (r) =>
+      (searching || sourceOf(r) === tab) &&
       (!proteinKind || recipeUsesProtein(r, proteinKind)) &&
       matchesTime(r, time) &&
       (!quick || (recipeTotalMinutes(r) > 0 && recipeTotalMinutes(r) <= QUICK_MINUTES)) &&
@@ -233,14 +234,6 @@ export function Recipes({
     return () => window.removeEventListener("scroll", follow);
   }, [searching]);
 
-  useEffect(() => {
-    if (!jump) return;
-    setTab(jump.id);
-    scrollToSection(jump.id);
-    setJump(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [jump]);
-
   // One menu open at a time; a click outside any menu, or Escape, closes it.
   useEffect(() => {
     if (!menu) return undefined;
@@ -264,14 +257,14 @@ export function Recipes({
     try {
       const recipe = await api.importRecipe(query);
       onImported(recipe);
-      // Show the new recipe: Imported (scrolled to), newest first, nothing filtering it out.
+      // Show the new recipe: the Imported tab, newest first, nothing filtering it out.
       onSearchChange("");
       onFilterChange("all");
       onProteinChange(null);
       setTime("any");
       setQuick(false);
       setSortIndex(0);
-      setJump({ id: "imported" });
+      setTab("imported");
       onToast(t("recipes.d.importedToast"));
       // An import has no meal type yet: it lands in the sort sheet, with a guess to confirm.
       setSortOpen(true);
