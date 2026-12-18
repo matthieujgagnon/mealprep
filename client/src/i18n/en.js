@@ -856,7 +856,7 @@ export const en = {
       hint1: "Search your recipes, or paste a link from any recipe site to import it.",
       hint2: "Each recipe is a photo: the meal and the main protein at the top left, the total time at the top right, the title at the bottom.",
       hint3: "To see what you'd still have to buy, what expires soon and what is on sale, open Makeable.",
-      hint4: "Cookbook: recipes you cook again and again, as big and small tiles. Imported: everything you saved from a link. The two tabs switch between them, and a search looks in both.",
+      hint4: "Cookbook: recipes you cook again and again, as big and small tiles. Imported: everything you saved from a link. From friends: recipes friends send you. A search looks in all of them.",
     },
   },
   saleTag: {
@@ -902,7 +902,8 @@ export const en = {
     addToCookbook: "+ Cookbook",
     savedToast: "Saved. {name}'s recipe is in From friends.",
     savedFriendToast: "You and {name} are now friends.",
-    friendsTabEmpty: "Nothing from friends yet. When a friend sends you a recipe, it waits here.",
+    friendsTabEmpty: "Recipes your friends send you land here. Share one of yours, or send a friend your invite link, to get started.",
+    friendsTabInvite: "Invite a friend",
     // The page a share link opens (/share/<token>), signed in or not.
     page: {
       eyebrow: "{name} SHARED A RECIPE",

@@ -111,9 +111,9 @@ test("a share link gives a friend their own copy, and makes them friends", async
   await b.keyboard.press("Escape");
   await expect(card).not.toContainText("New");
 
-  // + Cookbook moves it to the Cookbook; the From friends tab goes away once empty.
+  // + Cookbook moves it to the Cookbook; the From friends tab stays, empty, with Invite a friend.
   await card.getByRole("button", { name: "+ Cookbook" }).click();
-  await expect(b.getByRole("button", { name: /From friends/ })).toHaveCount(0);
+  await expect(b.locator(".rv2-friends-empty")).toBeVisible();
   await expect(b.getByRole("button", { name: /^Cookbook/ })).toContainText("1");
 
   // Back at the sender: Sam is a friend now, and Send sends straight to them.
@@ -139,4 +139,21 @@ test("a share link gives a friend their own copy, and makes them friends", async
 
   await sender.close();
   await friend.close();
+});
+
+test("From friends is always a tab: empty, it says how to start and Invite a friend opens Friends", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await page.goto("/");
+  await signUp(page, "Lea");
+  await expect(page.locator(".tab.active")).toBeVisible();
+  await page.getByRole("button", { name: "Recipes", exact: true }).first().click();
+  const tab = page.locator(".rv2-tabs").getByRole("button", { name: /^From friends/ });
+  await expect(tab).toBeVisible();
+  await tab.click();
+  await expect(page.locator(".rv2-friends-empty")).toContainText("Recipes your friends send you land here");
+  await page.locator(".rv2-friends-empty").scrollIntoViewIfNeeded();
+  await shot(page, "7-friends-tab-empty");
+  await page.locator(".rv2-friends-empty").getByRole("button", { name: "Invite a friend" }).click();
+  await expect(page.getByRole("dialog", { name: "Friends" })).toBeVisible();
+  await shot(page, "8-friends-sheet-from-tab");
 });

@@ -2046,6 +2046,7 @@ export default function App({ user, onLogout }) {
             protein={recipeProtein}
             onProteinChange={setRecipeProtein}
             onSelectRecipe={openRecipeCard}
+            onOpenFriends={() => setFriendsOpen(true)}
             onImported={handleImported}
             onRecipeUpdated={handleRecipeUpdated}
             onNewRecipe={() => openRecipeEditor(null)}

@@ -125,6 +125,7 @@ export function Recipes({
   onRecipeUpdated,
   onNewRecipe,
   onPlan,
+  onOpenFriends,
   onToast,
 }) {
   const phone = useIsPhone();
@@ -223,8 +224,8 @@ export function Recipes({
   // many you'd get by picking it with the other filters kept: in the shown tab,
   // or in both while searching.
   const tabCounts = Object.fromEntries(SOURCES.map((id) => [id, allRecipes.filter((r) => sourceOf(r) === id).length]));
-  // From friends is a tab only while it holds something.
-  const sources = SOURCES.filter((id) => id !== "friends" || tabCounts.friends > 0 || groups.length > 0);
+  // From friends is always a tab, so people find sharing; empty, it says how to start.
+  const sources = SOURCES;
   const shownTab = sources.includes(tab) ? tab : "cookbook";
   const beforeChip = allRecipes.filter(
     (r) =>
@@ -240,7 +241,8 @@ export function Recipes({
   const shown = Object.fromEntries(SOURCES.map((id) => [id, visible.filter((r) => sourceOf(r) === id)]));
 
   // A search shows both sections; otherwise only the picked tab's. The count line counts what shows.
-  const showSources = searching ? sources : [shownTab];
+  // While searching, an empty From friends section stays out (nothing to find there).
+  const showSources = searching ? sources.filter((id) => id !== "friends" || tabCounts.friends > 0) : [shownTab];
   const counted = searching ? visible : shown[shownTab];
   const makeableCount = allRecipes.filter((r) => info.get(r.id).ready && isMakeableMeal(r, includeSides)).length;
   const expiringCount = allRecipes.filter((r) => info.get(r.id).expiring).length;
@@ -594,11 +596,21 @@ export function Recipes({
                 </div>
               )
             ) : (
-              !isUrl && (
+              !isUrl &&
+              (id === "friends" && tabCounts.friends === 0 ? (
+                <div className="riso-recipes-empty rv2-friends-empty">
+                  <p>{t("sharing.friendsTabEmpty")}</p>
+                  {onOpenFriends && (
+                    <button type="button" className="riso-btn" onClick={onOpenFriends}>
+                      {t("sharing.friendsTabInvite")}
+                    </button>
+                  )}
+                </div>
+              ) : (
                 <p className="riso-recipes-empty">
-                  {tabCounts[id] === 0 ? t(id === "friends" ? "sharing.friendsTabEmpty" : `recipes.d.${id}Empty`) : t("recipes.d.emptyFilters")}
+                  {tabCounts[id] === 0 ? t(`recipes.d.${id}Empty`) : t("recipes.d.emptyFilters")}
                 </p>
-              )
+              ))
             )}
           </section>
         );
