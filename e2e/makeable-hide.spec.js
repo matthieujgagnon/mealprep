@@ -82,7 +82,7 @@ test("hide avocado toast from its ⋯ menu: it leaves Makeable and its counts, U
 
   // Hide it from the recipe card's ⋯ menu. The item sits before Delete.
   const dialog = await openMenu(page, "Avocado toast");
-  await expect(dialog.locator(".riso-rc-menu").getByRole("menuitem")).toHaveText(["Plan around this", "Edit recipe", "Move to Imported", "Hide from Makeable", "Delete recipe"]);
+  await expect(dialog.locator(".riso-rc-menu").getByRole("menuitem")).toHaveText(["Plan around this", "Edit recipe", "Share with a friend", "Move to Imported", "Hide from Makeable", "Delete recipe"]);
   await dialog.getByRole("menuitem", { name: "Hide from Makeable" }).click();
   await expect(toast(page)).toContainText("“Avocado toast” is hidden from Makeable.");
   // Behind the card, Makeable already left it out, and its counts.

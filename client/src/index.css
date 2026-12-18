@@ -31905,3 +31905,330 @@ button.bn-pill {
   color: var(--riso-danger);
   font-size: 14px;
 }
+
+/* ---- Sharing with friends (components/ShareSheet.jsx, SharePage.jsx, Recipes' From friends) ---- */
+.share-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+  font-family: var(--riso-font-display);
+  color: var(--riso-ink);
+}
+
+.share-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.share-title {
+  margin: 0;
+  font: 800 30px/1 var(--riso-font-display);
+  letter-spacing: -0.03em;
+}
+
+.share-intro,
+.share-note {
+  margin: 0;
+  font: 400 14px/1.45 var(--riso-font-body);
+  color: var(--riso-soft);
+}
+
+.share-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.share-kicker {
+  margin: 0;
+  font: 500 11px var(--riso-font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--riso-muted);
+}
+
+.share-friends {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.share-friend {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 10px 8px 8px;
+  border: 2px solid var(--riso-ink);
+  border-radius: 16px;
+  background: var(--riso-surface);
+}
+
+.share-friend-initial {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--riso-ink);
+  border-radius: 50%;
+  background: var(--riso-yellow);
+  color: var(--riso-ink-fixed);
+  font: 800 17px var(--riso-font-display);
+}
+
+.share-friend-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.share-friend > .share-friend-name {
+  flex: 1;
+}
+
+.share-friend-name {
+  min-width: 0;
+  font: 700 16px var(--riso-font-display);
+  overflow-wrap: anywhere;
+}
+
+.share-friend-since {
+  font: 500 11px var(--riso-font-mono);
+  letter-spacing: 0.04em;
+  color: var(--riso-muted);
+}
+
+.share-confirm {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.share-send {
+  flex: none;
+  height: 38px;
+  padding: 0 16px;
+  border: 2px solid var(--riso-ink);
+  border-radius: 999px;
+  background: var(--riso-accent);
+  color: var(--riso-on-accent);
+  font: 800 14px var(--riso-font-display);
+  cursor: pointer;
+  box-shadow: 2px 2px 0 var(--riso-ink);
+}
+
+.share-send:active:not(:disabled) {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--riso-ink);
+}
+
+.share-send.done {
+  background: var(--riso-green-tint);
+  color: var(--riso-green-text);
+  box-shadow: none;
+  cursor: default;
+}
+
+.share-send.quiet {
+  background: var(--riso-surface);
+  color: var(--riso-ink);
+  box-shadow: none;
+}
+
+.share-send.danger {
+  background: var(--riso-hot);
+  color: #fff;
+}
+
+.share-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 8px;
+}
+
+.share-link-btn {
+  min-height: 72px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px;
+  border: 2px solid var(--riso-ink);
+  border-radius: 16px;
+  background: var(--riso-canvas);
+  color: var(--riso-ink);
+  font: 700 13px var(--riso-font-display);
+  cursor: pointer;
+}
+
+.share-link-btn:hover,
+.share-link-btn:focus-visible {
+  background: var(--riso-surface);
+}
+
+.share-link-btn.done {
+  background: var(--riso-green-tint);
+  color: var(--riso-green-text);
+}
+
+.share-link-glyph {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.share-foot {
+  margin: 0;
+  font: 500 11px/1.5 var(--riso-font-mono);
+  letter-spacing: 0.03em;
+  color: var(--riso-muted);
+}
+
+/* The page a share link opens: inside the login card. */
+.share-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.share-page-eyebrow {
+  margin: 0;
+  font: 500 12px var(--riso-font-mono);
+  letter-spacing: 0.1em;
+  color: var(--riso-hot);
+}
+
+.share-page-recipe {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.share-page-photo {
+  aspect-ratio: 4 / 3;
+  border: 2px solid var(--riso-ink);
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--riso-yellow);
+  display: grid;
+  place-items: center;
+  font: 800 64px var(--riso-font-display);
+  color: var(--riso-ink-fixed);
+}
+
+.share-page-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.share-page-title {
+  margin: 4px 0 0;
+  font: 800 26px/1.05 var(--riso-font-display);
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.share-page-facts {
+  margin: 0;
+  font: 500 12px var(--riso-font-mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--riso-muted);
+}
+
+.share-page-ings {
+  margin: 0;
+  font: 400 14px/1.45 var(--riso-font-body);
+  color: var(--riso-soft);
+}
+
+.share-page-promise,
+.share-auth-note {
+  text-align: center;
+}
+
+.share-page-open {
+  align-self: center;
+}
+
+/* Recipes' From friends card: the photo card, then who sent it and "+ Cookbook". */
+.rv2-friend-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.rv2-friend-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.rv2-friend-from {
+  min-width: 0;
+  font: 500 11px var(--riso-font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--riso-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rv2-friend-add {
+  flex: none;
+  height: 32px;
+  padding: 0 12px;
+  border: 2px solid var(--riso-ink);
+  border-radius: 999px;
+  background: var(--riso-surface);
+  color: var(--riso-ink);
+  font: 800 13px var(--riso-font-display);
+  cursor: pointer;
+}
+
+.rv2-friend-add:hover,
+.rv2-friend-add:focus-visible {
+  background: var(--riso-accent);
+  color: var(--riso-on-accent);
+}
+
+/* Three tabs on a phone (From friends has something): smaller, and a long name wraps beside its count. */
+@media (max-width: 767px) {
+  .rv2-tabs.three {
+    gap: 6px;
+  }
+
+  .rv2-tabs.three .rv2-tab {
+    padding: 4px 6px;
+    gap: 6px;
+    font-size: 15px;
+    line-height: 1.05;
+    text-align: center;
+  }
+}
+
+@media (max-width: 767px) {
+  .rv2-friend-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .rv2-friend-from {
+    text-align: center;
+  }
+}

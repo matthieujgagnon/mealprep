@@ -46,6 +46,7 @@ export const WRITES = {
     pantryInventoryItem: [9, "POST makes an unmarked item; PUT /:id and /storage LIFT the mark; take-out LIFTS it when how is cooked (the person) and keeps it for the app's own settle; put-back restores a row as it was; deletes remove the row"],
     plannerEntry: [3, "copying a changed photo to meals that eat an item, and the two settle steps, are the app's own: they keep the mark"],
   },
+  "server/src/lib/sharing.js": { recipe: [1, "a friend's shared copy: a new row in the friend's account, never marked (isExample: false)"] },
   "server/src/routes/pantryLocations.js": {
     pantryInventoryItem: [2, "deleting one of the person's own sections moves the items in it: only items the person already moved there (an edit, so already theirs)"],
   },

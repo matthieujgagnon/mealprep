@@ -24,7 +24,7 @@ import { t } from "../i18n/index.js";
 // Hide from Makeable (or Show in Makeable), then Delete. (How long the leftovers keep is in
 // Edit recipe, with the other details.) A transparent catcher behind it closes it on any
 // click outside.
-export function OptionsMenu({ recipe, onPlanAround, onEdit, onMove, onToggleMakeable, onDelete, onClose }) {
+export function OptionsMenu({ recipe, onPlanAround, onEdit, onShare, onMove, onToggleMakeable, onDelete, onClose }) {
   return (
     <>
       <div className="riso-rc-menu-catcher" onClick={onClose} />
@@ -37,6 +37,11 @@ export function OptionsMenu({ recipe, onPlanAround, onEdit, onMove, onToggleMake
         <button type="button" role="menuitem" onClick={onEdit}>
           {t("recipeCard.editRecipe")}
         </button>
+        {onShare && (
+          <button type="button" role="menuitem" onClick={onShare}>
+            {t("sharing.menu")}
+          </button>
+        )}
         {recipe.sourceUrl && (
           <a role="menuitem" href={recipe.sourceUrl} target="_blank" rel="noreferrer" onClick={onClose}>
             {t("recipeCard.viewOriginal")}

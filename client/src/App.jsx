@@ -67,6 +67,8 @@ import { linkedMeal } from "./lib/linkedMeal.js";
 import { StoreConfetti } from "./components/StoreModeParts.jsx";
 import { TRASH_ID } from "./components/TrashZone.jsx";
 import { PRIVACY_PATH } from "./components/PrivacyPage.jsx";
+import { FriendsSheet } from "./components/ShareSheet.jsx";
+import { SHARE_SAVED_KEY } from "./components/SharePage.jsx";
 import { FirstOpen } from "./components/FirstOpen.jsx";
 import { greetName } from "./lib/greetName.js";
 import { isPlate } from "./lib/mealMaker.js";
@@ -211,7 +213,23 @@ export default function App({ user, onLogout }) {
   // "stats" (not in the nav: opened from the account area). The admin pages are the
   // only ones with their own address (/admin, /admin/feedback, /admin/stats), so
   // opening that address opens the page.
-  const [tab, setTab] = useState(() => adminTabFor(window.location.pathname) ?? "home");
+  // A share link just saved (components/SharePage.jsx) opens on Recipes, where the copy waits.
+  const [shareSaved] = useState(() => {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(SHARE_SAVED_KEY) || "null");
+      sessionStorage.removeItem(SHARE_SAVED_KEY);
+      return saved;
+    } catch {
+      return null;
+    }
+  });
+  const [tab, setTab] = useState(() => adminTabFor(window.location.pathname) ?? (shareSaved?.kind === "recipe" ? "collection" : "home"));
+  useEffect(() => {
+    if (!shareSaved) return;
+    const name = shareSaved.name || t("sharing.someone");
+    showToast(t(shareSaved.kind === "recipe" ? "sharing.savedToast" : "sharing.savedFriendToast", { name }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const isPhone = useIsPhone();
   const [avatarMenuOpen, setAvatarMenuOpen] = useState(false);
   const avatarRef = useRef(null);
@@ -931,6 +949,7 @@ export default function App({ user, onLogout }) {
   }
   const [pickup, setPickup] = useState(user.pickup);
   const [pickupOpen, setPickupOpen] = useState(false);
+  const [friendsOpen, setFriendsOpen] = useState(false); // the account menu's Friends (components/ShareSheet.jsx)
   async function savePickup(next) {
     const saved = await api.savePickup(next);
     setPickup(saved.pickup);
@@ -949,6 +968,7 @@ export default function App({ user, onLogout }) {
   const accountActions = [
     { id: "fillKitchen", group: "kitchen", icon: "fridge", label: t("firstOpen.menu"), onSelect: () => setFirstOpen("pick") },
     { id: "pickupDays", group: "kitchen", icon: "calendar", label: t("pickup.menu"), onSelect: () => setPickupOpen(true) },
+    { id: "friends", group: "kitchen", icon: "person", label: t("sharing.friends.menu"), onSelect: () => setFriendsOpen(true) },
     ...(examplesAction ? [{ ...examplesAction, group: "kitchen", icon: "sparkle" }] : []),
     { id: "help", group: "help", icon: "help", label: t("app.help"), current: tab === "help", onSelect: () => goToTab("help") },
     { id: "feedback", group: "help", icon: "message", label: t("feedback.menu"), onSelect: () => openFeedback() },
@@ -2175,6 +2195,7 @@ export default function App({ user, onLogout }) {
           />
         )}
         {pickupOpen && pickup && <PickupDays pickup={pickup} onSave={savePickup} onClose={() => setPickupOpen(false)} />}
+        {friendsOpen && <FriendsSheet onClose={() => setFriendsOpen(false)} onToast={showToast} />}
         {stillGood && !firstOpen && <StillGood checks={stillGood} onDone={finishStillGood} />}
         {binNight && !stillGood && !firstOpen && <BinNight rows={binNight.rows} bins={binNight.bins} fixes={binFixes} onFix={fixBin} onDone={finishBinNight} />}
         {firstOpen && (

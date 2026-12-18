@@ -20,6 +20,7 @@ import { useIngredientNames } from "../lib/ingredientDisplay.js";
 import { ExampleTag, PlannedPill, PreparedTag } from "./RisoPills.jsx";
 import { BuySticker, OptionsMenu, PhotoLightbox, PricesSwitch, Receipt, SimilarStrip, SimilarView, StepList } from "./RecipeCardParts.jsx";
 import { prefersReducedMotion } from "../lib/motion.js";
+import { ShareSheet } from "./ShareSheet.jsx";
 import { t } from "../i18n/index.js";
 
 // The recipe card (design: docs/design/riso-v2-recipe-card/): the one card every
@@ -96,6 +97,7 @@ export function RecipeDetailModal({
   const [showPrices, setShowPrices] = useState(true);
   const [cookModeOn, setCookModeOn] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [sharing, setSharing] = useState(false); // the ⋯ menu's "Share with a friend" sheet
   const [openRow, setOpenRow] = useState(null);
   const [photoIndex, setPhotoIndex] = useState(null);
   const [lightbox, setLightbox] = useState(null); // { photos, index }
@@ -285,15 +287,27 @@ export function RecipeDetailModal({
   // Closing the card saves what was typed.
   useEffect(() => () => saveNoteRef.current(), []);
 
+  // A friend's copy stops being New on Recipes' From friends once it has been opened.
+  useEffect(() => {
+    if (recipe.sharedSeen !== false) return;
+    api
+      .updateRecipe(recipe.id, { sharedSeen: true })
+      .then((updated) => onRecipeUpdated?.(updated))
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recipe.id]);
+
   // ---- The ⋯ menu -------------------------------------------------------------------
   async function moveRecipe() {
     setMenuOpen(false);
     const toCookbook = !recipe.inCookbook;
+    // A friend's copy leaving the Cookbook goes to Imported, not back to From friends.
+    const wasImported = recipe.inImported;
     try {
-      const updated = await api.updateRecipe(recipe.id, { inCookbook: toCookbook });
+      const updated = await api.updateRecipe(recipe.id, { inCookbook: toCookbook, ...(!toCookbook && { inImported: true }) });
       onRecipeUpdated?.(updated);
       onToast?.(t(`recipeCard.moveNote.${toCookbook ? "cookbook" : "imported"}`), async () => {
-        const back = await api.updateRecipe(recipe.id, { inCookbook: !toCookbook });
+        const back = await api.updateRecipe(recipe.id, { inCookbook: !toCookbook, inImported: wasImported });
         onRecipeUpdated?.(back);
       });
     } catch {
@@ -362,6 +376,14 @@ export function RecipeDetailModal({
             setMenuOpen(false);
             onEdit?.(recipe);
           }}
+          onShare={
+            recipe.isExample || recipe.isPlate
+              ? undefined
+              : () => {
+                  setMenuOpen(false);
+                  setSharing(true);
+                }
+          }
           onMove={moveRecipe}
           onToggleMakeable={
             onSetMakeableHidden &&
@@ -601,6 +623,7 @@ export function RecipeDetailModal({
       >
         {content}
       </div>
+      {sharing && <ShareSheet recipe={recipe} onClose={() => setSharing(false)} onToast={onToast} />}
       {lightbox && (
         <PhotoLightbox
           photos={lightbox.photos}

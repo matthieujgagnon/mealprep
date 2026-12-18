@@ -76,6 +76,9 @@ model User {
   exampleRemoval        ExampleRemoval?
   usageEvents           UsageEvent[]
   savingsTrips          SavingsTrip[]
+  friendshipsA          Friendship[] @relation("friendA")
+  friendshipsB          Friendship[] @relation("friendB")
+  shareLinks            ShareLink[]
 
   @@index([inviteCodeId])
 }
@@ -136,6 +139,16 @@ model Recipe {
   categoryId         String? // user-created cookbook category, e.g. "Breakfast", "Sides"; null = uncategorized
   category           RecipeCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   position           Int             @default(0) // manual drag-to-reorder position within whichever grid (Imported / Cookbook / a category) it's shown in
+  // Sharing with friends (server lib/sharing.js): set on a COPY a friend sent, never on the
+  // sender's own recipe. sharedAt marks it as "from a friend" (the From friends tab while it is
+  // not in the Cookbook); sharedByName is the friend's name as it was when it came, kept for the
+  // credit line even if they leave; sharedSourceId is the friend's recipe it was copied from, so
+  // the same recipe is not copied twice; sharedSeen is false until the card is first opened (New).
+  sharedAt           DateTime?
+  sharedById         String?
+  sharedByName       String?
+  sharedSourceId     String?
+  sharedSeen         Boolean         @default(true)
   createdAt          DateTime        @default(now())
   updatedAt          DateTime        @updatedAt
 
@@ -144,6 +157,7 @@ model Recipe {
   leftoverItems  PantryInventoryItem[]
 
   @@index([userId])
+  @@index([sharedSourceId])
 }
 
 model Ingredient {
@@ -815,4 +829,35 @@ model PrivacyRequest {
   createdAt DateTime @default(now())
 
   @@index([createdAt])
+}
+
+// Two people who said yes to each other (sharing with friends, server lib/sharing.js). One row per
+// pair, the smaller id first (userAId < userBId), so a pair is never in twice. Made when someone
+// saves a share link (the link is the friend request); removed by either of them. Recipes already
+// shared stay where they are.
+model Friendship {
+  id        String   @id @default(cuid())
+  userAId   String
+  userA     User     @relation("friendA", fields: [userAId], references: [id], onDelete: Cascade)
+  userBId   String
+  userB     User     @relation("friendB", fields: [userBId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userAId, userBId])
+  @@index([userBId])
+}
+
+// A share link (/share/<token>): sent by text or any app. Whoever saves it gets their own copy of
+// the recipe (recipeId; null = only a friend invite) and becomes the sender's friend. It stops
+// working at expiresAt (14 days). The token is random and long; nothing else in the link.
+model ShareLink {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  senderId  String
+  sender    User     @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  recipeId  String?
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([senderId])
 }

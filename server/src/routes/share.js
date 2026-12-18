@@ -1,0 +1,131 @@
+import { Router } from "express";
+import { prisma } from "../lib/prisma.js";
+import { fail } from "../lib/i18n.js";
+import { requireAuth } from "../lib/auth.js";
+import { recordUsage } from "../lib/usage.js";
+import { copyRecipeTo, friendName, linkExpiry, newToken, pairOf, previewOf } from "../lib/sharing.js";
+import { serializeRecipe } from "./recipes.js";
+
+// Sharing recipes with friends (lib/sharing.js has the rules). Two routers:
+//  - /api/share: share links. Making one and saving one need a session; looking at one does not,
+//    so a friend without an account sees what they were sent before signing up.
+//  - /api/friends (behind requireAuth in index.js): your friends, removing one, and sending a
+//    recipe straight to one.
+export const shareRouter = Router();
+export const friendsRouter = Router();
+
+// A recipe the person can share: their own, a real one (not a planner placeholder card or a
+// meal-maker plate).
+async function ownRecipe(userId, id) {
+  if (typeof id !== "string" || !id) return null;
+  return prisma.recipe.findFirst({ where: { id, userId, isPlaceholder: false, isPlate: false }, include: { ingredients: true } });
+}
+
+// The session check for the share routes that need one. index.js mounts /api/share without
+// requireAuth (looking at a link needs none), so nothing has set req.userId before this; the
+// database test sets it itself.
+const signedIn = (req, res, next) => (req.userId ? next() : requireAuth(req, res, next));
+
+async function areFriends(a, b) {
+  if (a === b) return false;
+  return Boolean(await prisma.friendship.findUnique({ where: { userAId_userBId: pairOf(a, b) } }));
+}
+
+// POST /api/share/links { recipeId? } - a new link for one of your recipes, or, without a
+// recipeId, a plain friend invite. 201 { token, path, expiresAt }.
+shareRouter.post("/links", signedIn, async (req, res) => {
+  const recipeId = req.body?.recipeId ?? null;
+  if (recipeId !== null && !(await ownRecipe(req.userId, recipeId))) return res.status(404).json(fail(req, "notFound.recipe"));
+  const link = await prisma.shareLink.create({ data: { token: newToken(), senderId: req.userId, recipeId, expiresAt: linkExpiry() } });
+  recordUsage(req.userId, "share_link_made", { detail: recipeId ? "recipe" : "invite" });
+  res.status(201).json({ token: link.token, path: `/share/${link.token}`, expiresAt: link.expiresAt });
+});
+
+// GET /api/share/:token - what the link holds, for anyone (signed in or not): the sender's first
+// name and a preview of the recipe. 404 when there is no such link; an expired one still answers,
+// with expired: true, so the page can say so.
+shareRouter.get("/:token", async (req, res) => {
+  const link = await prisma.shareLink.findUnique({ where: { token: String(req.params.token) } });
+  if (!link) return res.status(404).json(fail(req, "share.notFound"));
+  const sender = await prisma.user.findUnique({ where: { id: link.senderId }, select: { name: true, nickname: true } });
+  const recipe = link.recipeId ? await prisma.recipe.findFirst({ where: { id: link.recipeId, userId: link.senderId }, include: { ingredients: true } }) : null;
+  res.json(previewOf(link, sender, recipe));
+});
+
+// POST /api/share/:token/save - the person says yes: they become the sender's friend and, for a
+// recipe link, get their own copy (once: saving the same recipe again gives back the copy they
+// already have). 200 { friendName, recipe | null, own: false }. Your own link: { own: true }.
+// 410 when the link has expired or the recipe was deleted.
+shareRouter.post("/:token/save", signedIn, async (req, res) => {
+  const link = await prisma.shareLink.findUnique({ where: { token: String(req.params.token) } });
+  if (!link) return res.status(404).json(fail(req, "share.notFound"));
+  if (link.senderId === req.userId) return res.json({ own: true, friendName: null, recipe: null });
+  if (link.expiresAt < new Date()) return res.status(410).json(fail(req, "share.expired"));
+  const senderUser = await prisma.user.findUnique({ where: { id: link.senderId }, select: { id: true, name: true, nickname: true } });
+  if (!senderUser) return res.status(410).json(fail(req, "share.expired"));
+  const sender = { id: senderUser.id, name: friendName(senderUser) };
+
+  const source = link.recipeId ? await prisma.recipe.findFirst({ where: { id: link.recipeId, userId: link.senderId }, include: { ingredients: true } }) : null;
+  if (link.recipeId && !source) return res.status(410).json(fail(req, "share.gone"));
+
+  const result = await prisma.$transaction(async (tx) => {
+    const pair = pairOf(req.userId, link.senderId);
+    await tx.friendship.upsert({ where: { userAId_userBId: pair }, update: {}, create: pair });
+    if (!source) return null;
+    const had = await tx.recipe.findFirst({ where: { userId: req.userId, sharedSourceId: source.id }, include: { ingredients: true } });
+    return had || copyRecipeTo(tx, source, req.userId, sender);
+  });
+  recordUsage(req.userId, "share_link_saved", { detail: source ? "recipe" : "invite" });
+  res.json({ own: false, friendName: sender.name, recipe: result ? serializeRecipe(result) : null });
+});
+
+// GET /api/friends?recipeId= - your friends, newest first: { id, name, since, received } (how
+// many recipes they sent you). With recipeId (one of yours), each also says when they got that
+// recipe from you (sentAt, or null).
+friendsRouter.get("/", async (req, res) => {
+  const me = req.userId;
+  const rows = await prisma.friendship.findMany({ where: { OR: [{ userAId: me }, { userBId: me }] }, orderBy: { createdAt: "desc" } });
+  const ids = rows.map((r) => (r.userAId === me ? r.userBId : r.userAId));
+  const users = await prisma.user.findMany({ where: { id: { in: ids } }, select: { id: true, name: true, nickname: true } });
+  const byId = new Map(users.map((u) => [u.id, u]));
+  const received = await prisma.recipe.groupBy({ by: ["sharedById"], where: { userId: me, sharedById: { in: ids } }, _count: { _all: true } });
+  const receivedBy = new Map(received.map((r) => [r.sharedById, r._count._all]));
+  const recipeId = typeof req.query.recipeId === "string" ? req.query.recipeId : null;
+  const sentTo = new Map();
+  if (recipeId && (await ownRecipe(me, recipeId))) {
+    const copies = await prisma.recipe.findMany({ where: { sharedSourceId: recipeId, userId: { in: ids } }, select: { userId: true, sharedAt: true } });
+    for (const c of copies) sentTo.set(c.userId, c.sharedAt);
+  }
+  res.json(
+    rows
+      .map((r) => {
+        const id = r.userAId === me ? r.userBId : r.userAId;
+        if (!byId.has(id)) return null;
+        return { id, name: friendName(byId.get(id)), since: r.createdAt, received: receivedBy.get(id) || 0, sentAt: sentTo.get(id) ?? null };
+      })
+      .filter(Boolean),
+  );
+});
+
+// DELETE /api/friends/:id - no longer friends (either of you can). Recipes already shared stay.
+friendsRouter.delete("/:id", async (req, res) => {
+  const pair = pairOf(req.userId, String(req.params.id));
+  await prisma.friendship.deleteMany({ where: pair });
+  res.status(204).end();
+});
+
+// POST /api/friends/:id/send { recipeId } - a copy of one of your recipes, straight into a
+// friend's From friends. Only to a friend (403 otherwise). Sending one they already have does
+// not copy it again: 200 { sentAt, already: true }.
+friendsRouter.post("/:id/send", async (req, res) => {
+  const friendId = String(req.params.id);
+  if (!(await areFriends(req.userId, friendId))) return res.status(403).json(fail(req, "share.notFriends"));
+  const source = await ownRecipe(req.userId, req.body?.recipeId);
+  if (!source) return res.status(404).json(fail(req, "notFound.recipe"));
+  const had = await prisma.recipe.findFirst({ where: { userId: friendId, sharedSourceId: source.id }, select: { sharedAt: true } });
+  if (had) return res.json({ sentAt: had.sharedAt, already: true });
+  const me = await prisma.user.findUnique({ where: { id: req.userId }, select: { id: true, name: true, nickname: true } });
+  const copy = await prisma.$transaction((tx) => copyRecipeTo(tx, source, friendId, { id: me.id, name: friendName(me) }));
+  recordUsage(req.userId, "recipe_sent_to_friend");
+  res.status(201).json({ sentAt: copy.sharedAt, already: false });
+});

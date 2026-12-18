@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api.js";
 import { expiringItemsIn, recipeHave } from "../lib/inventoryMatch.js";
 import { HintStrip, IncludeSidesToggle, PillMenu } from "./RisoControls.jsx";
+import { Pill } from "./RisoPills.jsx";
 import { RecipeSortSheet } from "./RecipeSortSheet.jsx";
 import { RecipePhotoCard } from "./RecipePhotoCard.jsx";
 import { useIncludeSides } from "../hooks/useIncludeSides.js";
@@ -30,9 +31,11 @@ import { t } from "../i18n/index.js";
 
 const SORTS = ["recent", "fewest", "quickest"];
 const SCROLL_GAP = 12; // px between the top of the screen (or the pinned header) and a section's heading after a jump
-const SOURCES = ["cookbook", "imported"];
-const TAB_KEY = "recipes-tab"; // the tab picked last, kept while the app is open
-const sourceOf = (recipe) => (recipe.inCookbook ? "cookbook" : "imported");
+// From friends: a copy a friend sent (components/ShareSheet.jsx, server routes/share.js) that
+// is in neither the Cookbook nor Imported yet. Its tab shows only when it has something.
+const SOURCES = ["cookbook", "imported", "friends"];
+const TAB_KEY = "recipes-tab"; // the tab picked last, kept while the app is open (a saved share link sets "friends")
+const sourceOf = (recipe) => (recipe.inCookbook ? "cookbook" : recipe.sharedAt && !recipe.inImported ? "friends" : "imported");
 
 // The Meal menu is single-choice: the page's one `filter` (which Home's "See
 // them" also sets). "all" stands alone; then Meals and the meal types.
@@ -49,7 +52,7 @@ const MEAL_CHIPS = [
 // at the bottom. The meal type is the caption's words, with no colour. Tapping it
 // opens the recipe's card. An Imported card is 3:4, all the same size; a Cookbook tile
 // (`tile`, from lib/bento.js) is the same card in the bento grid's size.
-function RecipeCard({ recipe, onOpen, tile }) {
+function RecipeCard({ recipe, onOpen, tile, tag }) {
   const caption = recipeSlotCaption(recipe); // "Lunch +1" when there are more meal types
 
   const protein = proteinOfRecipe(recipe);
@@ -62,6 +65,7 @@ function RecipeCard({ recipe, onOpen, tile }) {
       photoUrl={recipe.photoUrl}
       prepared={isPreparedRecipe(recipe)}
       example={recipe.isExample === true}
+      tag={tag}
       openLabel={t("planner.open", { title: recipe.title })}
       onOpen={(rect) => onOpen(recipe, rect)}
       caption={
@@ -74,6 +78,32 @@ function RecipeCard({ recipe, onOpen, tile }) {
         </>
       }
     />
+  );
+}
+
+// A From friends card: the same photo card, a "New" sticker until it is opened, and under
+// it who sent it and "+ Cookbook" (outside the card's button, so it is its own tap).
+function FriendRecipeCard({ recipe, onOpen, onAddToCookbook }) {
+  return (
+    <div className="rv2-friend-card">
+      <RecipeCard
+        recipe={recipe}
+        onOpen={onOpen}
+        tag={
+          recipe.sharedSeen === false ? (
+            <Pill size="mini" tone="pink" sticker>
+              {t("sharing.newTag")}
+            </Pill>
+          ) : undefined
+        }
+      />
+      <div className="rv2-friend-row">
+        <span className="rv2-friend-from">{t("sharing.fromFriend", { name: recipe.sharedByName || t("sharing.someone") })}</span>
+        <button type="button" className="rv2-friend-add" onClick={() => onAddToCookbook(recipe)}>
+          {t("sharing.addToCookbook")}
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -97,13 +127,17 @@ export function Recipes({
   const phone = useIsPhone();
   // Cookbook and Imported are two tabs: one shows at a time. While searching, both
   // show (a search looks everywhere), and the tabs scroll to their section instead.
-  const [tab, setTab] = useState(() => (sessionStorage.getItem(TAB_KEY) === "imported" ? "imported" : "cookbook"));
+  const [tab, setTab] = useState(() => {
+    const saved = sessionStorage.getItem(TAB_KEY);
+    return SOURCES.includes(saved) ? saved : "cookbook";
+  });
   useEffect(() => {
     sessionStorage.setItem(TAB_KEY, tab);
   }, [tab]);
   const cookbookRef = useRef(null);
   const importedRef = useRef(null);
-  const sectionRef = { cookbook: cookbookRef, imported: importedRef };
+  const friendsRef = useRef(null);
+  const sectionRef = { cookbook: cookbookRef, imported: importedRef, friends: friendsRef };
   const [time, setTime] = useState("any");
   const [quick, setQuick] = useState(false); // Rapide: half an hour or less, like the finder
   const [sortIndex, setSortIndex] = useState(0);
@@ -167,9 +201,13 @@ export function Recipes({
   // Everything except the Meal menu. Its counts use this, so a choice says how
   // many you'd get by picking it with the other filters kept: in the shown tab,
   // or in both while searching.
+  const tabCounts = Object.fromEntries(SOURCES.map((id) => [id, allRecipes.filter((r) => sourceOf(r) === id).length]));
+  // From friends is a tab only while it holds something.
+  const sources = SOURCES.filter((id) => id !== "friends" || tabCounts.friends > 0);
+  const shownTab = sources.includes(tab) ? tab : "cookbook";
   const beforeChip = allRecipes.filter(
     (r) =>
-      (searching || sourceOf(r) === tab) &&
+      (searching || sourceOf(r) === shownTab) &&
       (!proteinKind || recipeUsesProtein(r, proteinKind)) &&
       matchesTime(r, time) &&
       (!quick || (recipeTotalMinutes(r) > 0 && recipeTotalMinutes(r) <= QUICK_MINUTES)) &&
@@ -180,10 +218,9 @@ export function Recipes({
   // The two sections, each in the order the Sort menu gave.
   const shown = Object.fromEntries(SOURCES.map((id) => [id, visible.filter((r) => sourceOf(r) === id)]));
 
-  const tabCounts = Object.fromEntries(SOURCES.map((id) => [id, allRecipes.filter((r) => sourceOf(r) === id).length]));
   // A search shows both sections; otherwise only the picked tab's. The count line counts what shows.
-  const showSources = searching ? SOURCES : [tab];
-  const counted = searching ? visible : shown[tab];
+  const showSources = searching ? sources : [shownTab];
+  const counted = searching ? visible : shown[shownTab];
   const makeableCount = allRecipes.filter((r) => info.get(r.id).ready && isMakeableMeal(r, includeSides)).length;
   const expiringCount = allRecipes.filter((r) => info.get(r.id).expiring).length;
 
@@ -214,21 +251,37 @@ export function Recipes({
     const calm = prefersReducedMotion();
     window.scrollTo({ top: Math.max(0, section.getBoundingClientRect().top + window.scrollY - pinned - SCROLL_GAP), behavior: calm ? "auto" : "smooth" });
   }
+  // "+ Cookbook" on a From friends card: it moves to the Cookbook (the toast has Undo).
+  async function addFriendRecipeToCookbook(recipe) {
+    try {
+      onRecipeUpdated?.(await api.updateRecipe(recipe.id, { inCookbook: true }));
+      onToast(t("recipeCard.moveNote.cookbook"), async () => {
+        onRecipeUpdated?.(await api.updateRecipe(recipe.id, { inCookbook: false }));
+      });
+    } catch {
+      onToast(t("recipeCard.moveNote.error"));
+    }
+  }
+
   function pickTab(id) {
     setTab(id);
     if (searching) scrollToSection(id);
   }
 
-  // While searching, the lit tab follows the page as it scrolls: Imported once its heading
-  // is in the top part of the screen (or the page is scrolled to the end), the Cookbook before.
+  // While searching, the lit tab follows the page as it scrolls: the last section whose
+  // heading is in the top part of the screen (or on screen, once the page is scrolled to the end).
   useEffect(() => {
     if (!searching) return undefined;
     const follow = () => {
-      const imported = importedRef.current;
-      if (!imported) return;
-      const top = imported.getBoundingClientRect().top;
       const atEnd = window.scrollY > 0 && window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
-      setTab(top <= window.innerHeight * 0.35 || (atEnd && top < window.innerHeight) ? "imported" : "cookbook");
+      let lit = "cookbook";
+      for (const id of SOURCES) {
+        const section = sectionRef[id].current;
+        if (!section) continue;
+        const top = section.getBoundingClientRect().top;
+        if (top <= window.innerHeight * 0.35 || (atEnd && top < window.innerHeight)) lit = id;
+      }
+      setTab(lit);
     };
     window.addEventListener("scroll", follow, { passive: true });
     return () => window.removeEventListener("scroll", follow);
@@ -406,13 +459,13 @@ export function Recipes({
       />
 
       <div className="rv2-tabrow">
-        <nav className="rv2-tabs" aria-label={t("recipes.d.tabsAria")}>
-          {SOURCES.map((id) => (
+        <nav className={`rv2-tabs${sources.length > 2 ? " three" : ""}`} aria-label={t("recipes.d.tabsAria")}>
+          {sources.map((id) => (
             <button
               key={id}
               type="button"
-              aria-current={tab === id ? "true" : undefined}
-              className={`rv2-tab${tab === id ? " active" : ""}`}
+              aria-current={shownTab === id ? "true" : undefined}
+              className={`rv2-tab${shownTab === id ? " active" : ""}`}
               onClick={() => pickTab(id)}
             >
               {t(`recipes.sources.${id}`)}
@@ -478,13 +531,21 @@ export function Recipes({
                 </div>
               ) : (
                 <div className="rv2-grid">
-                  {list.map((r) => (
-                    <RecipeCard key={r.id} recipe={r} onOpen={onSelectRecipe} />
-                  ))}
+                  {list.map((r) =>
+                    id === "friends" ? (
+                      <FriendRecipeCard key={r.id} recipe={r} onOpen={onSelectRecipe} onAddToCookbook={addFriendRecipeToCookbook} />
+                    ) : (
+                      <RecipeCard key={r.id} recipe={r} onOpen={onSelectRecipe} />
+                    )
+                  )}
                 </div>
               )
             ) : (
-              !isUrl && <p className="riso-recipes-empty">{tabCounts[id] === 0 ? t(`recipes.d.${id}Empty`) : t("recipes.d.emptyFilters")}</p>
+              !isUrl && (
+                <p className="riso-recipes-empty">
+                  {tabCounts[id] === 0 ? t(id === "friends" ? "sharing.friendsTabEmpty" : `recipes.d.${id}Empty`) : t("recipes.d.emptyFilters")}
+                </p>
+              )
             )}
           </section>
         );

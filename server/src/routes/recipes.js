@@ -58,7 +58,7 @@ function scrapeErrorResponse(req, res, err) {
   });
 }
 
-function serializeRecipe(recipe) {
+export function serializeRecipe(recipe) {
   return {
     ...recipe,
     instructions: JSON.parse(recipe.instructions),
@@ -275,7 +275,7 @@ recipesRouter.put("/reorder", async (req, res) => {
 
 // PUT /api/recipes/:id - edit a recipe (title, servings, ingredients, instructions)
 recipesRouter.put("/:id", async (req, res) => {
-  const { title, photoUrl, photos, notes, sourceUrl, baseServings, prepTimeMinutes, cookTimeMinutes, fridgeLifeDays, instructions, ingredients, inCookbook, inImported, tags, categoryId } = req.body;
+  const { title, photoUrl, photos, notes, sourceUrl, baseServings, prepTimeMinutes, cookTimeMinutes, fridgeLifeDays, instructions, ingredients, inCookbook, inImported, tags, categoryId, sharedSeen } = req.body;
   const typeFields = readTypeFields(req);
   if (typeFields.error) return res.status(400).json(typeFields.error);
 
@@ -295,6 +295,8 @@ recipesRouter.put("/:id", async (req, res) => {
       ...(inImported !== undefined && { inImported }),
       ...(tags !== undefined && { tags: JSON.stringify(tags) }),
       ...(categoryId !== undefined && { categoryId }),
+      // A friend's recipe stops being New once its card is opened (lib/sharing.js).
+      ...(sharedSeen === true && { sharedSeen: true }),
       ...typeFields.data,
       ...(instructions !== undefined && { instructions: JSON.stringify(instructions) }),
       // Any save of a recipe is the person's: an example they edit is theirs from now on
