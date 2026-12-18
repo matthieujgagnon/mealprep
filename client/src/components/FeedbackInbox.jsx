@@ -3,6 +3,7 @@ import { api } from "../api.js";
 import { t } from "../i18n/index.js";
 import { formatDate } from "../i18n/format.js";
 import { KIND_TONES, pageKey } from "../lib/admin.js";
+import { openText, reportForClaude, timeline, trailClock } from "../lib/feedbackTrailText.js";
 import { Heading, NotAllowed, dayText } from "./Admin.jsx";
 import { Segmented } from "./RisoControls.jsx";
 import { CountPill, Pill } from "./RisoPills.jsx";
@@ -44,12 +45,41 @@ function Details({ item }) {
   );
 }
 
+// What happened before it was sent, oldest first: steps in grey, problems in red,
+// then what was open (lib/feedbackTrailText.js). Nothing when no trail came with it.
+function Trail({ item, titles }) {
+  if (!item.trail) return null;
+  const rows = timeline(item.trail, titles);
+  return (
+    <div className="riso-fbi-trail">
+      <h3 className="riso-fbi-trail-title">{t("admin.feedback.timeline")}</h3>
+      {rows.length > 0 && (
+        <ol className="riso-fbi-timeline">
+          {rows.map((row, i) => (
+            <li key={i} className={row.problem ? "problem" : undefined}>
+              <time dateTime={new Date(row.at).toISOString()}>{trailClock(row.at)}</time>
+              <span>{row.text}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+      {item.trail.open && (
+        <p className="riso-fbi-open">
+          <strong>{t("admin.feedback.openWhenSent")}</strong> {openText(item.trail.open, titles)}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function FeedbackInbox({ user, onHome, onToast }) {
   // Turns to "Not allowed" if the server refuses, whatever this page was told.
   const [forbidden, setForbidden] = useState(false);
   const [box, setBox] = useState("inbox");
   // The page of the tab on screen ({ items, nextCursor }); null while it loads.
   const [data, setData] = useState(null);
+  // A recipe id → its title, for the recipes the trails name (the server sends them).
+  const [titles, setTitles] = useState({});
   // { inbox, archive, notDone }: over everything, from the server, so a tab's number
   // is right whichever tab is open and however much of it is loaded.
   const [counts, setCounts] = useState(null);
@@ -72,6 +102,7 @@ export function FeedbackInbox({ user, onHome, onToast }) {
       .then((res) => {
         if (read !== reads.current) return;
         setData({ items: res.items, nextCursor: res.nextCursor });
+        setTitles(res.recipeTitles || {});
         setCounts(res.counts);
       })
       .catch((err) => {
@@ -173,12 +204,23 @@ export function FeedbackInbox({ user, onHome, onToast }) {
       const res = await api.adminFeedback({ box: boxRef.current, before: data.nextCursor });
       if (read !== reads.current) return;
       setData((current) => ({ items: [...current.items, ...res.items], nextCursor: res.nextCursor }));
+      setTitles((current) => ({ ...current, ...(res.recipeTitles || {}) }));
       setCounts(res.counts);
     } catch (err) {
       if (err.status === 403) setForbidden(true);
       else setMoreError(true);
     } finally {
       setLoadingMore(false);
+    }
+  }
+
+  // "Copy for Claude": the whole feedback as text (lib/feedbackTrailText.js), to paste in a thread.
+  async function copyForClaude(item) {
+    try {
+      await navigator.clipboard.writeText(reportForClaude(item, titles));
+      onToast(t("admin.feedback.copied"));
+    } catch {
+      onToast(t("admin.feedback.copyFailed"));
     }
   }
 
@@ -253,8 +295,22 @@ export function FeedbackInbox({ user, onHome, onToast }) {
                       </time>
                     </div>
                     <p className="riso-fbi-message">{item.message}</p>
+                    {item.expected && (
+                      <p className="riso-fbi-expected">
+                        <strong>{t("admin.feedback.expected")}</strong> {item.expected}
+                      </p>
+                    )}
                     <Details item={item} />
+                    <Trail item={item} titles={titles} />
                     <div className="riso-fbi-actions">
+                      <button
+                        type="button"
+                        className="riso-btn small primary"
+                        aria-label={t("admin.feedback.copyLabel", { email: item.email ?? "?" })}
+                        onClick={() => copyForClaude(item)}
+                      >
+                        {t("admin.feedback.copy")}
+                      </button>
                       <button
                         type="button"
                         className={`riso-btn small${item.doneAt ? " primary" : ""}`}

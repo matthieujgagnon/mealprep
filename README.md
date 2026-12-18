@@ -152,11 +152,18 @@ Friends tell you what's wrong, or what they'd like, from the round account butto
 right → **Send feedback**. The last card of **Help** has the same button, and some error messages
 have a **Report a problem** link. If the app itself breaks, its "Something went wrong" page has
 one too. The app adds the page, the language, phone or computer and screen size, the browser, the
-app version and the time; no screenshots and nothing from anyone's recipes or Inventory. Each
-person can send 5 in 10 minutes and 30 a day.
+app version and the time. It also sends the last few minutes of the visit, which the form lists
+under "Sent with it" with a switch for each: the last 15 screens and buttons pressed (never what
+anyone typed), the last 5 problems (a save or load that failed, a crash, a load over 8 seconds)
+and what was open. For "Something's wrong" a second box asks what they expected. No screenshots
+and nothing from anyone's recipes or Inventory, except which recipe card was open (the inbox shows
+its title). Those steps are deleted after 90 days; the message stays. Each person can send 5 in
+10 minutes and 30 a day.
 
 **You read it all in the avatar menu → Feedback inbox** (admins only; the page is
-`/admin/feedback`): newest first, who sent it, those details, and a **Done** button for each.
+`/admin/feedback`): newest first, who sent it, those details, what happened step by step (problems
+in red), and a **Done** button for each. **Copy for Claude** copies one as text, to paste in a
+Claude thread and ask for a fix.
 Press **Archive** on one you've dealt with to move it out of the **Inbox** tab into the
 **Archive** tab (**Back to inbox** brings it back, and every move shows an Undo). **Archive all
 done** moves every one you've ticked Done. Archiving never deletes anything, and it isn't the

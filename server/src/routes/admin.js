@@ -19,6 +19,7 @@ import {
   feedbackCursor,
   feedbackListWhere,
   feedbackRow,
+  trailRecipeIds,
 } from "../lib/feedback.js";
 import { personTimeline, statsSummary } from "../lib/usage.js";
 import {
@@ -158,8 +159,13 @@ adminRouter.get("/feedback", async (req, res) => {
     feedbackCounts(),
   ]);
   const page = rows.slice(0, FEEDBACK_LIST_LIMIT);
+  // The titles of the recipes the trails name (by id), for the inbox only; each
+  // only from the account that sent that feedback.
+  const wanted = page.flatMap((row) => trailRecipeIds(row.trail).map((id) => ({ id, userId: row.userId })));
+  const recipes = wanted.length ? await prisma.recipe.findMany({ where: { OR: wanted }, select: { id: true, title: true } }) : [];
   res.json({
     items: page.map(feedbackRow),
+    recipeTitles: Object.fromEntries(recipes.map((recipe) => [recipe.id, recipe.title])),
     nextCursor: rows.length > page.length ? feedbackCursor(page[page.length - 1]) : null,
     counts,
   });

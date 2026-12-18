@@ -615,6 +615,8 @@ model Feedback {
   browser    String // "Safari 17 on iOS", read from the browser's own name
   appVersion String // the short code of the build they were running
   errorName  String? // only from the crash screen or an error message: the error's name, never its text
+  expected   String? // "What did you expect to happen?", only for "wrong", optional
+  trail      Json? // the last minutes of the visit, as the person chose to send it (lib/feedback.js cleanTrail); set to null after 90 days
   doneAt     DateTime? // Matt's Done tick; null until he ticks it
   archivedAt DateTime? // when Matt archived it out of the inbox; null = still in the inbox. Separate from Done
   createdAt  DateTime  @default(now())

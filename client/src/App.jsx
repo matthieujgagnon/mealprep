@@ -35,6 +35,7 @@ import { FeedbackContext, FeedbackForm, ReportProblemLink } from "./components/F
 import { ADMIN_TABS, adminTabFor, pathForTab } from "./lib/admin.js";
 import { setUsageSharing, track } from "./lib/usage.js";
 import { ERROR_LABELS, setCurrentPage } from "./lib/feedback.js";
+import { noteStep, setOpenRecipe, startTrail } from "./lib/feedbackTrail.js";
 import { Home } from "./components/Home.jsx";
 import { RecipeEditor } from "./components/RecipeEditor.jsx";
 import { Recipes } from "./components/Recipes.jsx";
@@ -264,7 +265,12 @@ export default function App({ user, onLogout }) {
     }
   }, [tab]);
   // The crash screen (which draws when this component has stopped) reports this page.
-  useEffect(() => setCurrentPage(tab), [tab]);
+  useEffect(() => {
+    setCurrentPage(tab);
+    noteStep({ kind: "page", page: tab });
+  }, [tab]);
+  // The last few minutes of this visit, kept in this tab for a feedback (lib/feedbackTrail.js).
+  useEffect(() => startTrail(), []);
   // Usage events (lib/usage.js), only for an account that shares its usage: the app
   // opening once, and each page opened.
   const [sharingUsage, setSharingUsage] = useState(Boolean(user.shareUsage));
@@ -311,6 +317,7 @@ export default function App({ user, onLogout }) {
   // The recipe card open over the page (components/RecipeDetailModal.jsx, one for
   // every page): { id, from } (`from` is the box of the card it grows out of) or null.
   const [openCard, setOpenCard] = useState(null);
+  useEffect(() => setOpenRecipe(openCard?.id ?? null), [openCard]);
   const cardRecipe = openCard ? recipes.find((r) => r.id === openCard.id) || null : null;
   // The shared slot picker: { recipe } while it is open.
   const [pickerFor, setPickerFor] = useState(null);
@@ -1044,6 +1051,7 @@ export default function App({ user, onLogout }) {
     if (!id) return;
     setPickerFor(null);
     setOpenCard({ id, from });
+    noteStep({ kind: "recipe", id });
     track("recipe_opened", tab);
   }
 

@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { prisma } from "./prisma.js";
 import { normalizeLang } from "./i18n.js";
 import { quebecDay } from "./quebecDay.js";
@@ -7,11 +8,21 @@ import { sendFeedbackEmail } from "./mailer.js";
 // (routes/admin.js). A tester sends words and a kind; the app adds the page,
 // language, phone or computer, window size, app version and (from the crash
 // screen or an error message) the error's name. The browser is read here from
-// the request's own User-Agent. Nothing else is stored: no screenshots, no
-// recipe or Inventory content.
+// the request's own User-Agent. With it, optionally, "What did you expect to
+// happen?" and the trail: the last steps, problems and what was open in the visit,
+// as the person chose to send it (client lib/feedbackTrail.js), checked field by
+// field here (cleanTrail) so nothing but app words, routes, codes and ids is kept.
+// No screenshots, no recipe or Inventory content (a recipe is an id; only the
+// admin inbox turns it into a title). The trail is set to null after 90 days.
 
 export const FEEDBACK_KINDS = ["wrong", "idea", "other"];
 export const FEEDBACK_MAX_LENGTH = 2000;
+export const EXPECTED_MAX_LENGTH = 500;
+// The trail's limits, the same as the client's (lib/feedbackTrail.js).
+export const TRAIL_MAX_STEPS = 15;
+export const TRAIL_MAX_PROBLEMS = 5;
+// After this, a feedback's trail is set to null (cleanOldTrails); the words stay.
+export const TRAIL_KEEP_DAYS = 90;
 
 // How much one account may send: 5 in any 10 minutes and 30 in a Quebec day.
 export const FEEDBACK_BURST = { count: 5, windowMs: 10 * 60 * 1000 };
@@ -70,8 +81,90 @@ export function cleanFeedbackInput(body, { userAgent = "", lang = "fr" } = {}) {
       browser: browserLabel(userAgent),
       appVersion: text(input.appVersion, VERSION),
       errorName: typeof input.errorName === "string" && ERROR_NAME.test(input.errorName) ? input.errorName : null,
+      expected: input.kind === "wrong" ? cleanExpected(input.expected) : null,
+      trail: cleanTrail(input.trail),
     },
   };
+}
+
+// "What did you expect to happen?": cleaned like the message, cut at its maximum
+// (never refused), null when empty.
+export function cleanExpected(value) {
+  const text = cleanMessage(value).slice(0, EXPECTED_MAX_LENGTH);
+  return text || null;
+}
+
+const KEY = /^[A-Za-z][A-Za-z0-9_]{0,40}(\.[A-Za-z0-9_]{1,40}){0,6}$/;
+const ROUTE = /^\/([a-z][a-z-]{0,29}|:id)(\/([a-z][a-z-]{0,29}|:id)){0,5}$|^\/$/;
+const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"];
+const ID = /^[A-Za-z0-9_-]{1,40}$/;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// The trail, kept only as the shapes the app sends: { steps?, problems?, open? }, each
+// part present only when the person left it on. Anything else (a field not listed, a
+// value that doesn't look right) is dropped, never stored. A time more than a day
+// away from now is dropped too. null when nothing is left.
+export function cleanTrail(value, now = new Date()) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const at = (raw) => {
+    const time = typeof raw === "number" || typeof raw === "string" ? new Date(raw) : null;
+    if (!time || Number.isNaN(time.getTime()) || Math.abs(time.getTime() - now.getTime()) > DAY_MS) return null;
+    return time.toISOString();
+  };
+  const page = (raw) => (typeof raw === "string" && PAGE.test(raw) ? raw : "unknown");
+  const out = {};
+  if (Array.isArray(value.steps)) {
+    out.steps = value.steps
+      .slice(-TRAIL_MAX_STEPS)
+      .map((step) => {
+        const when = at(step?.at);
+        if (!when) return null;
+        if (step.kind === "page") return { kind: "page", page: page(step.page), at: when };
+        if (step.kind === "tap") return { kind: "tap", key: typeof step.key === "string" && KEY.test(step.key) ? step.key : null, page: page(step.page), at: when };
+        if (step.kind === "recipe" && typeof step.id === "string" && ID.test(step.id)) return { kind: "recipe", id: step.id, at: when };
+        return null;
+      })
+      .filter(Boolean);
+  }
+  if (Array.isArray(value.problems)) {
+    out.problems = value.problems
+      .slice(-TRAIL_MAX_PROBLEMS)
+      .map((problem) => {
+        const when = at(problem?.at);
+        if (!when) return null;
+        const base = { page: page(problem.page), at: when };
+        if (problem.kind === "crash") return { kind: "crash", name: typeof problem.name === "string" && ERROR_NAME.test(problem.name) ? problem.name : "Error", ...base };
+        if (problem.kind !== "request" && problem.kind !== "slow") return null;
+        const method = METHODS.includes(problem.method) ? problem.method : "GET";
+        const path = typeof problem.path === "string" && ROUTE.test(problem.path) ? problem.path : "/";
+        if (problem.kind === "slow") return { kind: "slow", method, path, ms: Math.max(0, Math.min(600000, Math.round(Number(problem.ms) || 0))), ...base };
+        const status = Number.isInteger(problem.status) && problem.status >= 0 && problem.status <= 599 ? problem.status : 0;
+        return { kind: "request", method, path, status, ...base };
+      })
+      .filter(Boolean);
+  }
+  if (value.open && typeof value.open === "object" && !Array.isArray(value.open)) {
+    const dialogs = Array.isArray(value.open.dialogs) ? value.open.dialogs.filter((key) => typeof key === "string" && KEY.test(key)).slice(0, 5) : [];
+    const recipeId = typeof value.open.recipeId === "string" && ID.test(value.open.recipeId) ? value.open.recipeId : null;
+    out.open = { page: page(value.open.page), dialogs, recipeId };
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+// The recipe ids a trail names (its recipe steps and the card that was open).
+export function trailRecipeIds(trail) {
+  if (!trail || typeof trail !== "object") return [];
+  const ids = (trail.steps || []).filter((step) => step.kind === "recipe").map((step) => step.id);
+  if (trail.open?.recipeId) ids.push(trail.open.recipeId);
+  return [...new Set(ids)];
+}
+
+// Sets the trail of feedback older than TRAIL_KEEP_DAYS to null; the words and
+// details stay. Run at start and once a day (index.js), with the usage clean-up.
+export async function cleanOldTrails(now = new Date()) {
+  const before = new Date(now.getTime() - TRAIL_KEEP_DAYS * DAY_MS);
+  const { count } = await prisma.feedback.updateMany({ where: { createdAt: { lt: before }, trail: { not: Prisma.DbNull } }, data: { trail: Prisma.DbNull } });
+  return count;
 }
 
 // "Safari 17 on iOS": the browser's own name and main version, and the system,
@@ -204,6 +297,8 @@ export function feedbackRow(row) {
     browser: row.browser,
     appVersion: row.appVersion,
     errorName: row.errorName,
+    expected: row.expected ?? null,
+    trail: row.trail ?? null,
     createdAt: row.createdAt,
     doneAt: row.doneAt,
     archivedAt: row.archivedAt,

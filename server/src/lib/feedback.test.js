@@ -13,6 +13,12 @@ import {
   feedbackRow,
   notifyFeedback,
   parseFeedbackCursor,
+  cleanTrail,
+  cleanExpected,
+  trailRecipeIds,
+  EXPECTED_MAX_LENGTH,
+  TRAIL_MAX_STEPS,
+  TRAIL_MAX_PROBLEMS,
 } from "./feedback.js";
 
 const good = { message: "The grocery list is empty", kind: "wrong", page: "grocery", locale: "fr", device: "phone", screen: "390x844", appVersion: "a1b2c3d" };
@@ -43,6 +49,8 @@ describe("cleanFeedbackInput", () => {
       browser: "Safari 17 on iOS",
       appVersion: "a1b2c3d",
       errorName: null,
+      expected: null,
+      trail: null,
     });
   });
 
@@ -82,7 +90,7 @@ describe("cleanFeedbackInput", () => {
 
   it("ignores anything else in the body (an id, a user id, a done date)", () => {
     const { data } = cleanFeedbackInput({ ...good, id: "x", userId: "someone-else", doneAt: "2026-01-01", createdAt: "2020-01-01" });
-    expect(Object.keys(data).sort()).toEqual(["appVersion", "browser", "device", "errorName", "kind", "locale", "message", "page", "screen"]);
+    expect(Object.keys(data).sort()).toEqual(["appVersion", "browser", "device", "errorName", "expected", "kind", "locale", "message", "page", "screen", "trail"]);
   });
 });
 
@@ -141,7 +149,7 @@ describe("feedbackRow", () => {
     const row = feedbackRow({ id: "f1", userId: "u1", user: { email: "a@example.com" }, kind: "idea", message: "hi", page: "home", locale: "en", device: "computer", screen: "1280x800", browser: "Chrome 126 on Windows", appVersion: "dev", errorName: null, createdAt: new Date(0), doneAt: null, archivedAt: null });
     expect(row.email).toBe("a@example.com");
     expect(row).not.toHaveProperty("userId");
-    expect(Object.keys(row)).toEqual(["id", "email", "kind", "message", "page", "locale", "device", "screen", "browser", "appVersion", "errorName", "createdAt", "doneAt", "archivedAt"]);
+    expect(Object.keys(row)).toEqual(["id", "email", "kind", "message", "page", "locale", "device", "screen", "browser", "appVersion", "errorName", "expected", "trail", "createdAt", "doneAt", "archivedAt"]);
   });
 });
 
@@ -200,5 +208,96 @@ describe("notifyFeedback", () => {
     expect(await notifyFeedback(row, "a@example.com", { to: undefined, send })).toBe(false);
     expect(await notifyFeedback(row, "a@example.com", { to: "   ", send })).toBe(false);
     expect(send).not.toHaveBeenCalled();
+  });
+});
+
+describe("expected (What did you expect to happen?)", () => {
+  it("is kept only for Something's wrong, cleaned and cut at its maximum", () => {
+    expect(cleanFeedbackInput({ ...good, expected: "  Milk on my list\r\n " }).data.expected).toBe("Milk on my list");
+    expect(cleanFeedbackInput({ ...good, kind: "idea", expected: "Milk on my list" }).data.expected).toBeNull();
+    expect(cleanExpected("a".repeat(EXPECTED_MAX_LENGTH + 50))).toHaveLength(EXPECTED_MAX_LENGTH);
+    expect(cleanExpected("   ")).toBeNull();
+    expect(cleanExpected(undefined)).toBeNull();
+  });
+});
+
+describe("cleanTrail", () => {
+  const now = new Date("2026-12-18T15:00:00Z");
+  const at = now.getTime() - 60_000;
+
+  it("keeps the shapes the app sends", () => {
+    const trail = {
+      steps: [
+        { kind: "page", page: "grocery", at },
+        { kind: "tap", key: "grocery.addItem", page: "grocery", at },
+        { kind: "recipe", id: "ckrecipe123", at },
+      ],
+      problems: [
+        { kind: "request", method: "POST", path: "/grocery/items", status: 500, page: "grocery", at },
+        { kind: "slow", method: "GET", path: "/flyers/:id", ms: 9400.4, page: "flyers", at },
+        { kind: "crash", name: "TypeError", page: "home", at },
+      ],
+      open: { page: "grocery", dialogs: ["inventory.addItem"], recipeId: "ckrecipe123" },
+    };
+    const clean = cleanTrail(trail, now);
+    const iso = new Date(at).toISOString();
+    expect(clean.steps).toEqual([
+      { kind: "page", page: "grocery", at: iso },
+      { kind: "tap", key: "grocery.addItem", page: "grocery", at: iso },
+      { kind: "recipe", id: "ckrecipe123", at: iso },
+    ]);
+    expect(clean.problems).toEqual([
+      { kind: "request", method: "POST", path: "/grocery/items", status: 500, page: "grocery", at: iso },
+      { kind: "slow", method: "GET", path: "/flyers/:id", ms: 9400, page: "flyers", at: iso },
+      { kind: "crash", name: "TypeError", page: "home", at: iso },
+    ]);
+    expect(clean.open).toEqual({ page: "grocery", dialogs: ["inventory.addItem"], recipeId: "ckrecipe123" });
+  });
+
+  it("never keeps typed words: a label, a route with a search, an error's text or an unknown field are dropped", () => {
+    const clean = cleanTrail(
+      {
+        steps: [
+          { kind: "tap", key: "Check off Bacon", page: "grocery", at, label: "Check off Bacon" },
+          { kind: "typed", text: "my secret", at },
+        ],
+        problems: [
+          { kind: "request", method: "POST", path: "/recipes/search?q=gâteau de maman", status: 500, at },
+          { kind: "crash", name: "Cannot read 'email' of a@b.com", at },
+        ],
+        open: { page: "grocery", dialogs: ["Bacon et oeufs"], recipeId: "has spaces!", note: "hello" },
+        extra: "anything",
+      },
+      now
+    );
+    expect(clean.steps).toEqual([{ kind: "tap", key: null, page: "grocery", at: new Date(at).toISOString() }]);
+    expect(clean.problems[0].path).toBe("/");
+    expect(clean.problems[1].name).toBe("Error");
+    expect(clean.open).toEqual({ page: "grocery", dialogs: [], recipeId: null });
+    expect(clean).not.toHaveProperty("extra");
+    expect(JSON.stringify(clean)).not.toMatch(/Bacon|secret|gâteau|a@b|hello/);
+  });
+
+  it("keeps only the newest steps and problems, and drops times far from now", () => {
+    const steps = Array.from({ length: TRAIL_MAX_STEPS + 5 }, (_, i) => ({ kind: "page", page: "home", at: at + i }));
+    const problems = Array.from({ length: TRAIL_MAX_PROBLEMS + 3 }, () => ({ kind: "crash", name: "Error", at }));
+    const clean = cleanTrail({ steps: [...steps], problems }, now);
+    expect(clean.steps).toHaveLength(TRAIL_MAX_STEPS);
+    expect(clean.problems).toHaveLength(TRAIL_MAX_PROBLEMS);
+    const old = cleanTrail({ steps: [{ kind: "page", page: "home", at: now.getTime() - 3 * 86_400_000 }] }, now);
+    expect(old.steps).toEqual([]);
+  });
+
+  it("keeps only the parts that were sent, and is null for nothing", () => {
+    expect(cleanTrail({ steps: [] }, now)).toEqual({ steps: [] });
+    expect(cleanTrail({}, now)).toBeNull();
+    expect(cleanTrail(null, now)).toBeNull();
+    expect(cleanTrail("steps", now)).toBeNull();
+    expect(cleanTrail([1, 2], now)).toBeNull();
+  });
+
+  it("names the recipes it holds, once each", () => {
+    expect(trailRecipeIds({ steps: [{ kind: "recipe", id: "a" }, { kind: "page" }, { kind: "recipe", id: "a" }], open: { recipeId: "b" } })).toEqual(["a", "b"]);
+    expect(trailRecipeIds(null)).toEqual([]);
   });
 });

@@ -9,7 +9,7 @@ import { accountOverFeedbackLimit, cleanFeedbackInput, notifyFeedback } from "..
 export const feedbackRouter = Router();
 
 // POST /api/feedback { message, kind, page, locale, device, screen, appVersion,
-// errorName? } - saves one feedback and, when FEEDBACK_EMAIL_TO is set, tells
+// errorName?, expected?, trail? } - saves one feedback and, when FEEDBACK_EMAIL_TO is set, tells
 // Matt by email. 400 for no words, too many or an unknown kind; 429 when the
 // account has sent too much (lib/feedback.js). The browser comes from the
 // request, the time from the server. The email goes out after the answer, so the
@@ -22,7 +22,9 @@ feedbackRouter.post("/", async (req, res) => {
   if (limited) return res.status(429).json(fail(req, limited));
 
   const user = await prisma.user.findUnique({ where: { id: req.userId }, select: { email: true } });
-  const row = await prisma.feedback.create({ data: { ...input.data, userId: req.userId } });
+  // A Json column takes "no value" as leaving it out, not null.
+  const { trail, ...data } = input.data;
+  const row = await prisma.feedback.create({ data: { ...data, ...(trail ? { trail } : {}), userId: req.userId } });
   res.status(201).json({ id: row.id });
 
   notifyFeedback(row, user?.email ?? "");

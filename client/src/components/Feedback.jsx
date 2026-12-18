@@ -3,9 +3,11 @@ import { createPortal } from "react-dom";
 import { api } from "../api.js";
 import { t } from "../i18n/index.js";
 import { useIsPhone } from "../hooks/useIsPhone.js";
-import { DEFAULT_KIND, ERROR_KIND, FEEDBACK_KINDS, FEEDBACK_MAX_LENGTH, canSend, feedbackContext, showCounter } from "../lib/feedback.js";
+import { DEFAULT_KIND, ERROR_KIND, EXPECTED_MAX_LENGTH, FEEDBACK_KINDS, FEEDBACK_MAX_LENGTH, canSend, feedbackContext, showCounter } from "../lib/feedback.js";
+import { clearTrail, openNow, readTrail, trailForSend } from "../lib/feedbackTrail.js";
+import { openText, problemText, stepText, trailClock } from "../lib/feedbackTrailText.js";
 import { ConfirmDialog } from "./ConfirmDialog.jsx";
-import { Popup } from "./RisoControls.jsx";
+import { Popup, Switch } from "./RisoControls.jsx";
 
 // The Feedback form (design: Matt's plan in the Feedback pull request; shared
 // pieces: Popup, ConfirmDialog, the chips and buttons). It is one form for every
@@ -16,9 +18,13 @@ import { Popup } from "./RisoControls.jsx";
 // it: openFeedback({ kind?, errorName? }). A place that wants to offer it reads
 // `useFeedback()` (null when there is no form to open, so it shows nothing).
 //
-// The tester writes a message and picks a kind. The app adds, without asking, what
-// lib/feedback.js `feedbackContext` lists, and nothing else. A failed send keeps
-// the text and says so. Closing with something typed asks first.
+// The tester writes a message and picks a kind; for "Something's wrong" a second,
+// optional box asks what they expected. The app adds what lib/feedback.js
+// `feedbackContext` lists, and the last few minutes of this visit
+// (lib/feedbackTrail.js: steps, problems, what was open), which the form lists under
+// "Sent with it", each with a switch to leave it out, and shows line by line on
+// "See exactly what's sent". A failed send keeps the text and says so. Closing with
+// something typed asks first.
 
 export const FeedbackContext = createContext(null);
 export const useFeedback = () => useContext(FeedbackContext);
@@ -43,7 +49,14 @@ export function ReportProblemLink({ errorName, className = "riso-report-link" })
 export function FeedbackForm({ preset = {}, page, onSent, onClose }) {
   const isPhone = useIsPhone();
   const [message, setMessage] = useState("");
+  const [expected, setExpected] = useState("");
   const [kind, setKind] = useState(preset.kind || DEFAULT_KIND);
+  // What was open and what happened, as it was when the form opened.
+  const [opened] = useState(() => openNow());
+  const [trail] = useState(() => readTrail());
+  const [sendParts, setSendParts] = useState({ steps: true, problems: true, open: true });
+  const [showAll, setShowAll] = useState(false);
+  const flip = (part) => setSendParts((parts) => ({ ...parts, [part]: !parts[part] }));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [asking, setAsking] = useState(false);
@@ -55,7 +68,7 @@ export function FeedbackForm({ preset = {}, page, onSent, onClose }) {
 
   function requestClose() {
     if (busy) return;
-    if (message.trim()) setAsking(true);
+    if (message.trim() || expected.trim()) setAsking(true);
     else onClose();
   }
 
@@ -81,7 +94,14 @@ export function FeedbackForm({ preset = {}, page, onSent, onClose }) {
     setBusy(true);
     setError(null);
     try {
-      await api.sendFeedback({ message, kind, ...feedbackContext({ page, errorName: preset.errorName }) });
+      await api.sendFeedback({
+        message,
+        kind,
+        ...(kind === ERROR_KIND && expected.trim() ? { expected } : {}),
+        ...feedbackContext({ page, errorName: preset.errorName }),
+        trail: trailForSend(sendParts, opened),
+      });
+      clearTrail();
       onSent();
     } catch (err) {
       // The server's own words (in the reader's language) for "too long" and "you've
@@ -133,7 +153,45 @@ export function FeedbackForm({ preset = {}, page, onSent, onClose }) {
             )}
           </div>
 
-          <p className="riso-feedback-attached">{t("feedback.attached")}</p>
+          {kind === ERROR_KIND && (
+            <div className="riso-feedback-field">
+              <label className="riso-feedback-label" htmlFor="feedback-expected">
+                {t("feedback.expectedLabel")} <span className="riso-feedback-optional">{t("feedback.optional")}</span>
+              </label>
+              <textarea
+                id="feedback-expected"
+                rows={2}
+                maxLength={EXPECTED_MAX_LENGTH}
+                value={expected}
+                placeholder={t("feedback.expectedPlaceholder")}
+                onChange={(e) => setExpected(e.target.value)}
+              />
+            </div>
+          )}
+
+          <section className="riso-feedback-trail" aria-labelledby="feedback-trail-title">
+            <h3 id="feedback-trail-title" className="riso-feedback-trail-title">
+              {t("feedback.trail.title")}
+            </h3>
+            <SendPart
+              label={t("feedback.trail.steps")}
+              note={trail.steps.length ? t("feedback.trail.stepsCount", { count: trail.steps.length }) : t("feedback.trail.stepsNote")}
+              on={sendParts.steps}
+              onToggle={() => flip("steps")}
+            />
+            <SendPart
+              label={t("feedback.trail.problems")}
+              note={trail.problems.length ? t("feedback.trail.problemsCount", { count: trail.problems.length }) : t("feedback.trail.problemsNone")}
+              on={sendParts.problems}
+              onToggle={() => flip("problems")}
+            />
+            <SendPart label={t("feedback.trail.open")} note={openText(opened)} on={sendParts.open} onToggle={() => flip("open")} />
+            <button type="button" className="riso-feedback-showall" aria-expanded={showAll} onClick={() => setShowAll((v) => !v)}>
+              {t(showAll ? "feedback.trail.hideAll" : "feedback.trail.showAll")}
+            </button>
+            {showAll && <ExactlySent trail={trail} opened={opened} parts={sendParts} />}
+            <p className="riso-feedback-attached">{t("feedback.attached")}</p>
+          </section>
 
           {error && (
             <p className="riso-feedback-error" role="alert">
@@ -162,5 +220,47 @@ export function FeedbackForm({ preset = {}, page, onSent, onClose }) {
       )}
     </div>,
     document.body
+  );
+}
+
+// One part of what's sent, with its switch (the shared Switch).
+function SendPart({ label, note, on, onToggle }) {
+  return (
+    <div className="riso-feedback-part">
+      <div className="riso-feedback-part-text">
+        <span className="riso-feedback-part-label">{label}</span>
+        {note && <span className="riso-feedback-part-note">{note}</span>}
+      </div>
+      <Switch on={on} onToggle={onToggle} label={label} />
+    </div>
+  );
+}
+
+// "See exactly what's sent": every line, as the inbox will show it (a part switched
+// off is not listed). Recipe titles are not shown here: only the inbox has them.
+function ExactlySent({ trail, opened, parts }) {
+  const lines = [
+    ...(parts.steps ? trail.steps.map((step) => ({ at: step.at, text: stepText(step), problem: false })) : []),
+    ...(parts.problems ? trail.problems.map((problem) => ({ at: problem.at, text: problemText(problem), problem: true })) : []),
+  ].sort((a, b) => a.at - b.at);
+  return (
+    <div className="riso-feedback-exact">
+      {lines.length === 0 && !parts.open ? (
+        <p className="riso-feedback-part-note">{t("feedback.trail.nothing")}</p>
+      ) : (
+        <ol className="riso-feedback-lines">
+          {lines.map((line, i) => (
+            <li key={i} className={line.problem ? "problem" : undefined}>
+              <span className="riso-feedback-line-time">{trailClock(line.at)}</span> {line.text}
+            </li>
+          ))}
+          {parts.open && (
+            <li>
+              <span className="riso-feedback-line-time">{t("feedback.trail.openShort")}</span> {openText(opened)}
+            </li>
+          )}
+        </ol>
+      )}
+    </div>
   );
 }

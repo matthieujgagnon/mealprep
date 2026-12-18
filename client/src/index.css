@@ -26355,6 +26355,100 @@ body.no-select {
   color: var(--riso-danger);
 }
 
+/* "What did you expect?" is the smaller, optional second box. */
+.riso-feedback textarea#feedback-expected {
+  min-height: 64px;
+}
+
+.riso-feedback-optional {
+  font-weight: 400;
+  color: var(--riso-muted);
+}
+
+/* "Sent with it": what the app attaches (lib/feedbackTrail.js), each part with a switch. */
+.riso-feedback-trail {
+  border: 2px solid var(--riso-ink);
+  background: var(--riso-surface);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.riso-feedback-trail-title {
+  margin: 0 0 2px;
+  font: 500 11px/1.4 var(--riso-font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--riso-muted);
+}
+
+.riso-feedback-part {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.riso-feedback-part-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.riso-feedback-part-label {
+  font: 600 14px/1.3 var(--riso-font-body);
+}
+
+.riso-feedback-part-note {
+  margin: 0;
+  font: 400 12.5px/1.4 var(--riso-font-body);
+  color: var(--riso-muted);
+  overflow-wrap: anywhere;
+}
+
+.riso-feedback-showall {
+  align-self: flex-start;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 600 13px var(--riso-font-body);
+  color: var(--riso-accent);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.riso-feedback-exact {
+  max-height: 200px;
+  overflow-y: auto;
+  border-top: 1px dashed var(--riso-dash);
+  padding-top: 6px;
+}
+
+.riso-feedback-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font: 400 12.5px/1.4 var(--riso-font-body);
+}
+
+.riso-feedback-lines li.problem {
+  color: var(--riso-danger);
+  font-weight: 600;
+}
+
+.riso-feedback-line-time {
+  white-space: nowrap;
+  font: 500 11.5px var(--riso-font-mono);
+  color: var(--riso-muted);
+}
+
 .riso-feedback-actions {
   display: flex;
   justify-content: flex-end;
@@ -26533,6 +26627,71 @@ body.no-select {
 .riso-fbi-detail dd {
   margin: 0;
   min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.riso-fbi-expected {
+  margin: 0;
+  font: 400 14.5px/1.5 var(--riso-font-body);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* The trail: what happened before it was sent, steps in grey and problems in red. */
+.riso-fbi-trail {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-top: 1px dashed var(--riso-dash);
+  padding-top: 10px;
+}
+
+.riso-fbi-trail-title {
+  margin: 0;
+  font: 500 11px/1.4 var(--riso-font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--riso-muted);
+}
+
+.riso-fbi-timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.riso-fbi-timeline li {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 10px;
+  padding: 4px 0 4px 10px;
+  border-left: 2px solid var(--riso-dash-strong);
+  font: 400 14px/1.4 var(--riso-font-body);
+}
+
+.riso-fbi-timeline li.problem {
+  border-left: 4px solid var(--riso-danger);
+  padding-left: 8px;
+  color: var(--riso-danger);
+  font-weight: 600;
+}
+
+.riso-fbi-timeline time {
+  white-space: nowrap;
+  font: 400 12.5px/1.6 var(--riso-font-mono);
+  color: var(--riso-soft);
+}
+
+.riso-fbi-timeline li.problem time {
+  color: var(--riso-danger);
+}
+
+.riso-fbi-open {
+  margin: 0;
+  font: 400 13.5px/1.45 var(--riso-font-body);
+  color: var(--riso-soft);
   overflow-wrap: anywhere;
 }
 
