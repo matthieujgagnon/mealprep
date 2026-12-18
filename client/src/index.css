@@ -10573,22 +10573,53 @@ button.riso-table-group-head:disabled {
   padding-right: 44px;
 }
 
+/* A kind's cuts (breasts, thighs...), each a heading over its own cards. */
+.riso-protein-cut-title {
+  margin: 6px 0 10px;
+  padding-top: 12px;
+  border-top: 1.5px dashed var(--riso-dash);
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font: 800 17px var(--riso-font-display);
+}
+
+.riso-protein-cut:first-of-type .riso-protein-cut-title {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.riso-protein-cut-title span {
+  font: 500 11px var(--riso-font-mono);
+  color: #5e5b52;
+}
+
+/* The kind's products as cards, like the three pictures: three across in the
+   computer's pop-up, two on a phone. */
 .riso-protein-products {
   list-style: none;
-  margin: 0;
-  padding: 0;
+  margin: 0 0 18px;
+  padding: 4px 6px 6px 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
 }
 
 .riso-protein-product {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  column-gap: 12px;
-  align-items: center;
-  padding: 10px 0;
-  border-top: 1.5px dashed var(--riso-dash);
+  border: 2px solid var(--riso-ink);
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--riso-surface);
+  display: flex;
+  flex-direction: column;
+}
+
+.riso-protein-product.best {
+  box-shadow: 5px 5px 0 var(--riso-green);
 }
 
 .riso-protein-product-open {
+  flex: 1;
   min-width: 0;
   padding: 0;
   border: 0;
@@ -10596,10 +10627,8 @@ button.riso-table-group-head:disabled {
   color: var(--riso-ink);
   font: inherit;
   text-align: left;
-  display: grid;
-  grid-template-columns: 56px minmax(0, 1fr) auto;
-  column-gap: 12px;
-  align-items: center;
+  display: flex;
+  flex-direction: column;
   cursor: pointer;
 }
 
@@ -10608,51 +10637,51 @@ button.riso-table-group-head:disabled {
 }
 
 .riso-protein-product-photo {
-  width: 56px;
-  height: 56px;
-  border: 2px solid var(--riso-ink);
-  border-radius: 12px;
+  position: relative;
+  height: 120px;
+  flex: none;
+  border-bottom: 2px solid var(--riso-ink);
   overflow: hidden;
-  font-size: 24px;
-  box-sizing: border-box;
+  font-size: 36px;
+}
+
+.riso-protein-off {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: var(--riso-yellow);
+  color: var(--riso-ink-fixed);
+  border: 1.5px solid var(--riso-ink);
+  border-radius: 999px;
+  padding: 1px 8px;
+  font: 800 12px var(--riso-font-display);
+  white-space: nowrap;
+  transform: rotate(3deg);
 }
 
 .riso-protein-product-text {
+  flex: 1;
   min-width: 0;
+  padding: 10px 12px 4px;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
 }
 
 .riso-protein-product-name {
-  font: 700 15.5px/1.2 var(--riso-font-display);
+  font: 700 15px/1.2 var(--riso-font-display);
   overflow-wrap: anywhere;
 }
 
 .riso-protein-product-sub {
-  font: 400 12.5px var(--riso-font-body, inherit);
+  font: 400 12px var(--riso-font-body, inherit);
   color: #5e5b52;
 }
 
-.riso-protein-product-right {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
-}
-
 .riso-protein-product-price {
-  font-size: 18px;
-}
-
-.riso-protein-off {
-  background: var(--riso-green);
-  color: var(--riso-ink-fixed);
-  border: 1.5px solid var(--riso-ink);
-  border-radius: 999px;
-  padding: 0 8px;
-  font: 800 11.5px/20px var(--riso-font-display);
-  white-space: nowrap;
+  margin-top: auto;
+  padding-top: 6px;
+  font-size: 19px;
 }
 
 .riso-protein-unsure {
@@ -10660,16 +10689,15 @@ button.riso-table-group-head:disabled {
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: #5e5b52;
-  white-space: nowrap;
 }
 
 .riso-protein-list-btn {
-  min-width: 88px;
-  height: 44px;
+  margin: 8px 12px 12px;
+  height: 40px;
   box-sizing: border-box;
   padding: 0 12px;
   border: 2px solid var(--riso-ink);
-  border-radius: 22px;
+  border-radius: 20px;
   background: var(--riso-accent);
   color: var(--riso-on-accent);
   box-shadow: 2px 2px 0 var(--riso-ink);
@@ -10682,14 +10710,6 @@ button.riso-table-group-head:disabled {
   background: var(--riso-green);
   color: var(--riso-ink-fixed);
   box-shadow: none;
-}
-
-.riso-protein-list-btn.round {
-  min-width: 0;
-  width: 44px;
-  padding: 0;
-  border-radius: 50%;
-  font-size: 20px;
 }
 
 .riso-protein-sheet-foot {
@@ -10804,19 +10824,25 @@ button.riso-table-group-head:disabled {
     gap: 1px;
   }
 
-  .riso-protein-product-open {
-    grid-template-columns: 48px minmax(0, 1fr) auto;
-    column-gap: 10px;
+  .riso-protein-products {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
   }
 
   .riso-protein-product-photo {
-    width: 48px;
-    height: 48px;
-    font-size: 22px;
+    height: 96px;
   }
 
-  .riso-protein-product {
-    column-gap: 10px;
+  .riso-protein-product-text {
+    padding: 8px 10px 2px;
+  }
+
+  .riso-protein-product-name {
+    font-size: 14px;
+  }
+
+  .riso-protein-list-btn {
+    margin: 6px 10px 10px;
   }
 
   .riso-protein-sheet-foot {
