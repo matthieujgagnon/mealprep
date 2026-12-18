@@ -32379,7 +32379,7 @@ button.bn-pill {
   color: var(--riso-soft);
 }
 
-.share-page-promise,
+
 .share-auth-note {
   text-align: center;
 }
@@ -32681,4 +32681,30 @@ button.bn-pill {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+/* The share link page's "What is this?" box. */
+.share-page-explain {
+  padding: 12px 14px;
+  border: 2px dashed var(--riso-ink);
+  border-radius: 16px;
+  background: var(--riso-canvas);
+}
+
+.share-page-explain-title {
+  margin: 0 0 6px;
+  font: 500 11px var(--riso-font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--riso-muted);
+}
+
+.share-page-explain ul {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font: 400 13px/1.45 var(--riso-font-body);
+  color: var(--riso-soft);
 }

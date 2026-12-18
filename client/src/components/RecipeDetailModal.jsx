@@ -357,6 +357,8 @@ export function RecipeDetailModal({
     </div>
   );
 
+  // Who can share this recipe: not examples, planner cards or meal-maker plates.
+  const canShare = !recipe.isPlaceholder && !recipe.isExample && !recipe.isPlate;
   const menuButton = !recipe.isPlaceholder && (
     <span className="riso-rc-menu-wrap">
       <button type="button" className={`riso-rc-round${menuOpen ? " on" : ""}`} aria-label={t("recipeCard.moreActions")} aria-expanded={menuOpen} title={t("recipeCard.more")} onClick={() => setMenuOpen((o) => !o)}>
@@ -377,7 +379,7 @@ export function RecipeDetailModal({
             onEdit?.(recipe);
           }}
           onShare={
-            recipe.isExample || recipe.isPlate
+            !canShare
               ? undefined
               : () => {
                   setMenuOpen(false);
@@ -404,6 +406,17 @@ export function RecipeDetailModal({
   const closeButton = (
     <button ref={closeRef} type="button" className="riso-rc-round" aria-label={t("recipeCard.close")} title={t("recipeCard.closeEsc")} onClick={onClose}>
       ×
+    </button>
+  );
+
+  // Share, beside ⋯: the same sheet as the menu's "Share with a friend" (friends, groups, a link).
+  const shareButton = canShare && (
+    <button type="button" className="riso-rc-round riso-rc-share" aria-label={t("sharing.menu")} title={t("sharing.menu")} onClick={() => setSharing(true)}>
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M12 3v12" />
+        <path d="M7 8l5-5 5 5" />
+        <path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />
+      </svg>
     </button>
   );
 
@@ -445,6 +458,7 @@ export function RecipeDetailModal({
             ←
           </button>
           <span className="riso-rc-spacer" />
+          {shareButton}
           {menuButton}
           {closeButton}
         </div>
@@ -586,6 +600,7 @@ export function RecipeDetailModal({
         <div className="riso-rc-right">
           <header className="riso-rc-head">
             <div className="riso-rc-topbar">
+              {shareButton}
               {menuButton}
               {closeButton}
             </div>

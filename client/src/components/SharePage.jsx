@@ -47,6 +47,27 @@ function Preview({ recipe }) {
   );
 }
 
+// "What is this?": what the app is (for someone signed out), what saving does, and what a friend
+// can and can't see. Plain enough for someone who has never heard of the app.
+function Explain({ kind, name, group, newcomer }) {
+  const lines = [
+    newcomer && t("sharing.page.explain.app"),
+    t(`sharing.page.explain.${kind === "group" ? "group" : kind === "invite" ? "invite" : "recipe"}`, { name, group }),
+    t("sharing.page.explain.private"),
+    t("sharing.page.explain.leave"),
+  ].filter(Boolean);
+  return (
+    <section className="share-page-explain" aria-label={t("sharing.page.explain.title")}>
+      <h3 className="share-page-explain-title">{t("sharing.page.explain.title")}</h3>
+      <ul>
+        {lines.map((line) => (
+          <li key={line}>{line}</li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 // `Shell` and `AuthForm` come from AuthGate (the same card and form as the login page).
 export function SharePage({ token, user, onAuthed, Shell, AuthForm }) {
   const [preview, setPreview] = useState(undefined); // undefined loading, null not found
@@ -154,7 +175,7 @@ export function SharePage({ token, user, onAuthed, Shell, AuthForm }) {
                 </>
               )}
             </div>
-            {!invite && <p className="auth-hint share-page-promise">{t("sharing.page.promise")}</p>}
+            <Explain kind={preview.kind} name={name} group={group?.name} newcomer={!user} />
           </>
         )}
         {(dead || own || user) && (
