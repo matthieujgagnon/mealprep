@@ -10,6 +10,7 @@ import {
   sliceIngredients,
   splitBilingual,
   RANKS,
+  alsoOnSaleRows,
 } from "./flyerIngredients.js";
 import { setLang } from "../i18n/index.js";
 
@@ -402,5 +403,49 @@ describe("a food whose every flyer price couldn't be read", () => {
     expect(list).toHaveLength(1);
     expect(list[0].mainBasis).toBe(null);
     expect(list[0].lo).toBe(null);
+  });
+});
+
+describe("alsoOnSaleRows", () => {
+  const pasta = (id, store, item, price, comparePrice, compareBasis = "100g") => ({ id, store, item, price: `$${price}`, unitPrice: price, unitBasis: "each", comparePrice, compareBasis });
+  const open = pasta("this", "Super C", "Bioitalia organic pasta, 500 g", 2.99, 0.6);
+  const ids = (rows) => rows.map((r) => r.deal.id);
+
+  it("lists the very same product at other stores apart, with the open deal in its place", () => {
+    const { same, other } = alsoOnSaleRows(open, [
+      pasta("iga", "IGA", "Bioitalia organic pasta, 500 g", 3.29, 0.66),
+      pasta("maxi-same", "Maxi", "Bioitalia organic pasta, 500 g", 2.49, 0.5),
+      pasta("maxi", "Maxi", "Catelli spaghetti, 450 g", 1.49, 0.33),
+    ]);
+    expect(ids(same)).toEqual(["maxi-same", "this", "iga"]);
+    expect(same[0].compare).toEqual({ kind: "less", pct: 17 });
+    expect(same[2].compare).toEqual({ kind: "more", pct: 10 });
+    expect(ids(other)).toEqual(["maxi"]);
+  });
+
+  it("has no same-product list when no other store has it", () => {
+    const { same, other } = alsoOnSaleRows(open, [pasta("maxi", "Maxi", "Catelli spaghetti, 450 g", 1.49, 0.33)]);
+    expect(same).toEqual([]);
+    expect(ids(other)).toEqual(["maxi"]);
+  });
+
+  it("puts other products cheapest per 100 g first and says how much less or more", () => {
+    const { other } = alsoOnSaleRows(open, [
+      pasta("metro", "Metro", "Barilla Protein+ rotini, 340 g", 5.49, 1.61),
+      pasta("maxi", "Maxi", "Catelli spaghetti, 450 g", 1.49, 0.33),
+      pasta("near", "Metro", "Barilla penne, 500 g", 2.99, 0.61),
+    ]);
+    expect(ids(other)).toEqual(["maxi", "near", "metro"]);
+    expect(other.map((r) => r.compare)).toEqual([{ kind: "less", pct: 45 }, { kind: "same" }, { kind: "more", times: 2.7 }]);
+  });
+
+  it("never compares other products sold each, and lists them last; the same product sold each still compares", () => {
+    const each = { id: "each", store: "Maxi", item: "Garlic bread", price: "$1.00", unitPrice: 1, unitBasis: "each" };
+    const { other } = alsoOnSaleRows(open, [each, pasta("maxi", "Maxi", "Catelli spaghetti, 450 g", 1.49, 0.33)]);
+    expect(ids(other)).toEqual(["maxi", "each"]);
+    expect(other[1].compare).toBeNull();
+    const bread = { id: "o", store: "Metro", item: "Garlic bread", price: "$2.00", unitPrice: 2, unitBasis: "each" };
+    const r = alsoOnSaleRows(bread, [each]);
+    expect(r.same[0].compare).toEqual({ kind: "less", pct: 50 });
   });
 });

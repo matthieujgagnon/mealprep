@@ -330,6 +330,59 @@ export function basisText(basis) {
   return basis;
 }
 
+// A deal's price on the same footing as its range: per 100 g / per lb when
+// the package size is known, else its own unit price.
+export const comparePriceOf = (deal) => deal.comparePrice ?? deal.unitPrice;
+export const compareBasisOf = (deal) => deal.compareBasis || deal.unitBasis;
+
+// Is this the very same product (same brand, name and size), only at
+// another store or in another week? Read from the tidy name the server
+// gives (dealName / dealSize) and the brand in the flyer text.
+export function sameProduct(a, b) {
+  const key = (d) => [brandOf(d), dealName(d), dealSize(d)].map((x) => foldText(x).trim()).join("|");
+  return key(a) === key(b);
+}
+
+function compareWith(price, cur) {
+  const diff = (price - cur) / cur;
+  if (Math.abs(diff) < 0.03) return { kind: "same" };
+  if (diff < 0) return { kind: "less", pct: Math.round(-diff * 100) };
+  if (price / cur >= 1.5) return { kind: "more", times: Math.round((price / cur) * 10) / 10 };
+  return { kind: "more", pct: Math.round(diff * 100) };
+}
+
+// The deal card's "Also on sale", in two lists, each cheapest first:
+// `same`, the very same product at other stores (with the open deal in it,
+// isThis, so you see where it ranks; empty when no other store has it), and
+// `other`, other products of the same kind, cheapest per 100 g (or per
+// lb...) first. Each row says how it compares with the open deal:
+// { kind: "less" | "more" | "same", pct, times }, or null when the two can't
+// be compared. The same product compares on its price even when sold each;
+// other products only per 100 g / per lb, never "each" (any size), and those
+// go last, by their price.
+export function alsoOnSaleRows(deal, others = []) {
+  const cur = comparePriceOf(deal);
+  const basis = compareBasisOf(deal);
+  const same = [];
+  const other = [];
+  for (const d of others) {
+    const price = comparePriceOf(d);
+    const footing = price != null && cur != null && cur > 0 && compareBasisOf(d) === basis;
+    if (sameProduct(d, deal)) {
+      const own = footing ? [price, cur] : d.unitPrice != null && deal.unitPrice > 0 ? [d.unitPrice, deal.unitPrice] : null;
+      same.push({ deal: d, isThis: false, comparable: !!own, compare: own ? compareWith(...own) : null });
+    } else {
+      const ok = footing && basis !== "each";
+      other.push({ deal: d, isThis: false, comparable: ok, compare: ok ? compareWith(price, cur) : null });
+    }
+  }
+  const byPrice = (key) => (a, b) => key(a) - key(b) || (a.deal.unitPrice ?? Infinity) - (b.deal.unitPrice ?? Infinity);
+  other.sort(byPrice((r) => (r.comparable ? comparePriceOf(r.deal) : Infinity)));
+  if (same.length) same.push({ deal, isThis: true, comparable: true, compare: null });
+  same.sort(byPrice((r) => r.deal.unitPrice ?? Infinity));
+  return { same, other };
+}
+
 export function unitLabel(basis) {
   if (basis === "100g") return t("deals.per100g");
   if (basis === "100mL") return t("deals.per100ml");
