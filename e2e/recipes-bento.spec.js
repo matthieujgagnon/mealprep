@@ -1,12 +1,12 @@
 import { expect, realNow, test } from "./spec-clock.js";
 import { langSwitch } from "./account-menu.js";
 
-// The Recipes page's Cookbook as a bento grid and Imported as its own section
+// The Recipes page's Cookbook as a bento grid and Imported as its own tab
 // (design: docs/design/riso-v2-recipes-bento/). The 8-tile pattern, the first
 // result always the big tile, the last incomplete group closed so there is no
 // gap, the 1100 px switch to same-size tiles, two across on a phone, Imported as
-// the plain cards under the Cookbook, the buttons that scroll to a section, and
-// the French fit. (The sizes themselves are unit-tested in lib/bento.test.js.)
+// the plain cards in their own tab, a search showing both with tabs that scroll
+// to a section, and the French fit. (The sizes themselves are unit-tested in lib/bento.test.js.)
 
 async function signUp(page) {
   await page.goto("/");
@@ -148,7 +148,7 @@ test.describe("at 1280 px", () => {
     expect((await bentoCells(page)).shapes).toEqual(["2x2", "1x1", "1x1", "2x1", "1x2", "3x2"]);
   });
 
-  test("Imported is its own section under the Cookbook, with its heading and count, as the plain same-size cards", async ({ page }) => {
+  test("Cookbook and Imported are two tabs: one shows at a time, Imported as the plain same-size cards", async ({ page }) => {
     await signUp(page);
     await cookbook(page, 3);
     await imported(page, "Imported A", 4);
@@ -157,14 +157,21 @@ test.describe("at 1280 px", () => {
 
     const cookbookSection = page.locator("#recipes-cookbook");
     const importedSection = page.locator("#recipes-imported");
-    await expect(cookbookSection.getByRole("heading", { name: "Cookbook" })).toBeVisible();
-    await expect(cookbookSection.locator(".rv2-section-head .rv2-tab-count")).toHaveText("3");
-    await expect(importedSection.getByRole("heading", { name: "Imported" })).toBeVisible();
-    await expect(importedSection.locator(".rv2-section-head .rv2-tab-count")).toHaveText("2");
+    // The Cookbook tab opens first, alone; the lit tab names it, so its heading is for screen readers only.
+    await expect(jumpButton(page, /^Cookbook/)).toHaveAttribute("aria-current", "true");
+    await expect(jumpButton(page, /^Cookbook/)).toContainText("3");
+    await expect(jumpButton(page, /^Imported/)).toContainText("2");
     await expect(cookbookSection.locator(".rpc-title")).toHaveCount(3);
+    await expect(importedSection).toHaveCount(0);
+    await expect(cookbookSection.getByRole("heading", { name: "Cookbook" })).toHaveCount(1);
+    await expect(cookbookSection.locator(".rv2-section-head")).toHaveClass(/riso-pill-sr/);
+    await expect(page.locator(".rv2-count")).toHaveText("3 RECIPES");
+
+    await jumpButton(page, /^Imported/).click();
+    await expect(jumpButton(page, /^Imported/)).toHaveAttribute("aria-current", "true");
+    await expect(cookbookSection).toHaveCount(0);
     await expect(importedSection.locator(".rpc-title")).toHaveCount(2);
-    expect((await cookbookSection.boundingBox()).y).toBeLessThan((await importedSection.boundingBox()).y);
-    expect((await cookbookSection.boundingBox()).y + (await cookbookSection.boundingBox()).height).toBeLessThanOrEqual((await importedSection.boundingBox()).y + 1);
+    await expect(page.locator(".rv2-count")).toHaveText("2 RECIPES");
 
     // Imported keeps today's card: no bento tile, every card the same 3:4.
     await expect(importedSection.locator(".rpc-bento")).toHaveCount(0);
@@ -177,47 +184,61 @@ test.describe("at 1280 px", () => {
     await expect(page.getByRole("dialog", { name: "Imported A" })).toBeVisible();
   });
 
-  test("search and filters apply to both sections, and each says so when nothing is left", async ({ page }) => {
+  test("a search looks in both tabs, shown one under the other; the filters stay inside the tab", async ({ page }) => {
     await signUp(page);
     await cookbook(page, 3, "Cook"); // Cook 1..3
     await imported(page, "Imported Cook", 4);
     await imported(page, "Imported Plain", 5);
     await goRecipes(page);
-    await expect(page.locator(".rv2-count")).toHaveText("5 RECIPES");
+    await expect(page.locator(".rv2-count")).toHaveText("3 RECIPES");
 
     await page.locator(".riso-recipes-searchbar input").fill("cook");
-    await expect(page.locator("#recipes-cookbook .rpc-title")).toHaveCount(3);
-    await expect(page.locator("#recipes-imported .rpc-title")).toHaveText(["Imported Cook"]);
-    await expect(page.locator(".rv2-count")).toHaveText("4 RECIPES MATCH");
-    // Each section's own count follows the search; the buttons keep the totals.
-    await expect(page.locator("#recipes-imported .rv2-section-head .rv2-tab-count")).toHaveText("1");
-    await expect(jumpButton(page, /^Imported/)).toContainText("2");
+    const cookbookSection = page.locator("#recipes-cookbook");
+    const importedSection = page.locator("#recipes-imported");
+    await expect(cookbookSection.locator(".rpc-title")).toHaveCount(3);
+    await expect(importedSection.locator(".rpc-title")).toHaveText(["Imported Cook"]);
+    await expect(page.locator(".rv2-count")).toHaveText("4 MATCHES IN ALL YOUR RECIPES");
+    // Both headings show, each with its match count, and the tabs count the matches too.
+    await expect(cookbookSection.getByRole("heading", { name: "Cookbook" })).toBeVisible();
+    await expect(importedSection.getByRole("heading", { name: "Imported" })).toBeVisible();
+    await expect(importedSection.locator(".rv2-section-head .rv2-tab-count")).toHaveText("1");
+    await expect(jumpButton(page, /^Imported/)).toContainText("1");
+    expect((await cookbookSection.boundingBox()).y).toBeLessThan((await importedSection.boundingBox()).y);
 
     await page.locator(".riso-recipes-searchbar input").fill("plain");
-    await expect(page.locator("#recipes-cookbook .riso-recipes-empty")).toHaveText("No recipes match these filters.");
-    await expect(page.locator("#recipes-imported .rpc-title")).toHaveText(["Imported Plain"]);
+    await expect(cookbookSection.locator(".riso-recipes-empty")).toHaveText("No recipes match these filters.");
+    await expect(importedSection.locator(".rpc-title")).toHaveText(["Imported Plain"]);
+
+    // No search: back to the one tab, with its full count.
+    await page.locator(".riso-recipes-searchbar input").fill("");
+    await expect(importedSection).toHaveCount(0);
+    await expect(cookbookSection.locator(".rpc-title")).toHaveCount(3);
+    await expect(jumpButton(page, /^Imported/)).toContainText("2");
   });
 
-  test("the empty sections say what to do", async ({ page }) => {
+  test("the empty tabs say what to do, and the tab picked last stays on a reload", async ({ page }) => {
     await signUp(page);
     await goRecipes(page);
     await expect(page.locator("#recipes-cookbook .riso-recipes-empty")).toHaveText("Nothing in your Cookbook yet. Add a recipe by hand, or move one here from Imported.");
+    await jumpButton(page, /^Imported/).click();
     await expect(page.locator("#recipes-imported .riso-recipes-empty")).toHaveText("Nothing imported yet. Paste a link above to import a recipe.");
 
     await imported(page, "Only imported", 2);
     await goRecipes(page);
-    await expect(page.locator("#recipes-cookbook .riso-recipes-empty")).toBeVisible();
+    // The app was not closed: it opens on Imported again.
+    await expect(jumpButton(page, /^Imported/)).toHaveAttribute("aria-current", "true");
     await expect(page.locator("#recipes-imported .rpc-title")).toHaveText(["Only imported"]);
-    // The page opens on the Cookbook, even though only Imported has recipes: nothing jumps.
-    await expect(jumpButton(page, /^Cookbook/)).toHaveAttribute("aria-current", "true");
+    await jumpButton(page, /^Cookbook/).click();
+    await expect(page.locator("#recipes-cookbook .riso-recipes-empty")).toBeVisible();
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
   });
 
-  test("the Imported button scrolls to its section and lights up, Cookbook scrolls back, and scrolling by hand follows", async ({ page }) => {
+  test("while searching, the Imported tab scrolls to its section and lights up, Cookbook scrolls back, and scrolling by hand follows", async ({ page }) => {
     await signUp(page);
     await cookbook(page, 8);
     for (let i = 0; i < 8; i++) await imported(page, `Imported ${i + 1}`, i + 10);
     await goRecipes(page);
+    await page.locator(".riso-recipes-searchbar input").fill("rice"); // most of both
     const importedTop = () => page.locator("#recipes-imported").evaluate((el) => Math.round(el.getBoundingClientRect().top));
 
     await expect(jumpButton(page, /^Cookbook/)).toHaveAttribute("aria-current", "true");
@@ -240,19 +261,19 @@ test.describe("at 1280 px", () => {
     await expect(jumpButton(page, /^Cookbook/)).toHaveAttribute("aria-current", "true");
   });
 
-  test("importing a link scrolls to Imported, where the new recipe is first", async ({ page }) => {
+  test("importing a link opens the Imported tab, where the new recipe is first", async ({ page }) => {
     await signUp(page);
     await cookbook(page, 8);
-    for (let i = 1; i <= 7; i++) await imported(page, i === 1 ? "Imported old" : `Imported older ${i}`, 10 + i); // enough to scroll to
+    for (let i = 1; i <= 7; i++) await imported(page, i === 1 ? "Imported old" : `Imported older ${i}`, 10 + i);
     await goRecipes(page);
     const fresh = await imported(page, "Imported fresh", 12); // the page does not know it yet
     await page.route("**/api/recipes/import", (route) => route.fulfill({ json: { ...fresh, createdAt: realNow(60_000).toISOString() } }));
     await page.locator(".riso-recipes-searchbar input").fill("https://example.com/fresh");
     await page.getByRole("button", { name: "Import recipe" }).click();
     await expect(page.getByRole("status").filter({ hasText: "Imported. Find it under Imported" })).toBeVisible();
-    await expect(page.locator("#recipes-imported .rpc-title").first()).toHaveText("Imported fresh");
-    await expect.poll(() => page.locator("#recipes-imported").evaluate((el) => Math.round(el.getBoundingClientRect().top))).toBeLessThan(40);
     await expect(jumpButton(page, /^Imported/)).toHaveAttribute("aria-current", "true");
+    await expect(page.locator("#recipes-cookbook")).toHaveCount(0);
+    await expect(page.locator("#recipes-imported .rpc-title").first()).toHaveText("Imported fresh");
   });
 });
 
@@ -283,12 +304,13 @@ test.describe("narrower than 1100 px", () => {
     expect(grid.tiles[0].height).toBe(340);
   });
 
-  test("on a phone the jump stops under the pinned header, not behind it", async ({ page }) => {
+  test("on a phone, while searching, the jump stops under the pinned header, not behind it", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await signUp(page);
     await cookbook(page, 8);
     for (let i = 1; i <= 8; i++) await imported(page, `Imported ${i}`, 10 + i);
     await goRecipes(page);
+    await page.locator(".riso-recipes-searchbar input").fill("rice");
     expect(await page.locator(".app-header").evaluate((el) => getComputedStyle(el).position)).toBe("sticky");
     await jumpButton(page, /^Imported/).click();
     // The heading's distance under the header: not behind it (0 or more), and close to it.
@@ -307,14 +329,16 @@ test.describe("narrower than 1100 px", () => {
     await imported(page, "Importée 2", 21);
     await goRecipes(page);
     await langSwitch(page).getByRole("button", { name: "Français" }).click();
-    await expect(page.locator("#recipes-cookbook").getByRole("heading", { name: "Livre de recettes" })).toBeVisible();
-    await expect(page.locator("#recipes-imported").getByRole("heading", { name: "Importées" })).toBeVisible();
 
     const grid = await bentoCells(page);
     expect(grid.columns).toBe(2);
     expect(new Set(grid.tiles.map((t) => `${t.width}x${t.height}`)).size).toBe(1);
     expect(Math.abs(grid.tiles[0].height / grid.tiles[0].width - 4 / 3)).toBeLessThan(0.02);
     expect(grid.tiles.every((t) => t.title === "16px")).toBe(true);
+    // A search shows both, with their French headings.
+    await page.locator(".riso-recipes-searchbar input").fill("e");
+    await expect(page.locator("#recipes-cookbook").getByRole("heading", { name: "Livre de recettes" })).toBeVisible();
+    await expect(page.locator("#recipes-imported").getByRole("heading", { name: "Importées" })).toBeVisible();
     const imp = await page.locator("#recipes-imported .rpc").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().width)));
     expect(imp[0]).toBe(grid.tiles[0].width); // the same two-across width as the Cookbook's
 
@@ -325,7 +349,7 @@ test.describe("narrower than 1100 px", () => {
       .evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1).map((e) => e.textContent));
     expect(cut).toEqual([]);
 
-    // Importées jumps to its section.
+    // Importées lights up and scrolls to its section.
     await page.locator(".rv2-tabs").getByRole("button", { name: /^Importées/ }).click();
     await expect(page.locator(".rv2-tabs").getByRole("button", { name: /^Importées/ })).toHaveAttribute("aria-current", "true");
   });
