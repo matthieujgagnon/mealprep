@@ -157,3 +157,25 @@ test("From friends is always a tab: empty, it says how to start and Invite a fri
   await expect(page.getByRole("dialog", { name: "Friends" })).toBeVisible();
   await shot(page, "8-friends-sheet-from-tab");
 });
+
+test("the account menu's From friends tab switch hides the empty tab, and keeps the choice", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await page.goto("/");
+  await signUp(page, "Noah");
+  await expect(page.locator(".tab.active")).toBeVisible();
+  await page.getByRole("button", { name: "Recipes", exact: true }).first().click();
+  const tab = page.locator(".rv2-tabs").getByRole("button", { name: /^From friends/ });
+  await expect(tab).toBeVisible();
+  await page.locator(".app-header").getByRole("button", { name: /^(Account|Compte)$/ }).click();
+  const toggle = page.getByRole("switch", { name: "From friends tab" });
+  await expect(toggle).toHaveAttribute("aria-checked", "true");
+  await shot(page, "9-account-menu-switch");
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-checked", "false");
+  await page.keyboard.press("Escape");
+  await expect(tab).toHaveCount(0);
+  await page.reload();
+  await page.getByRole("button", { name: "Recipes", exact: true }).first().click();
+  await expect(page.locator(".rv2-tabs").getByRole("button", { name: /^Imported/ })).toBeVisible();
+  await expect(tab).toHaveCount(0);
+});

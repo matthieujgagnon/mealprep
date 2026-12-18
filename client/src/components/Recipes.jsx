@@ -126,6 +126,7 @@ export function Recipes({
   onNewRecipe,
   onPlan,
   onOpenFriends,
+  showFriendsTab = true,
   onToast,
 }) {
   const phone = useIsPhone();
@@ -224,8 +225,9 @@ export function Recipes({
   // many you'd get by picking it with the other filters kept: in the shown tab,
   // or in both while searching.
   const tabCounts = Object.fromEntries(SOURCES.map((id) => [id, allRecipes.filter((r) => sourceOf(r) === id).length]));
-  // From friends is always a tab, so people find sharing; empty, it says how to start.
-  const sources = SOURCES;
+  // From friends is a tab so people find sharing; empty, it says how to start. The account menu's
+  // "From friends tab" switch hides it while empty; once it holds something (or you are in a group) it shows.
+  const sources = SOURCES.filter((id) => id !== "friends" || showFriendsTab || tabCounts.friends > 0 || groups.length > 0);
   const shownTab = sources.includes(tab) ? tab : "cookbook";
   const beforeChip = allRecipes.filter(
     (r) =>
@@ -605,6 +607,7 @@ export function Recipes({
                       {t("sharing.friendsTabInvite")}
                     </button>
                   )}
+                  <small className="rv2-friends-hide">{t("sharing.friendsTabHide")}</small>
                 </div>
               ) : (
                 <p className="riso-recipes-empty">

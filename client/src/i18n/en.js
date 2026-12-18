@@ -904,6 +904,10 @@ export const en = {
     savedFriendToast: "You and {name} are now friends.",
     friendsTabEmpty: "Recipes your friends send you land here. Share one of yours, or send a friend your invite link, to get started.",
     friendsTabInvite: "Invite a friend",
+    friendsTabHide: "Not for you? Turn off \"From friends tab\" in your account menu.",
+    friendsTabMenu: "From friends tab",
+    friendsTabOn: "From friends is back on Recipes.",
+    friendsTabOff: "From friends is hidden. It comes back if a friend sends you a recipe.",
     // The page a share link opens (/share/<token>), signed in or not.
     page: {
       eyebrow: "{name} SHARED A RECIPE",

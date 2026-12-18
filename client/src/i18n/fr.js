@@ -901,6 +901,10 @@ export const fr = {
     savedFriendToast: "{name} et vous êtes maintenant amis.",
     friendsTabEmpty: "Les recettes que vos amis vous envoient arrivent ici. Partagez une des vôtres, ou envoyez votre lien d'invitation à un ami, pour commencer.",
     friendsTabInvite: "Inviter un ami",
+    friendsTabHide: "Pas pour vous? Désactivez « Onglet D'amis » dans le menu de votre compte.",
+    friendsTabMenu: "Onglet D'amis",
+    friendsTabOn: "L'onglet D'amis est de retour dans Recettes.",
+    friendsTabOff: "L'onglet D'amis est masqué. Il revient si un ami vous envoie une recette.",
     page: {
       eyebrow: "{name} VOUS PARTAGE UNE RECETTE",
       inviteEyebrow: "{name} VOUS INVITE",
