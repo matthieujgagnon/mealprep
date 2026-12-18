@@ -39,6 +39,53 @@ function useLeftoverPlaces(recipe) {
   );
 }
 
+// "Did you like it?" (friend groups, G4): after cooking a recipe taken from a group's shelf for Plan
+// it (onShelf), keep it in the Cookbook or not. Not this time leaves the copy off the Recipes page.
+function LikedCard({ recipe, onKeep }) {
+  const [state, setState] = useState("ask"); // "ask" | "kept" | "skipped"
+  const [group, setGroup] = useState(null);
+  useEffect(() => {
+    let live = true;
+    api
+      .groups()
+      .then((list) => live && setGroup(list.find((g) => g.id === recipe.sharedGroupId)?.name || null))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [recipe.sharedGroupId]);
+  async function keep() {
+    try {
+      await onKeep();
+      setState("kept");
+    } catch {
+      setState("ask");
+    }
+  }
+  return (
+    <section className="ck-liked" aria-label={t("sharing.groups.likedTitle")}>
+      <h2 className="ck-liked-title">{t("sharing.groups.likedTitle")}</h2>
+      {state === "ask" ? (
+        <>
+          <p className="ck-liked-text">{t("sharing.groups.likedText", { title: recipe.title, group: group || t("sharing.groups.someGroup") })}</p>
+          <div className="ck-liked-actions">
+            <button type="button" className="share-send" onClick={keep}>
+              {t("sharing.groups.likedYes")}
+            </button>
+            <button type="button" className="share-send quiet" onClick={() => setState("skipped")}>
+              {t("sharing.groups.likedNo")}
+            </button>
+          </div>
+        </>
+      ) : (
+        <p className="ck-liked-text" role="status">
+          {t(state === "kept" ? "sharing.groups.likedKept" : "sharing.groups.likedSkipped")}
+        </p>
+      )}
+    </section>
+  );
+}
+
 export function CookedView({ recipe, servings, variant, mealType, userId, rows, shelfName, shelfIds, portionsStart, actions, onClose, onBackToStep1 }) {
   const isPhone = useIsPhone();
   const { theme, dark, toggle } = useTheme();
@@ -169,6 +216,7 @@ export function CookedView({ recipe, servings, variant, mealType, userId, rows, 
             onUndo={undoInventory}
           />
         </div>
+        {recipe.onShelf && actions.keepFromShelf && <LikedCard recipe={recipe} onKeep={actions.keepFromShelf} />}
         {screen && onBackToStep1 && (
           <button type="button" className="ck-back riso-press" onClick={onBackToStep1}>
             ← {t("cookMode.backToStep1")}
@@ -236,6 +284,7 @@ export function CookedViewHost({
   setCooked,
   linkMeals,
   showToast,
+  onRecipeUpdated,
   onClosed,
 }) {
   const session = useRef({});
@@ -314,6 +363,10 @@ export function CookedViewHost({
     },
     undoInventory: () => undoInventory(),
     undoAll: () => undoAll(),
+    // "Did you like it?" Yes: the shelf copy goes into the Cookbook.
+    async keepFromShelf() {
+      onRecipeUpdated?.(await api.updateRecipe(recipe.id, { inCookbook: true, onShelf: false }));
+    },
   };
 
   // × and Escape ({}), "Back to the app" ({ celebrate }) or "Back to step 1"

@@ -223,11 +223,12 @@ export default function App({ user, onLogout }) {
       return null;
     }
   });
-  const [tab, setTab] = useState(() => adminTabFor(window.location.pathname) ?? (shareSaved?.kind === "recipe" ? "collection" : "home"));
+  const [tab, setTab] = useState(() => adminTabFor(window.location.pathname) ?? (shareSaved?.kind === "recipe" || shareSaved?.kind === "group" ? "collection" : "home"));
   useEffect(() => {
     if (!shareSaved) return;
     const name = shareSaved.name || t("sharing.someone");
-    showToast(t(shareSaved.kind === "recipe" ? "sharing.savedToast" : "sharing.savedFriendToast", { name }));
+    if (shareSaved.kind === "group") showToast(t("sharing.groups.joined", { group: shareSaved.group || t("sharing.groups.someGroup") }));
+    else showToast(t(shareSaved.kind === "recipe" ? "sharing.savedToast" : "sharing.savedFriendToast", { name }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const isPhone = useIsPhone();
@@ -2048,6 +2049,7 @@ export default function App({ user, onLogout }) {
             onImported={handleImported}
             onRecipeUpdated={handleRecipeUpdated}
             onNewRecipe={() => openRecipeEditor(null)}
+            onPlan={requestPlan}
             onToast={showToast}
           />
         )}
@@ -2219,6 +2221,7 @@ export default function App({ user, onLogout }) {
           setCooked={setMealCooked}
           linkMeals={linkLeftoverMeals}
           showToast={showToast}
+          onRecipeUpdated={handleRecipeUpdated}
           onClosed={handleCookedClosed}
         />
         {burst && (

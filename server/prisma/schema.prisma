@@ -79,6 +79,8 @@ model User {
   friendshipsA          Friendship[] @relation("friendA")
   friendshipsB          Friendship[] @relation("friendB")
   shareLinks            ShareLink[]
+  groupMemberships      GroupMember[]
+  groupShares           GroupShare[]
 
   @@index([inviteCodeId])
 }
@@ -149,12 +151,18 @@ model Recipe {
   sharedByName       String?
   sharedSourceId     String?
   sharedSeen         Boolean         @default(true)
+  // A copy taken from a group's shelf (Plan it, or the finished view's "Did you like it?" still to
+  // come): onShelf keeps it off the Recipes page until it goes into the Cookbook; sharedGroupId is
+  // the group it came from.
+  onShelf            Boolean         @default(false)
+  sharedGroupId      String?
   createdAt          DateTime        @default(now())
   updatedAt          DateTime        @updatedAt
 
   ingredients    Ingredient[]
   plannerEntries PlannerEntry[]
   leftoverItems  PantryInventoryItem[]
+  groupShares    GroupShare[]
 
   @@index([userId])
   @@index([sharedSourceId])
@@ -856,8 +864,58 @@ model ShareLink {
   senderId  String
   sender    User     @relation(fields: [senderId], references: [id], onDelete: Cascade)
   recipeId  String?
+  // A group invite instead (no recipe): saving it joins the group.
+  groupId   String?
+  group     RecipeGroup? @relation(fields: [groupId], references: [id], onDelete: Cascade)
   expiresAt DateTime
   createdAt DateTime @default(now())
 
+  @@index([senderId])
+}
+
+// A friend group (server routes/groups.js, lib/groups.js): a name, a colour and its members. Each
+// member says yes (an invite from a member, or the group's link). Recipes shared to it sit on its
+// shelf (GroupShare) until each member takes their own copy. The last member to leave ends it.
+model RecipeGroup {
+  id          String        @id @default(cuid())
+  name        String
+  colour      String
+  createdById String?
+  createdAt   DateTime      @default(now())
+  members     GroupMember[]
+  shares      GroupShare[]
+  links       ShareLink[]
+}
+
+// One person in a group: "invited" until they say yes, then "member".
+model GroupMember {
+  id          String      @id @default(cuid())
+  groupId     String
+  group       RecipeGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status      String      @default("invited")
+  invitedById String?
+  createdAt   DateTime    @default(now())
+  joinedAt    DateTime?
+
+  @@unique([groupId, userId])
+  @@index([userId])
+}
+
+// A recipe on a group's shelf: the sender's own recipe (live, so it goes away if they delete it).
+// Each member who wants it takes a copy (Plan it, + Cookbook).
+model GroupShare {
+  id        String      @id @default(cuid())
+  groupId   String
+  group     RecipeGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  senderId  String
+  sender    User        @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  recipeId  String
+  recipe    Recipe      @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  createdAt DateTime    @default(now())
+
+  @@unique([groupId, recipeId])
+  @@index([groupId])
   @@index([senderId])
 }

@@ -52,6 +52,8 @@ export const RELATIONS = {
   friendshipsA: { group: "account", name: (r) => `${day(r.createdAt)} · ${r.userBId}` },
   friendshipsB: { group: "account", name: (r) => `${day(r.createdAt)} · ${r.userAId}` },
   shareLinks: { group: "recipes", name: (r) => `${day(r.createdAt)} → ${day(r.expiresAt)}` },
+  groupMemberships: { group: "account", name: (r) => `${day(r.createdAt)} · ${r.groupId} · ${r.status}` },
+  groupShares: { group: "recipes", name: (r) => `${day(r.createdAt)} · ${r.groupId} · ${r.recipeId}` },
   ingredientNameChanges: { group: "counts", name: (r) => `${r.enOne} / ${r.frOne}` },
 };
 
@@ -64,7 +66,7 @@ const ACCOUNT_LEFT_OUT = new Set(["passwordHash", "inviteCodeId"]);
 const KEYS_ONLY_DATES = {
   sessions: ({ createdAt, expiresAt }) => ({ createdAt, expiresAt }),
   passwordResetTokens: ({ createdAt, expiresAt, usedAt }) => ({ createdAt, expiresAt, usedAt }),
-  shareLinks: ({ recipeId, createdAt, expiresAt }) => ({ recipeId, createdAt, expiresAt }),
+  shareLinks: ({ recipeId, groupId, createdAt, expiresAt }) => ({ recipeId, groupId, createdAt, expiresAt }),
 };
 
 function include() {

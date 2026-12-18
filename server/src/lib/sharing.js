@@ -59,8 +59,10 @@ const COPIED = [
 // `sender` ({ id, name }): in From friends (not the Cookbook, not Imported), New until opened.
 // Photos the sender uploaded (/api/recipe-images/<id>, readable only by their owner) are copied
 // too, so the friend's copy shows them; web photos are kept as they are. `db` is prisma or a
-// transaction.
-export async function copyRecipeTo(db, source, recipientId, sender, now = new Date()) {
+// transaction. `shelf` ({ groupId, toCookbook }) is a copy taken from a group's shelf: it goes
+// straight into the Cookbook (+ Cookbook), or stays off the Recipes page (onShelf, Plan it) until
+// the person keeps it; it is never New.
+export async function copyRecipeTo(db, source, recipientId, sender, now = new Date(), shelf = null) {
   const photos = parsePhotos(source.photos);
   const urls = [...new Set([source.photoUrl, ...photos].filter(Boolean))];
   const moved = new Map();
@@ -80,14 +82,16 @@ export async function copyRecipeTo(db, source, recipientId, sender, now = new Da
       userId: recipientId,
       photoUrl: swap(source.photoUrl) ?? null,
       photos: JSON.stringify(photos.map(swap)),
-      inCookbook: false,
+      inCookbook: Boolean(shelf?.toCookbook),
       inImported: false,
       isExample: false,
       sharedAt: now,
       sharedById: sender.id,
       sharedByName: sender.name,
       sharedSourceId: source.id,
-      sharedSeen: false,
+      sharedSeen: Boolean(shelf),
+      onShelf: Boolean(shelf && !shelf.toCookbook),
+      sharedGroupId: shelf?.groupId ?? null,
       ingredients: {
         create: (source.ingredients || []).map((ing) => ({
           name: ing.name,
@@ -115,9 +119,11 @@ function parsePhotos(text) {
 // The preview a share link shows before anyone signs in: the sender's first name and, for a
 // recipe link, what the recipe is (title, times, servings, the first ingredient names and a web
 // photo). Nothing else from either account.
-export function previewOf(link, sender, recipe, now = new Date()) {
+export function previewOf(link, sender, recipe, now = new Date(), group = null) {
   const expired = link.expiresAt < now;
-  const base = { senderName: friendName(sender), expired, kind: link.recipeId ? "recipe" : "invite" };
+  const kind = link.recipeId ? "recipe" : link.groupId ? "group" : "invite";
+  const base = { senderName: friendName(sender), expired, kind, ...(link.groupId && { group: group ? { name: group.name, colour: group.colour } : null }) };
+  if (link.groupId) return { ...base, recipe: null, gone: !group };
   if (!recipe) return { ...base, recipe: null, gone: Boolean(link.recipeId) };
   const photo = recipe.photoUrl && /^https?:\/\//.test(recipe.photoUrl) ? recipe.photoUrl : null;
   const ingredients = [...(recipe.ingredients || [])].sort((a, b) => a.position - b.position).map((i) => i.name);
