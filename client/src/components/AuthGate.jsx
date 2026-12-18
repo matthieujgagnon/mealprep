@@ -5,6 +5,7 @@ import { useIngredientOverridesVersion } from "../lib/ingredientDisplay.js";
 import { LanguageSwitch } from "./RisoControls.jsx";
 import { setUsageSharing } from "../lib/usage.js";
 import { PRIVACY_PATH, PrivacyPage, isPrivacyPath } from "./PrivacyPage.jsx";
+import { SharePage, shareTokenOf } from "./SharePage.jsx";
 
 // The page around every auth card: a "MEAL PREP" pill and the title above
 // a cream card with a blue offset shadow (Riso Login handoff), and FR | EN
@@ -37,9 +38,11 @@ function Field({ label, ...input }) {
 
 // Full-page login/signup form, shown instead of the app until there's a
 // valid session. Each account is entirely its own cookbook/planner/grocery
-// list/flyer deals - nothing is shared between accounts.
-function AuthForm({ onAuthed }) {
-  const [mode, setMode] = useState("login"); // "login" | "signup" | "forgot"
+// list/flyer deals - nothing is shared between accounts (a friend's recipe
+// arrives as a copy of its own). A share link's page opens it on Sign up with a
+// line (`note`) saying the recipe goes straight in.
+function AuthForm({ onAuthed, initialMode = "login", note = null }) {
+  const [mode, setMode] = useState(initialMode); // "login" | "signup" | "forgot"
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
@@ -130,6 +133,7 @@ function AuthForm({ onAuthed }) {
         ))}
       </div>
 
+      {note && <p className="auth-hint share-auth-note">{note}</p>}
       <form className="auth-form" onSubmit={handleSubmit}>
         {mode === "signup" && (
           <Field
@@ -291,6 +295,8 @@ export function AuthGate({ children }) {
   const [resetToken] = useState(() => new URLSearchParams(window.location.search).get("token"));
   // The Privacy page is open to everyone, signed in or not.
   const [onPrivacy] = useState(() => isPrivacyPath(window.location.pathname));
+  // A share link (/share/<token>) is open to everyone too, and needs to know who is signed in.
+  const [shareToken] = useState(() => shareTokenOf(window.location.pathname));
 
   useEffect(() => {
     if (resetToken || onPrivacy) return; // no need to check a session just to show the reset form
@@ -305,6 +311,7 @@ export function AuthGate({ children }) {
 
   if (resetToken) return <ResetPasswordForm token={resetToken} />;
   if (onPrivacy) return <PrivacyPage />;
+  if (shareToken) return <SharePage token={shareToken} user={user} onAuthed={setUser} Shell={AuthShell} AuthForm={AuthForm} />;
 
   // Usage events (lib/usage.js) are sent only for an account that said yes.
   setUsageSharing(Boolean(user?.shareUsage));

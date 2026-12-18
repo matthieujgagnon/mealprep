@@ -57,6 +57,7 @@ export const HELP_COPIES = {
   moreButton: { kind: "icon", cls: "riso-rc-round", glyph: "⋯" },
   planAround: { kind: "pill", cls: "riso-help-copy-menu", label: "recipeCard.planAround" },
   editRecipe: { kind: "pill", cls: "riso-help-copy-menu", label: "recipeCard.editRecipe" },
+  shareRecipe: { kind: "pill", cls: "riso-help-copy-menu", label: "sharing.menu" },
   addToCookbook: { kind: "pill", cls: "riso-help-copy-menu", label: "recipeCard.addToCookbook" },
   moveToImported: { kind: "pill", cls: "riso-help-copy-menu", label: "recipeCard.moveToImported" },
   hideFromMakeable: { kind: "pill", cls: "riso-help-copy-menu", label: "recipeCard.hideFromMakeable" },

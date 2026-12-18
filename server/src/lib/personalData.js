@@ -47,6 +47,11 @@ export const RELATIONS = {
   feedback: { group: "messages", name: (r) => `${day(r.createdAt)} · ${r.message}` },
   aiUsage: { group: "counts", name: (r) => `${r.day} · ${r.count}` },
   usageEvents: { group: "counts", name: (r) => `${day(r.createdAt)} · ${r.name}${r.detail ? ` · ${r.detail}` : ""}` },
+  // Sharing with friends (lib/sharing.js): who the person is friends with (the other person's id
+  // only: their name is theirs) and the links they made (dates only: the token is a key).
+  friendshipsA: { group: "account", name: (r) => `${day(r.createdAt)} · ${r.userBId}` },
+  friendshipsB: { group: "account", name: (r) => `${day(r.createdAt)} · ${r.userAId}` },
+  shareLinks: { group: "recipes", name: (r) => `${day(r.createdAt)} → ${day(r.expiresAt)}` },
   ingredientNameChanges: { group: "counts", name: (r) => `${r.enOne} / ${r.frOne}` },
 };
 
@@ -59,6 +64,7 @@ const ACCOUNT_LEFT_OUT = new Set(["passwordHash", "inviteCodeId"]);
 const KEYS_ONLY_DATES = {
   sessions: ({ createdAt, expiresAt }) => ({ createdAt, expiresAt }),
   passwordResetTokens: ({ createdAt, expiresAt, usedAt }) => ({ createdAt, expiresAt, usedAt }),
+  shareLinks: ({ recipeId, createdAt, expiresAt }) => ({ recipeId, createdAt, expiresAt }),
 };
 
 function include() {

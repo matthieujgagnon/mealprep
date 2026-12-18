@@ -384,4 +384,11 @@ export const api = {
   // sections: [{ sectionId, label?, size }] in display order.
   saveInventoryLayout: (sections) =>
     request("/inventory-layout", { method: "PUT", body: JSON.stringify({ sections }) }),
+  // Sharing with friends (server routes/share.js). A link with no recipeId is a plain friend invite.
+  makeShareLink: (recipeId = null) => request("/share/links", { method: "POST", body: JSON.stringify({ recipeId }) }),
+  sharePreview: (token) => request(`/share/${encodeURIComponent(token)}`),
+  saveShare: (token) => request(`/share/${encodeURIComponent(token)}/save`, { method: "POST" }),
+  friends: (recipeId = null) => request(recipeId ? `/friends?recipeId=${encodeURIComponent(recipeId)}` : "/friends"),
+  removeFriend: (id) => request(`/friends/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  sendToFriend: (friendId, recipeId) => request(`/friends/${encodeURIComponent(friendId)}/send`, { method: "POST", body: JSON.stringify({ recipeId }) }),
 };
