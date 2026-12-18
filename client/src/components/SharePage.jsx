@@ -71,7 +71,7 @@ export function SharePage({ token, user, onAuthed, Shell, AuthForm }) {
         setOwn(true);
         return;
       }
-      sessionStorage.setItem(SHARE_SAVED_KEY, JSON.stringify({ name: res.friendName || preview?.senderName || null, kind: preview?.kind || "recipe" }));
+      sessionStorage.setItem(SHARE_SAVED_KEY, JSON.stringify({ name: res.friendName || preview?.senderName || null, kind: preview?.kind || "recipe", group: preview?.group?.name || null }));
       if (preview?.kind !== "invite") sessionStorage.setItem(RECIPES_TAB_KEY, "friends");
       window.location.replace("/");
     } catch (err) {
@@ -111,7 +111,8 @@ export function SharePage({ token, user, onAuthed, Shell, AuthForm }) {
     );
   }
 
-  const invite = preview?.kind === "invite";
+  const invite = preview?.kind === "invite" || preview?.kind === "group";
+  const group = preview?.kind === "group" ? preview.group : null;
   const dead = !preview ? t("sharing.page.notFound") : preview.expired ? t("sharing.page.expired", { name }) : preview.gone ? t("sharing.page.gone", { name }) : null;
 
   return (
@@ -130,8 +131,8 @@ export function SharePage({ token, user, onAuthed, Shell, AuthForm }) {
           <>
             {invite ? (
               <div className="share-page-recipe">
-                <h2 className="share-page-title">{t("sharing.page.inviteTitle", { name })}</h2>
-                <p className="share-page-ings">{t("sharing.page.inviteText")}</p>
+                <h2 className="share-page-title">{group ? t("sharing.page.groupTitle", { group: group.name }) : t("sharing.page.inviteTitle", { name })}</h2>
+                <p className="share-page-ings">{t(group ? "sharing.page.groupText" : "sharing.page.inviteText")}</p>
               </div>
             ) : (
               preview.recipe && <Preview recipe={preview.recipe} />
@@ -140,7 +141,7 @@ export function SharePage({ token, user, onAuthed, Shell, AuthForm }) {
             <div className="riso-auth-actions">
               {user ? (
                 <button type="button" className="riso-auth-submit" disabled={saving} onClick={save}>
-                  {saving ? t("sharing.page.saving") : t(invite ? "sharing.page.accept" : "sharing.page.save")}
+                  {saving ? t("sharing.page.saving") : t(group ? "sharing.page.groupJoin" : invite ? "sharing.page.accept" : "sharing.page.save")}
                 </button>
               ) : (
                 <>

@@ -391,4 +391,15 @@ export const api = {
   friends: (recipeId = null) => request(recipeId ? `/friends?recipeId=${encodeURIComponent(recipeId)}` : "/friends"),
   removeFriend: (id) => request(`/friends/${encodeURIComponent(id)}`, { method: "DELETE" }),
   sendToFriend: (friendId, recipeId) => request(`/friends/${encodeURIComponent(friendId)}/send`, { method: "POST", body: JSON.stringify({ recipeId }) }),
+  // Friend groups (server routes/groups.js). A group's invite link is makeGroupLink.
+  makeGroupLink: (groupId) => request("/share/links", { method: "POST", body: JSON.stringify({ groupId }) }),
+  groups: () => request("/groups"),
+  createGroup: (name, colour, friendIds) => request("/groups", { method: "POST", body: JSON.stringify({ name, colour, friendIds }) }),
+  inviteToGroup: (groupId, friendIds) => request(`/groups/${encodeURIComponent(groupId)}/invite`, { method: "POST", body: JSON.stringify({ friendIds }) }),
+  joinGroup: (groupId) => request(`/groups/${encodeURIComponent(groupId)}/join`, { method: "POST" }),
+  leaveGroup: (groupId) => request(`/groups/${encodeURIComponent(groupId)}/membership`, { method: "DELETE" }),
+  groupShelf: (groupId) => request(`/groups/${encodeURIComponent(groupId)}/shelf`),
+  shareToGroup: (groupId, recipeId) => request(`/groups/${encodeURIComponent(groupId)}/shelf`, { method: "POST", body: JSON.stringify({ recipeId }) }),
+  takeFromShelf: (groupId, shareId, toCookbook = false) =>
+    request(`/groups/${encodeURIComponent(groupId)}/shelf/${encodeURIComponent(shareId)}/copy`, { method: "POST", body: JSON.stringify({ toCookbook }) }),
 };

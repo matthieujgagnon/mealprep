@@ -47,6 +47,7 @@ export const WRITES = {
     plannerEntry: [3, "copying a changed photo to meals that eat an item, and the two settle steps, are the app's own: they keep the mark"],
   },
   "server/src/lib/sharing.js": { recipe: [1, "a friend's shared copy: a new row in the friend's account, never marked (isExample: false)"] },
+  "server/src/routes/groups.js": { recipe: [1, "+ Cookbook on a shelf copy already taken moves it to the Cookbook and LIFTS the mark (isExample: false); a new copy is made in lib/sharing.js"] },
   "server/src/routes/pantryLocations.js": {
     pantryInventoryItem: [2, "deleting one of the person's own sections moves the items in it: only items the person already moved there (an edit, so already theirs)"],
   },

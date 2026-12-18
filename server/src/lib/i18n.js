@@ -61,6 +61,11 @@ const MESSAGES = {
       gone: "Your friend deleted this recipe, so it can't be saved any more.",
       notFriends: "You can only send recipes to your friends.",
     },
+    groups: {
+      notFound: "That group doesn't exist, or you're not in it.",
+      nameRequired: "Give the group a name.",
+      ownRecipe: "This one is already yours.",
+    },
     notFound: {
       recipe: "Recipe not found.",
       deal: "Deal not found.",
@@ -173,6 +178,8 @@ const MESSAGES = {
         friendshipsA: "Friends (since)",
         friendshipsB: "Friends (since), continued",
         shareLinks: "Share links made",
+        groupMemberships: "Friend groups",
+        groupShares: "Recipes shared to a group",
         pantryInventoryItems: "Inventory items",
         pantryRemovedItems: "Recently removed from Inventory",
         pantryConsumptionLogs: "Used up and tossed",
@@ -264,6 +271,11 @@ const MESSAGES = {
       expired: "Ce lien de partage a expiré. Demandez-en un nouveau à votre ami.",
       gone: "Votre ami a supprimé cette recette, elle ne peut plus être enregistrée.",
       notFriends: "Vous pouvez seulement envoyer des recettes à vos amis.",
+    },
+    groups: {
+      notFound: "Ce groupe n'existe pas, ou vous n'en faites pas partie.",
+      nameRequired: "Donnez un nom au groupe.",
+      ownRecipe: "Cette recette est déjà à vous.",
     },
     notFound: {
       recipe: "Recette introuvable.",
@@ -377,6 +389,8 @@ const MESSAGES = {
         friendshipsA: "Amis (depuis)",
         friendshipsB: "Amis (depuis), suite",
         shareLinks: "Liens de partage créés",
+        groupMemberships: "Groupes d'amis",
+        groupShares: "Recettes partagées à un groupe",
         pantryInventoryItems: "Articles de l'inventaire",
         pantryRemovedItems: "Retirés récemment de l'inventaire",
         pantryConsumptionLogs: "Utilisés et jetés",

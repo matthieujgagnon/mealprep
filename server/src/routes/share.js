@@ -31,13 +31,18 @@ async function areFriends(a, b) {
   return Boolean(await prisma.friendship.findUnique({ where: { userAId_userBId: pairOf(a, b) } }));
 }
 
-// POST /api/share/links { recipeId? } - a new link for one of your recipes, or, without a
-// recipeId, a plain friend invite. 201 { token, path, expiresAt }.
+// POST /api/share/links { recipeId? | groupId? } - a new link for one of your recipes, an invite
+// to a group you are in (groupId), or, with neither, a plain friend invite. 201 { token, path, expiresAt }.
 shareRouter.post("/links", signedIn, async (req, res) => {
-  const recipeId = req.body?.recipeId ?? null;
+  const groupId = typeof req.body?.groupId === "string" ? req.body.groupId : null;
+  const recipeId = groupId ? null : req.body?.recipeId ?? null;
   if (recipeId !== null && !(await ownRecipe(req.userId, recipeId))) return res.status(404).json(fail(req, "notFound.recipe"));
-  const link = await prisma.shareLink.create({ data: { token: newToken(), senderId: req.userId, recipeId, expiresAt: linkExpiry() } });
-  recordUsage(req.userId, "share_link_made", { detail: recipeId ? "recipe" : "invite" });
+  if (groupId) {
+    const row = await prisma.groupMember.findUnique({ where: { groupId_userId: { groupId, userId: req.userId } } });
+    if (row?.status !== "member") return res.status(404).json(fail(req, "groups.notFound"));
+  }
+  const link = await prisma.shareLink.create({ data: { token: newToken(), senderId: req.userId, recipeId, groupId, expiresAt: linkExpiry() } });
+  recordUsage(req.userId, "share_link_made", { detail: recipeId ? "recipe" : groupId ? "group" : "invite" });
   res.status(201).json({ token: link.token, path: `/share/${link.token}`, expiresAt: link.expiresAt });
 });
 
@@ -49,7 +54,8 @@ shareRouter.get("/:token", async (req, res) => {
   if (!link) return res.status(404).json(fail(req, "share.notFound"));
   const sender = await prisma.user.findUnique({ where: { id: link.senderId }, select: { name: true, nickname: true } });
   const recipe = link.recipeId ? await prisma.recipe.findFirst({ where: { id: link.recipeId, userId: link.senderId }, include: { ingredients: true } }) : null;
-  res.json(previewOf(link, sender, recipe));
+  const group = link.groupId ? await prisma.recipeGroup.findUnique({ where: { id: link.groupId }, select: { name: true, colour: true } }) : null;
+  res.json(previewOf(link, sender, recipe, new Date(), group));
 });
 
 // POST /api/share/:token/save - the person says yes: they become the sender's friend and, for a
@@ -68,14 +74,24 @@ shareRouter.post("/:token/save", signedIn, async (req, res) => {
   const source = link.recipeId ? await prisma.recipe.findFirst({ where: { id: link.recipeId, userId: link.senderId }, include: { ingredients: true } }) : null;
   if (link.recipeId && !source) return res.status(410).json(fail(req, "share.gone"));
 
+  if (link.groupId && !(await prisma.recipeGroup.findUnique({ where: { id: link.groupId } }))) return res.status(410).json(fail(req, "share.gone"));
+
   const result = await prisma.$transaction(async (tx) => {
     const pair = pairOf(req.userId, link.senderId);
     await tx.friendship.upsert({ where: { userAId_userBId: pair }, update: {}, create: pair });
+    // A group's link: saving it is saying yes, so you are a member (an invite you had turns into one).
+    if (link.groupId) {
+      await tx.groupMember.upsert({
+        where: { groupId_userId: { groupId: link.groupId, userId: req.userId } },
+        update: { status: "member", joinedAt: new Date() },
+        create: { groupId: link.groupId, userId: req.userId, status: "member", invitedById: link.senderId, joinedAt: new Date() },
+      });
+    }
     if (!source) return null;
     const had = await tx.recipe.findFirst({ where: { userId: req.userId, sharedSourceId: source.id }, include: { ingredients: true } });
     return had || copyRecipeTo(tx, source, req.userId, sender);
   });
-  recordUsage(req.userId, "share_link_saved", { detail: source ? "recipe" : "invite" });
+  recordUsage(req.userId, "share_link_saved", { detail: source ? "recipe" : link.groupId ? "group" : "invite" });
   res.json({ own: false, friendName: sender.name, recipe: result ? serializeRecipe(result) : null });
 });
 

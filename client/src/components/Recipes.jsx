@@ -3,6 +3,7 @@ import { api } from "../api.js";
 import { expiringItemsIn, recipeHave } from "../lib/inventoryMatch.js";
 import { HintStrip, IncludeSidesToggle, PillMenu } from "./RisoControls.jsx";
 import { Pill } from "./RisoPills.jsx";
+import { GroupShelf } from "./GroupShelf.jsx";
 import { RecipeSortSheet } from "./RecipeSortSheet.jsx";
 import { RecipePhotoCard } from "./RecipePhotoCard.jsx";
 import { useIncludeSides } from "../hooks/useIncludeSides.js";
@@ -35,6 +36,7 @@ const SCROLL_GAP = 12; // px between the top of the screen (or the pinned header
 // is in neither the Cookbook nor Imported yet. Its tab shows only when it has something.
 const SOURCES = ["cookbook", "imported", "friends"];
 const TAB_KEY = "recipes-tab"; // the tab picked last, kept while the app is open (a saved share link sets "friends")
+// A copy taken from a group's shelf for Plan it (onShelf) is not on this page until it is kept.
 const sourceOf = (recipe) => (recipe.inCookbook ? "cookbook" : recipe.sharedAt && !recipe.inImported ? "friends" : "imported");
 
 // The Meal menu is single-choice: the page's one `filter` (which Home's "See
@@ -122,6 +124,7 @@ export function Recipes({
   onImported,
   onRecipeUpdated,
   onNewRecipe,
+  onPlan,
   onToast,
 }) {
   const phone = useIsPhone();
@@ -147,7 +150,25 @@ export function Recipes({
   const [includeSides, setIncludeSides] = useIncludeSides();
   const [sortOpen, setSortOpen] = useState(false); // the "sort your recipes" sheet
 
-  const allRecipes = useMemo(() => recipes.filter((r) => !r.isPlaceholder), [recipes]);
+  const allRecipes = useMemo(() => recipes.filter((r) => !r.isPlaceholder && !r.onShelf), [recipes]);
+  // Your friend groups (only the ones you joined): each is a chip on From friends with its shelf.
+  const [groups, setGroups] = useState([]);
+  const [shelfGroup, setShelfGroup] = useState(null); // null = the copies friends sent you
+  useEffect(() => {
+    let live = true;
+    api
+      .groups()
+      .then((list) => live && setGroups(list.filter((g) => g.status === "member")))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
+  // A copy from a shelf: a new one joins the recipe store, one already there is replaced.
+  function takenFromShelf(recipe) {
+    if (recipes.some((r) => r.id === recipe.id)) onRecipeUpdated?.(recipe);
+    else onImported(recipe);
+  }
   // Recipes with no meal type yet (just imported, or saved before types): the sheet sorts them.
   const unsorted = useMemo(() => allRecipes.filter((r) => recipeSlots(r).length === 0), [allRecipes]);
   const unsortedFirst = useMemo(() => [...unsorted].sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || ""))), [unsorted]);
@@ -203,7 +224,7 @@ export function Recipes({
   // or in both while searching.
   const tabCounts = Object.fromEntries(SOURCES.map((id) => [id, allRecipes.filter((r) => sourceOf(r) === id).length]));
   // From friends is a tab only while it holds something.
-  const sources = SOURCES.filter((id) => id !== "friends" || tabCounts.friends > 0);
+  const sources = SOURCES.filter((id) => id !== "friends" || tabCounts.friends > 0 || groups.length > 0);
   const shownTab = sources.includes(tab) ? tab : "cookbook";
   const beforeChip = allRecipes.filter(
     (r) =>
@@ -508,7 +529,39 @@ export function Recipes({
         )}
       </div>
 
-      {showSources.map((id) => {
+      {/* From friends: the copies sent to you, or a group's shelf (one chip each). */}
+      {!searching && shownTab === "friends" && groups.length > 0 && (
+        <div className="rv2-chips group-chips" role="group" aria-label={t("sharing.groups.kicker")}>
+          <button type="button" className={`riso-filter-chip rv2-chip${shelfGroup === null ? " active" : ""}`} aria-pressed={shelfGroup === null} onClick={() => setShelfGroup(null)}>
+            {t("sharing.groups.chipFriends")}
+          </button>
+          {groups.map((g) => (
+            <button
+              key={g.id}
+              type="button"
+              className={`riso-filter-chip rv2-chip group-chip c-${g.colour}${shelfGroup === g.id ? " active" : ""}`}
+              aria-pressed={shelfGroup === g.id}
+              onClick={() => setShelfGroup(g.id)}
+            >
+              <span className="group-chip-dot" aria-hidden="true" />
+              {g.name}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {!searching && shownTab === "friends" && shelfGroup && groups.some((g) => g.id === shelfGroup) ? (
+        <section className="rv2-section" aria-label={groups.find((g) => g.id === shelfGroup).name}>
+          <GroupShelf
+            group={groups.find((g) => g.id === shelfGroup)}
+            recipes={recipes}
+            onTaken={takenFromShelf}
+            onPlan={(recipe) => recipe && onPlan?.(recipe)}
+            onOpenRecipe={onSelectRecipe}
+            onToast={onToast}
+          />
+        </section>
+      ) : showSources.map((id) => {
         const list = shown[id];
         const layout = bentoLayout(list.length);
         return (
