@@ -34,6 +34,7 @@ import {
 } from "../lib/flyerIngredients.js";
 import { daysUntil } from "../lib/pantryInventory.js";
 import { Popup, Segmented, Switch } from "./RisoControls.jsx";
+import { FlyerLink } from "./FlyerLink.jsx";
 import { useIsPhone } from "../hooks/useIsPhone.js";
 import { colorOfStore, readStoreColors, textOn } from "../lib/storeColors.js";
 import { flyerUrl, merchantMatches } from "../lib/flyerLinks.js";
@@ -497,11 +498,6 @@ export function DealDetailModal({ deal, onClose, onList, onToggleWatch, onOpenCi
               )}
             </p>
           )}
-          {flyerPage && (
-            <a className="riso-deal-detail-page" href={flyerPage} target="_blank" rel="noreferrer">
-              {t("flyers.seePage")}
-            </a>
-          )}
         </div>
         <div className="riso-deal-detail-body">
           <button
@@ -601,9 +597,18 @@ export function DealDetailModal({ deal, onClose, onList, onToggleWatch, onOpenCi
           )}
           {deal.freezeTip && <p className="riso-deal-detail-tip">❄ {freezeText(deal)}</p>}
           {others.length > 0 && <AlsoOnSale deal={deal} others={others} onOpenOther={onOpenOther} />}
-          <a className="riso-deal-detail-flyer" href={flyerUrl(deal.store, postalCode)} target="_blank" rel="noreferrer">
-            {t("flyers.openFlyer", { store: deal.store })}
-          </a>
+          <div className="riso-deal-detail-flyers">
+            <FlyerLink
+              store={deal.store}
+              href={flyerUrl(deal.store, postalCode)}
+              title={t("flyers.flyerOf", { store: deal.store })}
+              sub={t("flyers.my.step3Sub")}
+              label={t("flyers.openFlyer", { store: deal.store })}
+            />
+            {flyerPage && (
+              <FlyerLink store={deal.store} href={flyerPage} title={t("flyers.flyerPage")} sub={t("flyers.flyerPageSub")} label={t("flyers.seePage")} />
+            )}
+          </div>
           {onOpenCirculaires && (
             <button type="button" className="riso-deal-detail-circulaires" onClick={onOpenCirculaires}>
               {t("flyers.seeInFlyers")}
@@ -1426,35 +1431,11 @@ function FlyerSettingsPanel({ settings, importing, onImport, onSettingsSaved, on
             </h4>
             <p className="riso-mystores-sub">{t("flyers.my.step3Sub")}</p>
             <ul className="riso-mystores-flyers">
-              {flyerStores.map((s) => {
-                const bg = colorOfStore(colors, s);
-                return (
-                  <li key={s}>
-                    <a
-                      className="riso-mystores-flyer"
-                      href={flyerUrl(s, settings.postalCode)}
-                      target="_blank"
-                      rel="noreferrer"
-                      aria-label={t("flyers.openFlyer", { store: s })}
-                    >
-                      <span className="riso-mystores-flyer-top" style={{ background: bg, color: textOn(bg) }}>
-                        {s}
-                      </span>
-                      <span className="riso-mystores-flyer-sale" aria-hidden="true">
-                        {t("flyers.my.saleSticker")}
-                      </span>
-                      <span className="riso-mystores-flyer-lines" aria-hidden="true">
-                        <i />
-                        <i />
-                        <i />
-                      </span>
-                      <span className="riso-mystores-flyer-open" aria-hidden="true">
-                        {t("flyers.my.open")}
-                      </span>
-                    </a>
-                  </li>
-                );
-              })}
+              {flyerStores.map((s) => (
+                <li key={s}>
+                  <FlyerLink tile store={s} href={flyerUrl(s, settings.postalCode)} label={t("flyers.openFlyer", { store: s })} />
+                </li>
+              ))}
             </ul>
           </section>
         )}

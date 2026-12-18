@@ -12423,12 +12423,103 @@ button.riso-deal-detail-other:focus-visible {
   cursor: pointer;
 }
 
-.riso-deal-detail-flyer {
-  align-self: flex-start;
-  font: 600 13px var(--riso-font-body);
+.riso-deal-detail-flyers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* The one "open a flyer" row (components/FlyerLink.jsx): a little flyer in
+   the store's colour, like My stores' flyer tiles, then its words. */
+.riso-flyer-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 6px 14px 6px 8px;
+  border: 2px solid var(--riso-ink);
+  border-radius: 8px 16px 8px 8px;
+  background: var(--riso-surface);
+  box-shadow: var(--riso-shadow);
   color: var(--riso-ink);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  text-decoration: none;
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+.riso-flyer-link:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--riso-ink);
+}
+
+.riso-flyer-link:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--riso-ink);
+}
+
+.riso-flyer-link-thumb {
+  position: relative;
+  flex: none;
+  width: 28px;
+  height: 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  overflow: hidden;
+  border: 1.5px solid var(--riso-ink);
+  border-radius: 3px 8px 3px 3px;
+  background: var(--riso-surface);
+}
+
+.riso-flyer-link-thumb-top {
+  height: 12px;
+  margin-bottom: 2px;
+}
+
+.riso-flyer-link-thumb-sale {
+  position: absolute;
+  top: 8px;
+  right: 2px;
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid var(--riso-ink);
+  border-radius: 999px;
+  background: var(--riso-yellow);
+}
+
+.riso-flyer-link-thumb i {
+  display: block;
+  width: 60%;
+  height: 3px;
+  margin-left: 4px;
+  border-radius: 2px;
+  background: var(--riso-track);
+}
+
+.riso-flyer-link-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.riso-flyer-link-text strong {
+  font: 700 13.5px/1.2 var(--riso-font-body);
+}
+
+.riso-flyer-link-text small {
+  font: 400 11.5px/1.2 var(--riso-font-body);
+  color: var(--riso-muted);
+}
+
+.riso-flyer-link-open {
+  margin-left: 6px;
+  color: var(--riso-accent);
+  font: 700 13px var(--riso-font-body);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .riso-flyer-link {
+    transition: none;
+  }
 }
 
 
@@ -15748,21 +15839,6 @@ body.no-select {
   font: 800 14px var(--riso-font-display);
   color: #16181f;
   white-space: nowrap;
-}
-
-.riso-deal-detail-page {
-  position: absolute;
-  left: 16px;
-  bottom: 16px;
-  height: 34px;
-  padding: 0 14px;
-  border-radius: 17px;
-  background: var(--riso-surface);
-  border: 2px solid var(--riso-ink);
-  display: flex;
-  align-items: center;
-  font: 700 13px var(--riso-font-display);
-  color: var(--riso-ink);
 }
 
 .riso-deal-detail-body {
