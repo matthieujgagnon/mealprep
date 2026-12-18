@@ -757,30 +757,78 @@ function EatFirst({ items, onOpen, onFindRecipes }) {
   );
 }
 
-// On a phone the shelves are tabs (one shelf on screen at a time), except in Arrange,
-// which shows them all to move, resize and drag between. Prepared meals and Leftovers
-// share one "Meals" tab: both are meals (lib/mealItem.js), ready to eat.
+// On a phone every shelf is on one long page (Matt, Dec 18 2026), and a menu of them sticks under the
+// app's header: a tap scrolls to that shelf, and the shelf being looked at is the one lit up. Prepared
+// meals and Leftovers are one "Meals" entry, as they are one shelf (lib/mealItem.js: both are meals).
+// Arrange hides the menu.
 const MEALS_TAB = "meals";
 export function tabOfShelf(id) {
   return id === "prepared" || id === "leftovers" ? MEALS_TAB : id;
 }
 
-function ShelfTabs({ tabs, current, onPick }) {
+function ShelfMenu({ tabs, sections }) {
+  const navRef = useRef(null);
+  const [top, setTop] = useState(0);
+  const [current, setCurrent] = useState(tabs[0]?.id);
+
+  // It sits right under the app's header, which sticks too and is as tall as its wrapped tabs.
+  useEffect(() => {
+    const header = document.querySelector(".app-header");
+    if (!header) return undefined;
+    const measure = () => setTop(Math.round(header.getBoundingClientRect().height));
+    measure();
+    const watch = typeof ResizeObserver === "function" ? new ResizeObserver(measure) : null;
+    watch?.observe(header);
+    return () => watch?.disconnect();
+  }, []);
+
+  // The shelf whose top has passed under the menu is the one being looked at.
+  const line = () => (navRef.current?.getBoundingClientRect().bottom ?? 0) + 12;
+  useEffect(() => {
+    function spy() {
+      let at = tabs[0]?.id;
+      for (const sec of sections) {
+        const el = document.querySelector(`.inv-shelves [data-section-id="${sec.id}"]`);
+        if (el && el.getBoundingClientRect().top <= line()) at = tabOfShelf(sec.id);
+      }
+      // At the very bottom of the page the last shelf is the one being looked at, however short.
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) at = tabOfShelf(sections.at(-1)?.id) ?? at;
+      setCurrent(at);
+    }
+    spy();
+    window.addEventListener("scroll", spy, { passive: true });
+    return () => window.removeEventListener("scroll", spy);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tabs.map((x) => x.id).join(), sections.map((x) => x.id).join()]);
+
+  // The lit entry stays in view in the menu's own sideways scroll.
+  useEffect(() => {
+    navRef.current?.querySelector('[aria-current="true"]')?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }, [current]);
+
+  function go(id) {
+    const sec = sections.find((x) => tabOfShelf(x.id) === id);
+    const el = sec && document.querySelector(`.inv-shelves [data-section-id="${sec.id}"]`);
+    if (!el) return;
+    setCurrent(id);
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - line() + 4, behavior: reduce ? "auto" : "smooth" });
+  }
+
   return (
-    <div className="inv-tabs" role="tablist" aria-label={t("inventory.tabs.aria")}>
+    <nav ref={navRef} className="inv-tabs" style={{ top }} aria-label={t("inventory.tabs.aria")}>
       {tabs.map((tab) => (
         <button
           key={tab.id}
           type="button"
-          role="tab"
-          aria-selected={tab.id === current}
+          aria-current={tab.id === current ? "true" : undefined}
           className={`inv-tab${tab.id === current ? " on" : ""}`}
-          onClick={() => onPick(tab.id)}
+          onClick={() => go(tab.id)}
         >
           {tab.label} <span className="inv-tab-count">{tab.count}</span>
         </button>
       ))}
-    </div>
+    </nav>
   );
 }
 
@@ -827,7 +875,6 @@ export function Inventory({
   // Select (the boxes on the items, for Used up / Tossed / Freeze on several) and Arrange (the
   // shelf tools: move, rename, resize, delete, add a shelf) are modes, off until asked for.
   const [mode, setMode] = useState(null);
-  const [phoneTab, setPhoneTab] = useState(null);
   const selecting = mode === "select";
   const arranging = mode === "arrange";
   function toggleMode(next) {
@@ -1035,7 +1082,6 @@ export function Inventory({
     if (tab) tab.count += count;
     else tabs.push({ id, label: id === MEALS_TAB ? t("inventory.tabs.meals") : sec.label, count });
   }
-  const currentTab = tabs.some((x) => x.id === phoneTab) ? phoneTab : tabs[0]?.id;
   // Prepared meals and Leftovers are one "Meals" shelf (Matt, Dec 18 2026), on the computer as on
   // the phone's Meals tab: the Leftovers shelf folds into Prepared meals, which keeps its place, its
   // drop target and its +. Arrange shows the two apart, to rename, move or delete either.
@@ -1045,7 +1091,7 @@ export function Inventory({
         .filter((sec) => sec.id !== "leftovers")
         .map((sec) => (sec.id === "prepared" ? { ...sec, label: t("inventory.tabs.meals"), meals: true } : sec))
     : showing;
-  const onScreen = tabbed ? shown.filter((sec) => tabOfShelf(sec.id) === currentTab) : shown;
+  const onScreen = shown;
   const itemsOn = (loc) =>
     items.filter((i) => onShelf(i, loc.id, shelfIds) || (loc.meals && onShelf(i, "leftovers", shelfIds)));
 
@@ -1113,7 +1159,7 @@ export function Inventory({
         </button>
       </div>
 
-      {tabbed && <ShelfTabs tabs={tabs} current={currentTab} onPick={setPhoneTab} />}
+      {tabbed && <ShelfMenu tabs={tabs} sections={onScreen} />}
 
       <div className="inv-shelves" ref={gridRef} onClickCapture={swallowClick}>
         <ReorderList ids={onScreen.map((loc) => shelfDragId(loc.id))} strategy={shelfStrategy}>

@@ -2121,13 +2121,23 @@ button.inv-qty:focus-visible {
   text-decoration: none;
 }
 
-/* The shelf tabs on a phone (one shelf on screen at a time; Arrange shows them all). */
+/* The shelf menu on a phone: every shelf is on one long page, and this menu sticks under the app's
+   header (its top is set to the header's height); a tap scrolls to the shelf, the one in view is lit. */
 .inv-tabs {
+  position: sticky;
+  z-index: 40;
   display: flex;
   gap: 6px;
   overflow-x: auto;
-  margin-right: -16px;
-  padding-right: 16px;
+  scrollbar-width: none;
+  margin: 0 -16px;
+  padding: 8px 16px;
+  background: var(--riso-canvas);
+  border-bottom: 2px solid var(--riso-ink);
+}
+
+.inv-tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .inv-tab {

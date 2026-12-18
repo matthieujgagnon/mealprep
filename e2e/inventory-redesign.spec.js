@@ -565,3 +565,30 @@ test("a Spices shelf shows small chips, and Prepared meals + Leftovers show as o
   await expect(page.getByRole("region", { name: "Leftovers section" })).toContainText("Chili");
   await expect(page.getByRole("region", { name: "Prepared meals section" })).toContainText("Frozen pizza");
 });
+
+test.describe("on a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+  test("every shelf is on one long page, and the shelf menu sticks under the header, jumps and lights the shelf in view", async ({ page }) => {
+    await signUp(page, uniqueEmail());
+    const spices = await (await page.request.post("/api/pantry-locations", { data: { name: "Spices" } })).json();
+    await page.request.post("/api/pantry-inventory", { data: { name: "Cumin", location: "pantry", shelf: spices.id } });
+    await page.request.post("/api/pantry-inventory", { data: { name: "Milk", location: "fridge" } });
+    await page.reload();
+    await page.getByRole("button", { name: "Inventory", exact: true }).click();
+
+    // All the shelves at once: no shelf is hidden behind a tab.
+    await expect(page.locator(".inv-shelf")).toHaveCount(5); // Fridge, Freezer, Pantry, Meals, Spices
+    const menu = page.getByRole("navigation", { name: "Shelves" });
+    await expect(menu.getByRole("button")).toHaveText([/^Fridge/, /^Freezer/, /^Pantry/, /^Meals/, /^Spices/]);
+    await expect(menu.getByRole("button", { name: /^Fridge/ })).toHaveAttribute("aria-current", "true");
+
+    // A tap scrolls to the shelf, the menu stays stuck under the header, and that entry is lit.
+    await menu.getByRole("button", { name: /^Spices/ }).click();
+    await expect(menu.getByRole("button", { name: /^Spices/ })).toHaveAttribute("aria-current", "true");
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(200);
+    const header = await page.locator(".app-header").boundingBox();
+    await expect.poll(async () => Math.round((await menu.boundingBox()).y)).toBe(Math.round(header.y + header.height));
+    await expect(page.locator(`.inv-shelf[data-section-id="${spices.id}"]`)).toBeInViewport();
+  });
+});
