@@ -53,9 +53,9 @@ test("a share link gives a friend their own copy, and makes them friends", async
   await a.reload();
   await openRecipe(a, "Lemon chicken orzo");
 
-  // ⋯ → Share with a friend: no friends yet, so only the link.
-  await a.getByRole("button", { name: /more actions/i }).first().click();
-  await a.getByRole("menuitem", { name: "Share with a friend" }).click();
+  // The Share button beside ⋯: no friends yet, so only the link.
+  await shot(a, "0-recipe-card-share-button");
+  await a.locator(".riso-rc-share").first().click();
   const sheet = a.getByRole("dialog", { name: "Share this recipe" });
   await expect(sheet).toContainText("No friends here yet");
   await shot(a, "1-share-sheet-first-time");
@@ -77,7 +77,7 @@ test("a share link gives a friend their own copy, and makes them friends", async
   await expect(b.locator(".share-page")).toContainText("MARIE SHARED A RECIPE");
   await expect(b.locator(".share-page-title")).toHaveText("Lemon chicken orzo");
   await expect(b.locator(".share-page-ings")).toContainText("chicken thighs, orzo, lemon, spinach, and 2 more");
-  await shot(b, "2-link-page-signed-out");
+  await shot(b, "2-link-page-signed-out", { full: true });
   await b.getByRole("button", { name: "Sign up to save it" }).click();
   await expect(b.locator(".share-auth-note")).toContainText("Marie's recipe goes straight into it");
   await shot(b, "3-link-page-sign-up");
