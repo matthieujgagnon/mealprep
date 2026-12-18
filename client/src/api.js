@@ -58,6 +58,8 @@ export const api = {
   // The account menu's "Help improve the app" switch.
   saveName: ({ name, nickname }) => request("/auth/me", { method: "PATCH", body: JSON.stringify({ name, nickname }) }),
   saveShareUsage: (shareUsage) => request("/auth/me", { method: "PATCH", body: JSON.stringify({ shareUsage }) }),
+  // The account menu's "From friends tab": whether Recipes shows From friends while it is empty.
+  saveFriendsTab: (friendsTab) => request("/auth/me", { method: "PATCH", body: JSON.stringify({ friendsTab }) }),
   // The account menu's "Pickup days": { compost?, recycling?, garbage? } (0 = Monday ... 6 = Sunday, or null) and remind.
   savePickup: (pickup) => request("/auth/me", { method: "PATCH", body: JSON.stringify({ pickup }) }),
   // "What goes where": the whole set of the account's bin corrections ({ "food:meat": "garbage" }).

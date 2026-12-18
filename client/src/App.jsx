@@ -268,6 +268,7 @@ export default function App({ user, onLogout }) {
   // Usage events (lib/usage.js), only for an account that shares its usage: the app
   // opening once, and each page opened.
   const [sharingUsage, setSharingUsage] = useState(Boolean(user.shareUsage));
+  const [friendsTab, setFriendsTab] = useState(user.friendsTab !== false); // Recipes' From friends while empty
   useEffect(() => {
     track("app_opened", isPhone ? "phone" : "computer", {
       width: window.innerWidth,
@@ -960,7 +961,7 @@ export default function App({ user, onLogout }) {
 
   // What the account area offers besides the language switch and the name.
   // Shown in the avatar menu, in groups (`group`): "kitchen", "help", then the
-  // Sharing usage switch, "admin" (a small box of tiles), and Log out alone at the end.
+  // Sharing usage and From friends tab switches, "admin" (a small box of tiles), and Log out alone at the end.
   // A new entry shows up there by being added here, with its group and its
   // `StatsIcon` name. Send feedback opens the Feedback form over the page you are on
   // (it is not a page). Admin, the Feedback inbox and Stats are only offered to an
@@ -1005,6 +1006,20 @@ export default function App({ user, onLogout }) {
     setSharingUsage(next);
     setUsageSharing(next);
     showToast(t(next ? "usage.savedOn" : "usage.savedOff"));
+  }
+
+  // The account menu's "From friends tab" switch: off hides Recipes' From friends while it is
+  // empty (it still shows once a friend sends something, or while you are in a group).
+  async function toggleFriendsTab() {
+    const next = !friendsTab;
+    try {
+      await api.saveFriendsTab(next);
+    } catch {
+      showToast(t("usage.saveError"));
+      return;
+    }
+    setFriendsTab(next);
+    showToast(t(next ? "sharing.friendsTabOn" : "sharing.friendsTabOff"));
   }
 
   // A deal's card on the Flyers page: Home's "Open the flyer" and the deal card's
@@ -1804,6 +1819,11 @@ export default function App({ user, onLogout }) {
                       <span className="account-menu-label">{t("usage.menu")}</span>
                       <Switch on={sharingUsage} onToggle={toggleShareUsage} label={t("usage.menu")} />
                     </div>
+                    <div className="account-menu-row account-menu-switch">
+                      <StatsIcon name="person" />
+                      <span className="account-menu-label">{t("sharing.friendsTabMenu")}</span>
+                      <Switch on={friendsTab} onToggle={toggleFriendsTab} label={t("sharing.friendsTabMenu")} />
+                    </div>
                   </div>
                   {accountGroup("admin").length > 0 && (
                     <div className="account-menu-admin" role="group" aria-label={t("app.menu.adminHeading")}>
@@ -2046,6 +2066,8 @@ export default function App({ user, onLogout }) {
             protein={recipeProtein}
             onProteinChange={setRecipeProtein}
             onSelectRecipe={openRecipeCard}
+            onOpenFriends={() => setFriendsOpen(true)}
+            showFriendsTab={friendsTab}
             onImported={handleImported}
             onRecipeUpdated={handleRecipeUpdated}
             onNewRecipe={() => openRecipeEditor(null)}

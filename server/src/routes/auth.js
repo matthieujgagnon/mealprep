@@ -50,6 +50,7 @@ function serializeUser(user, isAdmin = false) {
     weekendOn: user.weekendOn ?? true,
     weekendEve: user.weekendEve ?? true,
     shareUsage: Boolean(user.shareUsage),
+    friendsTab: user.friendsTab ?? true,
     welcomePending: Boolean(user.welcomePending),
     pickup: pickupOf(user),
     binFixes: binFixesOf(user),
@@ -223,7 +224,7 @@ authRouter.get("/me", requireAuth, async (req, res) => {
 
 // PATCH /api/auth/me { locale?: "fr" | "en", pickup?: { compost?, recycling?, garbage?, remind? }, binFixes?: { kind: bin },
 // weekendDays?: [0-6, ...],
-// weekendOn?: boolean, weekendEve?: boolean, shareUsage?: boolean, name?: string, nickname?: string } -
+// weekendOn?: boolean, weekendEve?: boolean, shareUsage?: boolean, friendsTab?: boolean, name?: string, nickname?: string } -
 // the person's full name and nickname (Home's greeting, see cleanName; an empty nickname clears it),
 // the account's language (for
 // the app on every device and for the emails it sends) and the Planner's
@@ -263,6 +264,11 @@ authRouter.patch("/me", requireAuth, async (req, res) => {
     if (typeof req.body.shareUsage !== "boolean") return res.status(400).json(fail(req, "required", { fields: "shareUsage" }));
     data.shareUsage = req.body.shareUsage;
     data.shareUsageAt = new Date();
+  }
+  // The account menu's "From friends tab" switch: whether Recipes shows From friends while it is empty.
+  if (req.body?.friendsTab !== undefined) {
+    if (typeof req.body.friendsTab !== "boolean") return res.status(400).json(fail(req, "required", { fields: "friendsTab" }));
+    data.friendsTab = req.body.friendsTab;
   }
   // The account menu's "Pickup days" (lib/pickupDays.js).
   if (req.body?.pickup !== undefined) {

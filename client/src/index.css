@@ -32708,3 +32708,18 @@ button.bn-pill {
   font: 400 13px/1.45 var(--riso-font-body);
   color: var(--riso-soft);
 }
+
+/* From friends, empty: the line, then Invite a friend (opens the Friends sheet). */
+.rv2-friends-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.rv2-friends-empty p {
+  margin: 0;
+}
+.rv2-friends-hide {
+  font-size: 12px;
+  opacity: 0.7;
+}

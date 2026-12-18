@@ -214,7 +214,7 @@ test.describe("Recipes", () => {
     await page.getByRole("button", { name: "Recipes", exact: true }).click();
 
     const tabs = page.getByRole("navigation", { name: "Show Cookbook or Imported" });
-    await expect(tabs.getByRole("button")).toHaveText([/Cookbook\s*1/, /Imported\s*1/]);
+    await expect(tabs.getByRole("button")).toHaveText([/Cookbook\s*1/, /Imported\s*1/, /From friends\s*0/]);
     await expect(page.locator("#recipes-cookbook .rpc-title")).toHaveText(["Grandma's lasagna"]);
     await expect(page.locator("#recipes-imported")).toHaveCount(0);
     await tabs.getByRole("button", { name: /^Imported/ }).click();

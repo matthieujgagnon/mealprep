@@ -135,6 +135,7 @@ export function reportHtml(data, made = new Date()) {
     [m("field.signedUp"), day(a.createdAt)],
     [m("field.lastActive"), day(a.lastActiveAt) || "—"],
     [m("field.shareUsage"), a.shareUsage ? m("yes") : m("no")],
+    [m("field.friendsTab"), a.friendsTab === false ? m("no") : m("yes")],
   ];
   const parts = [];
   for (const group of GROUPS) {

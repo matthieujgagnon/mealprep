@@ -854,7 +854,7 @@ export const fr = {
       hint1: "Cherchez dans vos recettes, ou collez le lien d'une recette de n'importe quel site pour l'importer.",
       hint2: "Chaque recette est une photo : le repas et la protéine principale en haut à gauche, le temps total en haut à droite, le titre en bas.",
       hint3: "Pour voir ce qu'il vous reste à acheter, ce qui expire bientôt et ce qui est en rabais, ouvrez « Faisable ».",
-      hint4: "Livre de recettes : les recettes que vous refaites souvent, en grandes et petites tuiles. Importées : tout ce que vous avez enregistré à partir d'un lien. Les deux onglets passent de l'un à l'autre, et une recherche fouille les deux.",
+      hint4: "Livre de recettes : les recettes que vous refaites souvent, en grandes et petites tuiles. Importées : tout ce que vous avez enregistré à partir d'un lien. D'amis : les recettes que vos amis vous envoient. Une recherche fouille partout.",
     },
   },
   saleTag: {
@@ -899,7 +899,12 @@ export const fr = {
     addToCookbook: "+ Livre",
     savedToast: "Enregistrée. La recette de {name} est dans D'amis.",
     savedFriendToast: "{name} et vous êtes maintenant amis.",
-    friendsTabEmpty: "Rien de vos amis pour l'instant. Quand un ami vous envoie une recette, elle vous attend ici.",
+    friendsTabEmpty: "Les recettes que vos amis vous envoient arrivent ici. Partagez une des vôtres, ou envoyez votre lien d'invitation à un ami, pour commencer.",
+    friendsTabInvite: "Inviter un ami",
+    friendsTabHide: "Pas pour vous? Désactivez « Onglet D'amis » dans le menu de votre compte.",
+    friendsTabMenu: "Onglet D'amis",
+    friendsTabOn: "L'onglet D'amis est de retour dans Recettes.",
+    friendsTabOff: "L'onglet D'amis est masqué. Il revient si un ami vous envoie une recette.",
     page: {
       eyebrow: "{name} VOUS PARTAGE UNE RECETTE",
       inviteEyebrow: "{name} VOUS INVITE",

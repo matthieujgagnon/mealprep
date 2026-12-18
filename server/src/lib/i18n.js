@@ -157,6 +157,7 @@ const MESSAGES = {
         signedUp: "Signed up",
         lastActive: "Last active",
         shareUsage: "Sharing usage",
+        friendsTab: "From friends tab in Recipes",
       },
       table: {
         sessions: "Sign-ins (dates only)",
@@ -368,6 +369,7 @@ const MESSAGES = {
         signedUp: "Inscription",
         lastActive: "Dernière visite",
         shareUsage: "Partage de l'utilisation",
+        friendsTab: "Onglet D'amis dans Recettes",
       },
       table: {
         sessions: "Connexions (dates seulement)",
