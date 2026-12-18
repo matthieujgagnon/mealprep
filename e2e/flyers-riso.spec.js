@@ -424,8 +424,24 @@ test("on the grocery list, a sale item's price shows where it's cheapest, wherev
 
   await bacon.locator(".riso-row-deal").click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText("Maple Leaf bacon, 375 g");
-  await expect(dialog.locator(".riso-deal-detail-others")).toContainText("Metro · $5.99");
+  // The title is the tidy name and size; the brand has its own line.
+  await expect(dialog.getByRole("heading", { level: 3 })).toHaveText("Bacon, 375 g");
+  await expect(dialog).toContainText("Brand: Maple Leaf");
+  // "Also on sale" names the other deal and its size, and says how it compares per lb.
+  // It's another product (not the same Maple Leaf bacon), so it's in the smaller list.
+  const others = dialog.locator(".riso-deal-detail-others");
+  await expect(others.locator(".riso-deal-detail-other-list.same")).toHaveCount(0);
+  const rows = others.locator(".riso-deal-detail-other-list.other .riso-deal-detail-other");
+  await expect(rows).toHaveCount(1);
+  await expect(rows.nth(0).locator(".riso-deal-detail-other-name")).toHaveText("Bacon · 500 g");
+  await expect(rows.nth(0).locator(".riso-deal-detail-other-store")).toHaveText("METRO");
+  await expect(rows.nth(0).locator(".riso-deal-detail-other-tag")).toHaveText("12% more");
+  await expect(rows.nth(0)).toContainText("$5.43/lb");
+  // Tapping it swaps the card to that deal.
+  await rows.nth(0).click();
+  await expect(dialog.getByRole("heading", { level: 3 })).toHaveText("Bacon, 500 g");
+  await page.keyboard.press("Escape");
+  await bacon.locator(".riso-row-deal").click();
   // Opening it didn't check the item off.
   await expect(bacon.getByRole("checkbox")).toHaveAttribute("aria-checked", "false");
 
@@ -610,13 +626,44 @@ test("each deal says whether to buy it, and Also on sale opens the other store's
   const dialog = page.getByRole("dialog");
   await expect(dialog.locator(".riso-deal-verdict strong")).toHaveText("Stock up");
   await expect(dialog.locator(".riso-deal-verdict p")).toHaveText("41% off the regular price, and it freezes.");
-  await dialog.getByRole("button", { name: "IGA · $1.49/lb →" }).click();
+  await dialog.locator("button.riso-deal-detail-other", { hasText: "IGA" }).click();
   await expect(dialog.locator(".riso-deal-detail-name")).toHaveText("Wombat apples, Gala");
   await expect(dialog.locator(".riso-deal-verdict strong")).toHaveText("Buy");
   await expect(dialog.locator(".riso-deal-verdict p")).toHaveText("12% off the regular price.");
   // And back.
-  await dialog.getByRole("button", { name: "Maxi · $0.99/lb →" }).click();
+  await dialog.locator("button.riso-deal-detail-other", { hasText: "MAXI" }).click();
   await expect(dialog.locator(".riso-deal-detail-name")).toHaveText("Wombat apples");
+});
+
+test("Also on sale lists the same product at other stores apart from other products", async ({ page }) => {
+  const email = uniqueEmail();
+  await signUp(page, email);
+  const user = await prisma.user.findUniqueOrThrow({ where: { email } });
+  const base = { userId: user.id, source: "Flipp", isCurrent: true, category: "protein", unitBasis: "each", matchName: "bacon" };
+  await prisma.flyerDeal.createMany({
+    data: [
+      { ...base, store: "Super C", item: "Maple Leaf bacon, 375 g", price: "$3.99", unitPrice: 3.99 },
+      { ...base, store: "Maxi", item: "Maple Leaf bacon, 375 g", price: "$3.49", unitPrice: 3.49 },
+      { ...base, store: "Metro", item: "Bacon, 500 g", price: "$5.99", unitPrice: 5.99 },
+    ],
+  });
+  await openFlyers(page);
+  await page.getByRole("button", { name: /every store's price$/ }).first().click();
+  // Open Super C's product from the card's list of stores.
+  await page.locator(".riso-ing-variant", { hasText: "Super C" }).locator(".riso-ing-variant-names").click();
+  const dialog = page.getByRole("dialog");
+  const same = dialog.locator(".riso-deal-detail-other-list.same .riso-deal-detail-other");
+  // Cheapest first, with this one in its place.
+  await expect(same).toHaveCount(2);
+  await expect(same.nth(0).locator(".riso-deal-detail-other-name")).toHaveText("Maxi");
+  await expect(same.nth(0).locator(".riso-deal-detail-other-tag")).toHaveText("13% less");
+  await expect(same.nth(1)).toHaveClass(/this/);
+  await expect(same.nth(1).locator(".riso-deal-detail-other-here")).toHaveText("YOU'RE HERE");
+  // The other bacon is in the smaller list under it.
+  const other = dialog.locator(".riso-deal-detail-other-list.other .riso-deal-detail-other");
+  await expect(other).toHaveCount(1);
+  await expect(other.nth(0).locator(".riso-deal-detail-other-name")).toHaveText("Bacon · 500 g");
+  await expect(dialog.locator(".riso-deal-detail-others")).toContainText("OTHER PRODUCTS ON SALE");
 });
 
 // Dec 16 2026: Metro's "Free with purchase" rice noodles (a price that can't be

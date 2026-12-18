@@ -12242,45 +12242,287 @@ span.riso-row-qty {
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
 }
 
+/* The deal card's "Also on sale" (AlsoOnSale in components/FlyerDeals.jsx):
+   one line per deal, cheapest per 100 g first, the open deal in yellow. */
 .riso-deal-detail-others {
   display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.riso-deal-detail-others-part {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.riso-deal-detail-others-head {
+  display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
 }
 
 .riso-deal-detail-others-label {
   font: 500 10.5px var(--riso-font-mono);
   letter-spacing: 0.1em;
   color: var(--riso-muted);
-  margin-right: 4px;
 }
 
-.riso-deal-detail-flyer {
-  align-self: flex-start;
-  font: 600 13px var(--riso-font-body);
-  color: var(--riso-ink);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+.riso-deal-detail-other-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1.5px solid var(--riso-dash-strong);
+  border-radius: 14px;
+  overflow: hidden;
 }
 
+.riso-deal-detail-other-list li + li {
+  border-top: 1px dashed var(--riso-dash);
+}
+
+/* Quieter than the deal it sits under: small type, no box of its own. */
 .riso-deal-detail-other {
-  padding: 3px 9px;
-  border: 1.5px solid var(--riso-ink);
-  border-radius: 999px;
-  font: 600 12px var(--riso-font-display);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 7px 12px;
+  border: none;
+  background: none;
+  color: var(--riso-ink);
+  text-align: left;
+  font: inherit;
+}
+
+.riso-deal-detail-other.this {
+  background: var(--riso-canvas);
 }
 
 button.riso-deal-detail-other {
-  background: var(--riso-surface);
-  color: var(--riso-ink);
   cursor: pointer;
 }
 
 button.riso-deal-detail-other:hover,
 button.riso-deal-detail-other:focus-visible {
+  background: var(--riso-canvas);
+}
+
+.riso-deal-detail-other-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.riso-deal-detail-other-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  font: 600 13.5px/1.25 var(--riso-font-body);
+}
+
+.riso-deal-detail-other-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  font: 400 12px/1.3 var(--riso-font-body);
+  color: var(--riso-muted);
+}
+
+.riso-deal-detail-other-store {
+  font: 500 10px var(--riso-font-mono);
+  letter-spacing: 0.08em;
+}
+
+.riso-deal-detail-other-here {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--riso-yellow);
+  color: var(--riso-ink);
+  font: 600 10px var(--riso-font-mono);
+  letter-spacing: 0.06em;
+}
+
+.riso-deal-detail-other-price {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.riso-deal-detail-other-price strong {
+  font: 700 14px var(--riso-font-body);
+}
+
+.riso-deal-detail-other-unit {
+  font: 500 10.5px var(--riso-font-mono);
+  color: var(--riso-muted);
+}
+
+.riso-deal-detail-other-tag {
+  margin-right: 6px;
+  font: 600 11px var(--riso-font-body);
+  color: var(--riso-muted);
+}
+
+.riso-deal-detail-other-tag.less {
+  color: var(--riso-green-text);
+}
+
+.riso-deal-detail-other-go {
+  flex: none;
+  color: var(--riso-muted);
+}
+
+/* Other products: smaller still than the same product at other stores. */
+.riso-deal-detail-other-list.other {
+  border-style: dashed;
+}
+
+.riso-deal-detail-other-list.other .riso-deal-detail-other {
+  min-height: 44px;
+  padding: 5px 12px;
+}
+
+.riso-deal-detail-other-list.other .riso-deal-detail-other-name {
+  font: 500 12.5px/1.25 var(--riso-font-body);
+}
+
+.riso-deal-detail-other-list.other .riso-deal-detail-other-meta {
+  font-size: 11px;
+}
+
+.riso-deal-detail-other-list.other .riso-deal-detail-other-price strong {
+  font: 500 11.5px var(--riso-font-mono);
+}
+
+.riso-deal-detail-other-list.other .riso-deal-detail-other-tag {
+  margin-right: 0;
+  font-size: 10.5px;
+}
+
+.riso-deal-detail-others-more {
+  align-self: flex-start;
+  min-height: 32px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--riso-ink);
+  font: 600 13px var(--riso-font-body);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.riso-deal-detail-flyers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* The one "open a flyer" row (components/FlyerLink.jsx): a little flyer in
+   the store's colour, like My stores' flyer tiles, then its words. */
+.riso-flyer-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 6px 14px 6px 8px;
+  border: 2px solid var(--riso-ink);
+  border-radius: 8px 16px 8px 8px;
+  background: var(--riso-surface);
+  box-shadow: var(--riso-shadow);
+  color: var(--riso-ink);
+  text-decoration: none;
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+.riso-flyer-link:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--riso-ink);
+}
+
+.riso-flyer-link:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--riso-ink);
+}
+
+.riso-flyer-link-thumb {
+  position: relative;
+  flex: none;
+  width: 28px;
+  height: 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  overflow: hidden;
+  border: 1.5px solid var(--riso-ink);
+  border-radius: 3px 8px 3px 3px;
+  background: var(--riso-surface);
+}
+
+.riso-flyer-link-thumb-top {
+  height: 12px;
+  margin-bottom: 2px;
+}
+
+.riso-flyer-link-thumb-sale {
+  position: absolute;
+  top: 8px;
+  right: 2px;
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid var(--riso-ink);
+  border-radius: 999px;
   background: var(--riso-yellow);
 }
+
+.riso-flyer-link-thumb i {
+  display: block;
+  width: 60%;
+  height: 3px;
+  margin-left: 4px;
+  border-radius: 2px;
+  background: var(--riso-track);
+}
+
+.riso-flyer-link-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.riso-flyer-link-text strong {
+  font: 700 13.5px/1.2 var(--riso-font-body);
+}
+
+.riso-flyer-link-text small {
+  font: 400 11.5px/1.2 var(--riso-font-body);
+  color: var(--riso-muted);
+}
+
+.riso-flyer-link-open {
+  margin-left: 6px;
+  color: var(--riso-accent);
+  font: 700 13px var(--riso-font-body);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .riso-flyer-link {
+    transition: none;
+  }
+}
+
+
 
 /* The one "removed" strip (components/RemovedStrip.jsx): Grocery's "Removed
    from your list" and Inventory's "Recently removed". */
@@ -15597,21 +15839,6 @@ body.no-select {
   font: 800 14px var(--riso-font-display);
   color: #16181f;
   white-space: nowrap;
-}
-
-.riso-deal-detail-page {
-  position: absolute;
-  left: 16px;
-  bottom: 16px;
-  height: 34px;
-  padding: 0 14px;
-  border-radius: 17px;
-  background: var(--riso-surface);
-  border: 2px solid var(--riso-ink);
-  display: flex;
-  align-items: center;
-  font: 700 13px var(--riso-font-display);
-  color: var(--riso-ink);
 }
 
 .riso-deal-detail-body {

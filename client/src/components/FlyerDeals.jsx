@@ -28,9 +28,13 @@ import {
   ingredientNames,
   savingText,
   isSixMonthLow,
+  alsoOnSaleRows,
+  comparePriceOf,
+  compareBasisOf,
 } from "../lib/flyerIngredients.js";
 import { daysUntil } from "../lib/pantryInventory.js";
 import { Popup, Segmented, Switch } from "./RisoControls.jsx";
+import { FlyerLink } from "./FlyerLink.jsx";
 import { useIsPhone } from "../hooks/useIsPhone.js";
 import { colorOfStore, readStoreColors, textOn } from "../lib/storeColors.js";
 import { flyerUrl, merchantMatches } from "../lib/flyerLinks.js";
@@ -116,10 +120,6 @@ const RANGE_SOURCE = {
   quebec: { get long() { return t("flyers.rangeQuebecLong"); } },
 };
 
-// The deal's price on the same footing as its range: per lb / per L when
-// the package size is known.
-const comparePriceOf = (deal) => deal.comparePrice ?? deal.unitPrice;
-const compareBasisOf = (deal) => deal.compareBasis || deal.unitBasis;
 
 function meterFor(deal) {
   if (deal.isNew || deal.sixMonthLow == null || deal.sixMonthHigh == null) return null;
@@ -287,6 +287,126 @@ function endsLabel(days) {
   return endsText(days).toUpperCase();
 }
 
+// A deal's name in the language shown, with its size when the server knows it
+// ("Organic pasta, 500 g"); never the raw two-language flyer text.
+function dealTitle(deal) {
+  const size = dealSize(deal);
+  return [dealName(deal), size].filter(Boolean).join(", ");
+}
+
+// How a row of "Also on sale" compares with the open deal, per 100 g (or per lb...).
+// (The price per 100 g sits right after it, so it doesn't repeat the unit.)
+function compareText(compare) {
+  if (compare.kind === "same") return t("flyers.alsoSame");
+  if (compare.kind === "less") return t("flyers.alsoLess", { pct: compare.pct });
+  if (compare.times != null) return t("flyers.alsoTimes", { times: formatNumber(compare.times) });
+  return t("flyers.alsoMore", { pct: compare.pct });
+}
+
+// The deal card's "Also on sale", in two parts (alsoOnSaleRows): first the
+// very same product at other stores, one line each (store, price, how it
+// compares), with the open deal in the list ("You're here") so you see where
+// it ranks; then a smaller list of other products of the same kind (name and
+// size, store, brand, price per 100 g and how it compares), cheapest per
+// 100 g first, 4 then "Show N more". Both stay quieter than the deal itself.
+// Tapping a line swaps the card to that deal.
+const ALSO_SHOWN = 4;
+function AlsoOnSale({ deal, others, onOpenOther }) {
+  const [all, setAll] = useState(false);
+  useEffect(() => setAll(false), [deal.id]);
+  const { same, other } = alsoOnSaleRows(deal, others);
+  const shownOther = all ? other : other.slice(0, ALSO_SHOWN);
+  const hidden = other.length - shownOther.length;
+  const basis = compareBasisOf(deal);
+  const cp = comparePriceOf(deal);
+
+  function line({ deal: o, isThis, compare }, compact) {
+    const name = [dealName(o), dealSize(o)].filter(Boolean).join(" · ");
+    const brand = brandOf(o);
+    const ocp = comparePriceOf(o);
+    // "Each" says nothing the price doesn't.
+    const unit = ocp != null && compareBasisOf(o) !== "each" ? `${money(ocp)}/${basisText(compareBasisOf(o))}` : null;
+    const tag = compare && <span className={`riso-deal-detail-other-tag ${compare.kind}`}>{compareText(compare)}</span>;
+    const body = compact ? (
+      <>
+        <span className="riso-deal-detail-other-text">
+          <span className="riso-deal-detail-other-name">{name}</span>
+          <span className="riso-deal-detail-other-meta">
+            <span className="riso-deal-detail-other-store">{o.store.toUpperCase()}</span>
+            {brand && <span className="riso-deal-detail-other-brand">{brand}</span>}
+          </span>
+        </span>
+        <span className="riso-deal-detail-other-price">
+          <strong>{unit || localizePrice(o.price)}</strong>
+          {tag}
+        </span>
+      </>
+    ) : (
+      <>
+        <span className="riso-deal-detail-other-text">
+          <span className="riso-deal-detail-other-name">
+            {o.store}
+            {isThis && <span className="riso-deal-detail-other-here">{t("flyers.alsoYoureHere")}</span>}
+          </span>
+          {tag && <span className="riso-deal-detail-other-meta">{tag}</span>}
+        </span>
+        <span className="riso-deal-detail-other-price">
+          <strong>{localizePrice(o.price)}</strong>
+          {unit && <span className="riso-deal-detail-other-unit">{unit}</span>}
+        </span>
+      </>
+    );
+    return (
+      <li key={o.id}>
+        {isThis ? (
+          <div className="riso-deal-detail-other this" aria-current="true">
+            {body}
+          </div>
+        ) : onOpenOther ? (
+          <button type="button" className="riso-deal-detail-other" title={t("flyers.openAt", { item: name, store: o.store })} onClick={() => onOpenOther(o)}>
+            {body}
+            <svg className="riso-deal-detail-other-go" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true">
+              <path d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
+        ) : (
+          <div className="riso-deal-detail-other">{body}</div>
+        )}
+      </li>
+    );
+  }
+
+  return (
+    <section className="riso-deal-detail-others" aria-label={t("flyers.alsoOnSaleLabel")}>
+      {same.length > 0 && (
+        <div className="riso-deal-detail-others-part">
+          <div className="riso-deal-detail-others-head">
+            <span className="riso-deal-detail-others-label">{t("flyers.alsoSameProduct")}</span>
+            <span className="riso-deal-detail-others-label">{t("flyers.alsoCheapestFirstPlain")}</span>
+          </div>
+          <ul className="riso-deal-detail-other-list same">{same.map((r) => line(r, false))}</ul>
+        </div>
+      )}
+      {other.length > 0 && (
+        <div className="riso-deal-detail-others-part">
+          <div className="riso-deal-detail-others-head">
+            <span className="riso-deal-detail-others-label">{same.length ? t("flyers.alsoOtherProducts") : t("flyers.alsoOnSale")}</span>
+            {basis !== "each" && cp != null && (
+              <span className="riso-deal-detail-others-label">{t("flyers.alsoVs", { unit: `${money(cp)}/${basisText(basis)}`.toUpperCase() })}</span>
+            )}
+          </div>
+          <ul className="riso-deal-detail-other-list other">{shownOther.map((r) => line(r, true))}</ul>
+          {hidden > 0 && (
+            <button type="button" className="riso-deal-detail-others-more" onClick={() => setAll(true)}>
+              {t("flyers.alsoShowMore", { count: hidden })}
+            </button>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
 // A deal's own detail: its picture, the price, the last 6 months as bars
 // (lowest price seen each month) with the lowest/average/highest, any
 // storage tip, and add-to-list / watch.
@@ -354,7 +474,7 @@ export function DealDetailModal({ deal, onClose, onList, onToggleWatch, onOpenCi
         className="riso-deal-detail"
         role="dialog"
         aria-modal="true"
-        aria-label={deal.item}
+        aria-label={dealTitle(deal)}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="riso-deal-detail-photo">
@@ -378,11 +498,6 @@ export function DealDetailModal({ deal, onClose, onList, onToggleWatch, onOpenCi
               )}
             </p>
           )}
-          {flyerPage && (
-            <a className="riso-deal-detail-page" href={flyerPage} target="_blank" rel="noreferrer">
-              {t("flyers.seePage")}
-            </a>
-          )}
         </div>
         <div className="riso-deal-detail-body">
           <button
@@ -398,7 +513,7 @@ export function DealDetailModal({ deal, onClose, onList, onToggleWatch, onOpenCi
             <span className="riso-deal-detail-eyebrow">
               {deal.store.toUpperCase()} · {aisleLabel(deal.aisle).toUpperCase()}
             </span>
-            <h3 className="riso-deal-detail-name">{deal.item}</h3>
+            <h3 className="riso-deal-detail-name">{dealTitle(deal)}</h3>
             {brandOf(deal) && <span className="riso-deal-detail-brand">{t("grocery.brand", { brand: brandOf(deal) })}</span>}
             {deal.endsInDays != null && <span className="riso-deal-detail-ends">{endsLabel(deal.endsInDays)}</span>}
           </div>
@@ -481,31 +596,19 @@ export function DealDetailModal({ deal, onClose, onList, onToggleWatch, onOpenCi
             </div>
           )}
           {deal.freezeTip && <p className="riso-deal-detail-tip">❄ {freezeText(deal)}</p>}
-          {others.length > 0 && (
-            <div className="riso-deal-detail-others">
-              <span className="riso-deal-detail-others-label">{t("flyers.alsoOnSale")}</span>
-              {others.slice(0, 4).map((o) =>
-                onOpenOther ? (
-                  <button
-                    key={o.id}
-                    type="button"
-                    className="riso-deal-detail-other"
-                    title={t("flyers.openAt", { item: o.item, store: o.store })}
-                    onClick={() => onOpenOther(o)}
-                  >
-                    {o.store} · {localizePrice(o.price)} →
-                  </button>
-                ) : (
-                  <span key={o.id} className="riso-deal-detail-other">
-                    {o.store} · {localizePrice(o.price)}
-                  </span>
-                )
-              )}
-            </div>
-          )}
-          <a className="riso-deal-detail-flyer" href={flyerUrl(deal.store, postalCode)} target="_blank" rel="noreferrer">
-            {t("flyers.openFlyer", { store: deal.store })}
-          </a>
+          {others.length > 0 && <AlsoOnSale deal={deal} others={others} onOpenOther={onOpenOther} />}
+          <div className="riso-deal-detail-flyers">
+            <FlyerLink
+              store={deal.store}
+              href={flyerUrl(deal.store, postalCode)}
+              title={t("flyers.flyerOf", { store: deal.store })}
+              sub={t("flyers.my.step3Sub")}
+              label={t("flyers.openFlyer", { store: deal.store })}
+            />
+            {flyerPage && (
+              <FlyerLink store={deal.store} href={flyerPage} title={t("flyers.flyerPage")} sub={t("flyers.flyerPageSub")} label={t("flyers.seePage")} />
+            )}
+          </div>
           {onOpenCirculaires && (
             <button type="button" className="riso-deal-detail-circulaires" onClick={onOpenCirculaires}>
               {t("flyers.seeInFlyers")}
@@ -1328,35 +1431,11 @@ function FlyerSettingsPanel({ settings, importing, onImport, onSettingsSaved, on
             </h4>
             <p className="riso-mystores-sub">{t("flyers.my.step3Sub")}</p>
             <ul className="riso-mystores-flyers">
-              {flyerStores.map((s) => {
-                const bg = colorOfStore(colors, s);
-                return (
-                  <li key={s}>
-                    <a
-                      className="riso-mystores-flyer"
-                      href={flyerUrl(s, settings.postalCode)}
-                      target="_blank"
-                      rel="noreferrer"
-                      aria-label={t("flyers.openFlyer", { store: s })}
-                    >
-                      <span className="riso-mystores-flyer-top" style={{ background: bg, color: textOn(bg) }}>
-                        {s}
-                      </span>
-                      <span className="riso-mystores-flyer-sale" aria-hidden="true">
-                        {t("flyers.my.saleSticker")}
-                      </span>
-                      <span className="riso-mystores-flyer-lines" aria-hidden="true">
-                        <i />
-                        <i />
-                        <i />
-                      </span>
-                      <span className="riso-mystores-flyer-open" aria-hidden="true">
-                        {t("flyers.my.open")}
-                      </span>
-                    </a>
-                  </li>
-                );
-              })}
+              {flyerStores.map((s) => (
+                <li key={s}>
+                  <FlyerLink tile store={s} href={flyerUrl(s, settings.postalCode)} label={t("flyers.openFlyer", { store: s })} />
+                </li>
+              ))}
             </ul>
           </section>
         )}

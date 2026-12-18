@@ -167,7 +167,7 @@ test.describe("grocery rows", () => {
   test("a flyer item opens its deal when tapped; a hand-added item does nothing; only the checkbox checks, and it is 44 px", async ({ page }) => {
     await seed(page, await signUp(page));
     await page.getByRole("button", { name: "Open the flyer deal for Bacon" }).click();
-    await expect(page.locator(".riso-deal-detail-name")).toContainText("Maple Leaf bacon");
+    await expect(page.locator(".riso-deal-detail-name")).toContainText("Bacon");
     await expect(page.locator(".riso-deal-detail-brand")).toContainText("Maple Leaf");
     await page.locator(".riso-deal-detail-close").click();
     await expect(page.locator(".riso-deal-detail-name")).toHaveCount(0);
