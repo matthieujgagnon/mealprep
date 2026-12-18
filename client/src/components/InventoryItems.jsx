@@ -301,9 +301,57 @@ export function InventoryItem({ item, view, active, selected, onSelect, onToggle
   );
 }
 
+// A spice on a spice shelf (a shelf named Spices or « Épices », lib/shelves.js): a small chip
+// with a jar and the name, no photo, amount or date, since spices are bought rarely and keep
+// for months (Matt, Dec 18 2026). A tap opens the item pop-up (in Select mode it selects it),
+// and a press-and-hold drags it to another shelf, like any item.
+function JarIcon() {
+  return (
+    <svg className="inv-spice-jar" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5">
+      <rect x="3" y="1" width="8" height="3" rx="1" />
+      <rect x="1.5" y="4" width="11" height="11" rx="2.5" />
+    </svg>
+  );
+}
+
+function SpiceFace({ item, className = "", drag = {}, ...rest }) {
+  const { ref, ...dragProps } = drag;
+  return (
+    <button type="button" ref={ref} className={`inv-spice ${className}`.trim()} {...dragProps} {...rest}>
+      <JarIcon />
+      <span className="inv-spice-name">{item.name}</span>
+    </button>
+  );
+}
+
+export function SpiceChip({ item, active, selected, onSelect, onToggleSelect }) {
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+    id: `inv-item-${item.id}`,
+    data: { inventoryItemId: item.id, inventoryItem: item, inventoryView: "spice", inventoryRecipe: null },
+  });
+  const classes = [active && "active", selected && "selected", isDragging && "dragging", "draggable press-hold"].filter(Boolean).join(" ");
+  return (
+    <SpiceFace
+      item={item}
+      className={classes}
+      drag={{ ref: setNodeRef, ...attributes, ...listeners, onContextMenu: (e) => e.preventDefault() }}
+      role={undefined}
+      aria-pressed={onToggleSelect ? selected : undefined}
+      onClick={onToggleSelect || onSelect}
+    />
+  );
+}
+
 // The item that follows the pointer while it is dragged to another shelf
 // (App.jsx's DragOverlay): the same row or tile, without its controls.
 export function InventoryDragPreview({ item, view = "compact", recipe }) {
+  if (view === "spice") {
+    return (
+      <div className="riso-theme inv-drag-preview spice" data-theme="light">
+        <SpiceFace item={item} className="lifted" tabIndex={-1} />
+      </div>
+    );
+  }
   const days = daysLeftOf(item);
   return (
     <div className={`riso-theme inv-drag-preview ${view}`} data-theme="light">

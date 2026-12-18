@@ -15,7 +15,7 @@ import { removedHowLabel, removedWhenLabel } from "../lib/removedItems.js";
 import { ItemPhoto } from "./ItemPhoto.jsx";
 import { toUseItems } from "../lib/homeWeek.js";
 import { isMealItem } from "../lib/mealItem.js";
-import { InventoryItem, InventoryDragPreview, FreshTag } from "./InventoryItems.jsx";
+import { InventoryItem, InventoryDragPreview, FreshTag, SpiceChip } from "./InventoryItems.jsx";
 import { InventoryItemForm } from "./InventoryItemForm.jsx";
 import { StoreLinkPanel } from "./StoreLinkPanel.jsx";
 import { Segmented } from "./RisoControls.jsx";
@@ -68,8 +68,13 @@ function spanOf(size, id) {
   if (m) return snapSpan(Number(m[1]));
   const n = LEGACY_SPAN[size] ?? parseInt(size, 10);
   if (n >= 1 && n <= 6) return snapSpan(n * 2);
-  return id === "pantry" || id === "leftovers" ? GRID_COLUMNS : 6;
+  return GRID_COLUMNS;
 }
+// A shelf is Full or Half width, nothing in between, and as tall as its items (Matt, Dec 18 2026:
+// "keep some resizing, but way simpler"). An older saved size rounds to the nearer of the two; its
+// saved height stays in the layout but is no longer used.
+export const HALF_SPAN = GRID_COLUMNS / 2;
+const fullOrHalf = (span) => (span > 8 ? GRID_COLUMNS : HALF_SPAN);
 
 // A shelf is two things to the app's drag setup: where an item is dropped (App.jsx's
 // handleDragEnd reads the "inv-shelf-<id>" ids) and a section moved by its ⠿ (the
@@ -100,7 +105,7 @@ export function orderedSections(locations, layout) {
         custom: sec.custom,
         label: sec.custom ? sec.defaultLabel : row?.label || sec.defaultLabel,
         defaultLabel: sec.defaultLabel,
-        span: spanOf(row?.size, sec.id),
+        span: fullOrHalf(spanOf(row?.size, sec.id)),
         height: row?.height ? Math.max(MIN_HEIGHT, row.height) : null,
         hidden: row?.hidden === true,
         movedTo: row?.hidden === true ? row.movedTo ?? null : null,
@@ -271,18 +276,12 @@ function Modal({ title, onClose, children }) {
   );
 }
 
-const WIDTH_PRESETS = [
-  { id: "full", span: GRID_COLUMNS, get label() { return t("inventory.widthFull"); } },
-  { id: "half", span: 6, get label() { return t("inventory.widthHalf"); } },
-  { id: "third", span: 4, get label() { return t("inventory.widthThird"); } },
-];
-
-// A shelf's header in edit mode: its name as an input, the size presets and Delete shelf (any
+// A shelf's header in edit mode: its name as an input and Delete shelf (any
 // shelf, built-in or your own: it asks where the items go and hides the shelf, see
 // InventoryShelfSheets.jsx).
 // `focusName` puts the cursor in the name on a computer; on a phone the keyboard it opens
 // would cover the controls just below it (Delete included), so rename is a tap on the name.
-function useShelfEditor({ location, span, height, focusName, onRename, onResize, onDelete, onDone }) {
+function useShelfEditor({ location, focusName, onRename, onDelete, onDone }) {
   const [name, setName] = useState(location.label);
   const [error, setError] = useState(null);
   useEffect(() => setName(location.label), [location.label]);
@@ -328,14 +327,6 @@ function useShelfEditor({ location, span, height, focusName, onRename, onResize,
     commitName,
     controls: (
       <div className="inv-shelf-controls">
-        {WIDTH_PRESETS.map((p) => (
-          <button key={p.id} type="button" className={span === p.span ? "on" : ""} onClick={() => onResize({ span: p.span, height })}>
-            {p.label}
-          </button>
-        ))}
-        <button type="button" className={height ? "" : "on"} onClick={() => onResize({ span, height: null })}>
-          {t("inventory.autoHeight")}
-        </button>
         <button type="button" className="danger" onClick={onDelete}>
           {t("inventory.deleteShelf")}
         </button>
@@ -346,81 +337,6 @@ function useShelfEditor({ location, span, height, focusName, onRename, onResize,
       </div>
     ),
   };
-}
-
-// Drag the corner grip to resize: the width snaps to whole columns of 12
-// (at least 3; 10 or more fills the row), the height is free from 200px
-// and the items scroll inside. Double-click (or Home) goes back to auto
-// height; arrow keys change it a step at a time.
-function ResizeHandle({ label, span, height, shelfRef, onPreview, onCommit }) {
-  function measure() {
-    const shelf = shelfRef.current;
-    const grid = shelf?.parentElement;
-    if (!grid) return null;
-    const style = getComputedStyle(grid);
-    const cols = style.gridTemplateColumns.split(" ").filter(Boolean).length;
-    const gap = parseFloat(style.columnGap) || 0;
-    return { cols, gap, colWidth: (grid.clientWidth - gap * (cols - 1)) / cols, shelf };
-  }
-
-  function onPointerDown(e) {
-    const m = measure();
-    if (!m) return;
-    e.preventDefault();
-    e.stopPropagation();
-    const startX = e.clientX;
-    const startY = e.clientY;
-    const startWidth = m.shelf.getBoundingClientRect().width;
-    const startHeight = m.shelf.getBoundingClientRect().height;
-    let next = { span, height };
-    document.body.classList.add("no-select");
-    const move = (ev) => {
-      const widthNow = startWidth + (ev.clientX - startX);
-      const newSpan = m.cols === GRID_COLUMNS ? snapSpan((widthNow + m.gap) / (m.colWidth + m.gap)) : span;
-      const newHeight = Math.max(MIN_HEIGHT, Math.round((startHeight + (ev.clientY - startY)) / 10) * 10);
-      next = { span: newSpan, height: newHeight };
-      onPreview(next);
-    };
-    const up = () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
-      document.body.classList.remove("no-select");
-      onPreview(null);
-      if (next.span !== span || next.height !== height) onCommit(next);
-    };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
-  }
-
-  function onKeyDown(e) {
-    const shelfHeight = Math.round(shelfRef.current?.getBoundingClientRect().height || 300);
-    const h = height ?? shelfHeight;
-    const steps = {
-      ArrowLeft: { span: snapSpan(span - 1), height },
-      ArrowRight: { span: snapSpan(span + 1), height },
-      ArrowUp: { span, height: Math.max(MIN_HEIGHT, h - 40) },
-      ArrowDown: { span, height: h + 40 },
-    };
-    if (e.key in steps) {
-      e.preventDefault();
-      onCommit(steps[e.key]);
-    } else if (e.key === "Home" || e.key === "Delete") {
-      e.preventDefault();
-      onCommit({ span, height: null });
-    }
-  }
-
-  return (
-    <button
-      type="button"
-      className="inv-shelf-resize"
-      aria-label={label}
-      title={t("inventory.resizeTitle")}
-      onPointerDown={onPointerDown}
-      onDoubleClick={() => onCommit({ span, height: null })}
-      onKeyDown={onKeyDown}
-    />
-  );
 }
 
 // Items sorted by days left, soonest first (expired at the top); no date last.
@@ -451,15 +367,13 @@ function ShelfColumn({
   onAddHere,
   onRename,
   onDelete,
-  resizable,
   focusName,
   oldCopy,
-  onResize,
   onMoveByKey,
+  onResize,
+  spiceRack = false,
   arranging = false,
 }) {
-  const [preview, setPreview] = useState(null);
-  const shelfRef = useRef(null);
   const sorted = byDaysLeft(items);
 
   // Every shelf is a drop target for a dragged item (see App.jsx's handleDragEnd,
@@ -467,35 +381,25 @@ function ShelfColumn({
   const shelf = useReorderSection({ id: shelfDragId(location.id), data: { type: SHELF_DRAG, shelf: location.id } });
   const itemOver = shelf.isOver && !!shelf.active?.data.current?.inventoryItemId;
 
-  const span = preview?.span ?? location.span;
-  const height = preview ? preview.height : location.height;
   const classes = ["inv-shelf"];
-  if (height) classes.push("fixed-height");
+  if (spiceRack) classes.push("spice-rack");
   if (itemOver) classes.push("drop-active");
-  if (preview) classes.push("resizing");
   if (editing) classes.push("editing");
   if (shelf.lifted) classes.push(LIFTED_CLASS);
-  const sizeLabel = `${span}/${GRID_COLUMNS} · ${height ? `${height}PX` : t("inventory.sizeAuto")}`;
 
   const editor = useShelfEditor({
     location,
-    span: location.span,
-    height: location.height,
     focusName,
     onRename,
-    onResize,
     onDelete,
     onDone: () => onEdit(false),
   });
 
   return (
     <section
-      ref={(node) => {
-        shelf.ref(node);
-        shelfRef.current = node;
-      }}
+      ref={shelf.ref}
       className={classes.join(" ")}
-      style={{ "--span": span, height: height ? `${height}px` : undefined, ...shelf.style }}
+      style={{ "--span": location.span, ...shelf.style }}
       data-section-id={location.id}
       aria-label={t("inventory.sectionAria", { name: location.label })}
     >
@@ -523,7 +427,6 @@ function ShelfColumn({
         )}
         <span className="inv-shelf-count">{items.length}</span>
         <span className="inv-shelf-spacer" />
-        {(editing || preview) && <span className="inv-shelf-size">{sizeLabel}</span>}
         {!editing && onAddHere && (
           <button
             type="button"
@@ -533,6 +436,16 @@ function ShelfColumn({
             onClick={onAddHere}
           >
             +
+          </button>
+        )}
+        {arranging && onResize && (
+          <button
+            type="button"
+            className="inv-shelf-width"
+            aria-label={t(location.span === GRID_COLUMNS ? "inventory.makeHalf" : "inventory.makeFull", { name: location.label })}
+            onClick={() => onResize(location.span === GRID_COLUMNS ? HALF_SPAN : GRID_COLUMNS)}
+          >
+            {location.span === GRID_COLUMNS ? t("inventory.widthHalf") : t("inventory.widthFull")}
           </button>
         )}
         {arranging && (
@@ -559,6 +472,21 @@ function ShelfColumn({
         </Pill>
       )}
       {editing && editor.controls}
+      {spiceRack ? (
+        <div className="inv-spices">
+          {[...items].sort((a, b) => a.name.localeCompare(b.name)).map((item) => (
+            <SpiceChip
+              key={item.id}
+              item={item}
+              active={item.id === activeItemId}
+              selected={selectedIds.has(item.id)}
+              onSelect={() => onSelect(item.id)}
+              onToggleSelect={onToggleSelect ? () => onToggleSelect(item.id) : null}
+            />
+          ))}
+          {items.length === 0 && <div className="inv-shelf-empty">{t("inventory.dropHere")}</div>}
+        </div>
+      ) : (
       <div className={`inv-shelf-items ${view}`}>
         {sorted.map((item) => (
           <InventoryItem
@@ -577,15 +505,6 @@ function ShelfColumn({
         ))}
         {sorted.length === 0 && <div className="inv-shelf-empty">{t("inventory.dropHere")}</div>}
       </div>
-      {arranging && resizable && (
-        <ResizeHandle
-          label={t("inventory.resizeSection", { name: location.label })}
-          span={location.span}
-          height={location.height}
-          shelfRef={shelfRef}
-          onPreview={setPreview}
-          onCommit={onResize}
-        />
       )}
     </section>
   );
@@ -1006,7 +925,18 @@ export function Inventory({
     else tabs.push({ id, label: id === MEALS_TAB ? t("inventory.tabs.meals") : sec.label, count });
   }
   const currentTab = tabs.some((x) => x.id === phoneTab) ? phoneTab : tabs[0]?.id;
-  const onScreen = tabbed ? showing.filter((sec) => tabOfShelf(sec.id) === currentTab) : showing;
+  // Prepared meals and Leftovers are one "Meals" shelf (Matt, Dec 18 2026), on the computer as on
+  // the phone's Meals tab: the Leftovers shelf folds into Prepared meals, which keeps its place, its
+  // drop target and its +. Arrange shows the two apart, to rename, move or delete either.
+  const mealsMerged = !arranging && showing.some((sec) => sec.id === "prepared") && showing.some((sec) => sec.id === "leftovers");
+  const shown = mealsMerged
+    ? showing
+        .filter((sec) => sec.id !== "leftovers")
+        .map((sec) => (sec.id === "prepared" ? { ...sec, label: t("inventory.tabs.meals"), meals: true } : sec))
+    : showing;
+  const onScreen = tabbed ? shown.filter((sec) => tabOfShelf(sec.id) === currentTab) : shown;
+  const itemsOn = (loc) =>
+    items.filter((i) => onShelf(i, loc.id, shelfIds) || (loc.meals && onShelf(i, "leftovers", shelfIds)));
 
   return (
     <div className="riso-theme riso-inv inv-page" data-theme="light">
@@ -1080,7 +1010,8 @@ export function Inventory({
             <ShelfColumn
               key={loc.id}
               location={loc}
-              items={items.filter((i) => onShelf(i, loc.id, shelfIds))}
+              items={itemsOn(loc)}
+              spiceRack={shelfIds.spiceRacks?.has(loc.id) ?? false}
               shelfIds={shelfIds}
               view={view}
               onUpdate={onUpdate}
@@ -1101,10 +1032,9 @@ export function Inventory({
                 setEditingId(null);
                 setDeleting({ id: loc.id, count: countOnShelf(items, sections, loc.id) });
               }}
-              resizable={!isPhone}
               focusName={!isPhone}
               oldCopy={oldCopyIds.has(loc.id)}
-              onResize={({ span, height }) => updateSection(loc.id, { span, height })}
+              onResize={isPhone ? null : (span) => updateSection(loc.id, { span })}
               onMoveByKey={moveSectionByKey}
             />
           ))}

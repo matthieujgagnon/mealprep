@@ -33,7 +33,7 @@ const gripOf = (page, name) => page.getByRole("button", { name: `Move the "${nam
 const middle = (b) => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
 const near = (a, b, px = 2) => Math.abs(a - b) <= px;
 
-// The shelves' sizes, in columns of the 12-column grid (what "Third" and "Half" save).
+// The shelves' sizes, in columns of the 12-column grid: 12 is Full width, 6 is Half (Arrange's switch).
 async function setSizes(page, sizes) {
   // Prepared meals (the fifth built-in shelf) stays a full row at the bottom, out of the way.
   const sections = ["fridge", "freezer", "pantry", "leftovers", "prepared"].map((sectionId) => ({ sectionId, size: `c12:${sizes[sectionId] ?? 12}`, height: null }));
@@ -64,6 +64,8 @@ test.describe("on a computer", () => {
 
   test("a shelf lifts, the others make room where they will really be, and it lands and is saved", async ({ page }) => {
     await signUp(page);
+    // Every shelf starts Full width; Fridge and Freezer are made Half, side by side.
+    await setSizes(page, { fridge: 6, freezer: 6 });
     await openInventory(page);
     await expect.poll(() => order(page)).toEqual(["fridge", "freezer", "pantry", "leftovers", "prepared"]);
 
@@ -100,14 +102,14 @@ test.describe("on a computer", () => {
 
   test("shelves of different widths slide to where the grid puts them, none stretched", async ({ page }) => {
     await signUp(page);
-    // Three Thirds on the first row, a Half under them.
-    await setSizes(page, { fridge: 4, freezer: 4, pantry: 4, leftovers: 6 });
+    // Two Halves on the first row, a Full Pantry under them, then a Half Leftovers.
+    await setSizes(page, { fridge: 6, freezer: 6, leftovers: 6 });
     await openInventory(page);
     const before = await boxes(page);
-    expect(near(before.fridge.y, before.pantry.y)).toBe(true);
-    expect(before.leftovers.y).toBeGreaterThan(before.fridge.y + 100);
+    expect(near(before.fridge.y, before.freezer.y)).toBe(true);
+    expect(before.leftovers.y).toBeGreaterThan(before.pantry.y + 50);
 
-    // The Half is carried onto the first Third: Half + Third fill the row, the next Third wraps.
+    // The Half Leftovers is carried onto the Fridge: Leftovers + Fridge fill the row, Freezer wraps.
     await carry(page, gripOf(page, "Leftovers"), middle(before.fridge));
     const during = await boxes(page);
     for (const id of ["fridge", "freezer", "pantry"]) expect(near(during[id].width, before[id].width)).toBe(true);

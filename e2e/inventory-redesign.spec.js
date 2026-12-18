@@ -178,7 +178,7 @@ test("custom sections can be added, used, and removed (hidden: their items show 
   await expect(page.locator('.inv-shelf[data-section-id="pantry"]').getByText("Elk")).toBeVisible();
 });
 
-test("sections can be renamed, dragged to move and resized, and the layout is saved", async ({ page }) => {
+test("sections can be renamed, dragged to move and made half or full width, and the layout is saved", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 1000 });
   await signUp(page, uniqueEmail());
   await page.getByRole("button", { name: "Inventory", exact: true }).click();
@@ -196,37 +196,15 @@ test("sections can be renamed, dragged to move and resized, and the layout is sa
   const fridge = page.getByRole("region", { name: "Kitchen fridge section" });
   await expect(fridge).toBeVisible();
 
-  // Whole columns of the 12-column grid (14px gaps).
-  const grid = await page.locator(".inv-shelves").boundingBox();
-  const col = (grid.width - 14 * 11) / 12;
-  const columns = async () => Math.round(((await fridge.boundingBox()).width + 14) / (col + 14));
-  const isWhole = async () => {
-    const w = (await fridge.boundingBox()).width;
-    return Math.abs(w - ((await columns()) * (col + 14) - 14)) < 3;
-  };
-  await expect.poll(columns).toBe(6);
-
-  // Drag the corner handle left and down: narrower by whole columns, and a
-  // fixed height (items scroll inside).
-  const handle = page.getByRole("button", { name: 'Resize the "Kitchen fridge" section' });
-  const hb = await handle.boundingBox();
-  await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(hb.x - 200, hb.y + 120, { steps: 10 });
-  await page.mouse.up();
-  await expect.poll(columns).toBeLessThan(6);
-  expect(await isWhole()).toBe(true);
-  await expect(fridge).toHaveClass(/fixed-height/);
-  expect(parseInt(await fridge.evaluate((el) => el.style.height), 10)).toBeGreaterThanOrEqual(200);
-
-  // Edit mode's presets: a third of the row, back to auto height.
-  await page.getByRole("button", { name: 'Edit the "Kitchen fridge" section' }).click();
-  await fridge.getByRole("button", { name: "Third" }).click();
-  await fridge.getByRole("button", { name: "Auto height" }).click();
-  await expect(fridge.locator(".inv-shelf-size")).toHaveText("4/12 · AUTO");
-  await page.getByRole("button", { name: 'Done editing the "Kitchen fridge" section' }).click();
-  await expect.poll(columns).toBe(4);
-  await expect(fridge).not.toHaveClass(/fixed-height/);
+  // Every shelf starts full width and is as tall as its items. The only size is Arrange's switch:
+  // Half width, and back to Full width (Matt, Dec 18 2026). No corner grip, no heights.
+  const gridWidth = (await page.locator(".inv-shelves").boundingBox()).width;
+  const width = async () => (await fridge.boundingBox()).width;
+  await expect.poll(width).toBeGreaterThan(gridWidth - 3);
+  await expect(page.getByRole("button", { name: /^Resize/ })).toHaveCount(0);
+  await page.getByRole("button", { name: 'Make the "Kitchen fridge" shelf half width' }).click();
+  await expect.poll(width).toBeLessThan(gridWidth / 2 + 3);
+  await expect(fridge.getByRole("button", { name: 'Make the "Kitchen fridge" shelf full width' })).toHaveText("Full width");
 
   // Drag Pantry by its grip onto the left half of the fridge: it goes first.
   const grip = page.getByRole("button", { name: 'Move the "Pantry" section' });
@@ -269,7 +247,8 @@ test("sections can be renamed, dragged to move and resized, and the layout is sa
   await page.getByRole("button", { name: "Inventory", exact: true }).click();
   await expect
     .poll(order)
-    .toEqual(["Pantry section", "Freezer section", "Kitchen fridge section", "Leftovers section", "Prepared meals section", "Garage freezer section"]);
+    // Out of Arrange, Prepared meals and Leftovers show as one Meals shelf, where Prepared meals is.
+    .toEqual(["Pantry section", "Freezer section", "Kitchen fridge section", "Meals section", "Garage freezer section"]);
   await expect.poll(async () => Math.round((await fridge.boundingBox()).width)).toBe(Math.round(fridgeWidth));
   await page.getByRole("button", { name: "+ Add item" }).click();
   // "Stored in" is only where it is kept; every shelf (and the renamed ones) is in the separate Shelf choice.
@@ -530,4 +509,34 @@ test("in Compact the amount can be changed right on the row, without opening the
   await card("Aged cheddar").getByLabel("Amount of Aged cheddar").fill("2");
   await card("Aged cheddar").getByLabel("Amount of Aged cheddar").press("Enter");
   await expect(card("Aged cheddar").locator(".inv-qty")).toHaveText("2 blocks");
+});
+
+test("a Spices shelf shows small chips, and Prepared meals + Leftovers show as one Meals shelf until Arrange", async ({ page }) => {
+  await signUp(page, uniqueEmail());
+  const spices = await (await page.request.post("/api/pantry-locations", { data: { name: "Spices" } })).json();
+  for (const name of ["Paprika", "Cumin"]) {
+    await page.request.post("/api/pantry-inventory", { data: { name, location: "pantry", shelf: spices.id } });
+  }
+  await page.request.post("/api/pantry-inventory", { data: { name: "Frozen pizza", location: "freezer", isPreparedMeal: true } });
+  await page.request.post("/api/pantry-inventory", { data: { name: "Chili", quantity: 2, unit: "portion", location: "fridge", isLeftover: true } });
+  await page.reload();
+  await page.getByRole("button", { name: "Inventory", exact: true }).click();
+
+  // Spices: a chip each (A to Z), no photo tile and no date; a tap opens the item.
+  const rack = page.locator(`.inv-shelf[data-section-id="${spices.id}"]`);
+  await expect(rack.locator(".inv-spice")).toHaveText(["Cumin", "Paprika"]);
+  await expect(rack.locator(".inv-tile, .inv-row, .inv-fresh")).toHaveCount(0);
+  await rack.getByRole("button", { name: "Cumin" }).click();
+  await expect(itemForm(page).locator(".riso-itemform-name")).toHaveValue("Cumin");
+  await page.keyboard.press("Escape");
+  await expect(itemForm(page)).toHaveCount(0);
+
+  // One Meals shelf holds both; Arrange shows the two shelves apart, to rename, move or delete either.
+  const meals = page.getByRole("region", { name: "Meals section" });
+  await expect(meals).toContainText("Frozen pizza");
+  await expect(meals).toContainText("Chili");
+  await expect(page.getByRole("region", { name: "Leftovers section" })).toHaveCount(0);
+  await arrangeShelves(page);
+  await expect(page.getByRole("region", { name: "Leftovers section" })).toContainText("Chili");
+  await expect(page.getByRole("region", { name: "Prepared meals section" })).toContainText("Frozen pizza");
 });
