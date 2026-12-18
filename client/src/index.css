@@ -1094,8 +1094,8 @@ select {
   align-items: start;
 }
 
-/* Each shelf is Full (12 columns) or Half (6) width, set by its Full/Half switch in Arrange,
-   and as tall as its items. */
+/* Each shelf spans --span of the 12 columns: a Third, Half, Two-thirds or the Full row, set by
+   dragging its corner in Arrange. */
 .inv-shelves > .inv-shelf {
   grid-column: span var(--span, 12);
 }
@@ -1189,16 +1189,46 @@ select {
   flex: 1;
 }
 
-/* Arrange's Full / Half width switch on a shelf. */
-.inv-shelf-width {
+/* While a shelf is resized: the size it will lock to ("Half · 2 rows"). */
+.inv-shelf-size {
   font: 600 12px var(--riso-font-display);
-  padding: 4px 10px;
-  border: 1.5px solid var(--riso-ink);
+  padding: 3px 10px;
   border-radius: 999px;
-  background: var(--riso-surface);
-  color: var(--riso-ink);
-  cursor: pointer;
+  background: var(--riso-accent);
+  color: var(--riso-on-accent);
   white-space: nowrap;
+}
+
+/* A shelf given a height shows whole rows; the rest scrolls inside it. */
+.inv-shelf.fixed-height .inv-shelf-items,
+.inv-shelf.fixed-height .inv-spices {
+  flex: 1;
+  overflow: auto;
+  min-height: 0;
+  align-content: flex-start;
+}
+
+.inv-shelf.resizing {
+  box-shadow: 4px 4px 0 var(--riso-accent);
+}
+
+/* The bottom-right corner of a shelf in Arrange: drag to resize. */
+.inv-shelf-resize {
+  position: absolute;
+  right: 6px;
+  bottom: 4px;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  cursor: nwse-resize;
+  touch-action: none;
+  background: linear-gradient(135deg, transparent 45%, #8a877d 45%, #8a877d 55%, transparent 55%, transparent 68%, #8a877d 68%, #8a877d 78%, transparent 78%);
+}
+
+.inv-shelf-resize:focus-visible {
+  outline: 2px solid var(--riso-accent);
+  outline-offset: 2px;
 }
 
 .inv-shelf-edit {

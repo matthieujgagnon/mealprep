@@ -178,7 +178,7 @@ test("custom sections can be added, used, and removed (hidden: their items show 
   await expect(page.locator('.inv-shelf[data-section-id="pantry"]').getByText("Elk")).toBeVisible();
 });
 
-test("sections can be renamed, dragged to move and made half or full width, and the layout is saved", async ({ page }) => {
+test("sections can be renamed, dragged to move and resized by their corner to locked sizes, and the layout is saved", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 1000 });
   await signUp(page, uniqueEmail());
   await page.getByRole("button", { name: "Inventory", exact: true }).click();
@@ -196,15 +196,40 @@ test("sections can be renamed, dragged to move and made half or full width, and 
   const fridge = page.getByRole("region", { name: "Kitchen fridge section" });
   await expect(fridge).toBeVisible();
 
-  // Every shelf starts full width and is as tall as its items. The only size is Arrange's switch:
-  // Half width, and back to Full width (Matt, Dec 18 2026). No corner grip, no heights.
+  // Every shelf starts full width and as tall as its food. Its corner resizes it, and it locks
+  // (Matt, Dec 18 2026): the width to a Third, Half, Two-thirds or Full, the height to whole rows.
+  for (const food of ["Butter", "Jam", "Yogurt"]) await addItem(page, food, "Kitchen fridge");
+  await pickCompact(page); // rows of two at Half width: three foods make two rows
   const gridWidth = (await page.locator(".inv-shelves").boundingBox()).width;
   const width = async () => (await fridge.boundingBox()).width;
   await expect.poll(width).toBeGreaterThan(gridWidth - 3);
-  await expect(page.getByRole("button", { name: /^Resize/ })).toHaveCount(0);
-  await page.getByRole("button", { name: 'Make the "Kitchen fridge" shelf half width' }).click();
+  const handle = page.getByRole("button", { name: 'Resize the "Kitchen fridge" section' });
+  const hb = await handle.boundingBox();
+  await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2);
+  await page.mouse.down();
+  // A bit past half the row: it shows the size it will lock to, and locks to Half.
+  await page.mouse.move(hb.x - gridWidth / 2 + 60, hb.y + 10, { steps: 10 });
+  await expect(fridge.locator(".inv-shelf-size")).toHaveText(/^Half · /);
+  await page.mouse.up();
   await expect.poll(width).toBeLessThan(gridWidth / 2 + 3);
-  await expect(fridge.getByRole("button", { name: 'Make the "Kitchen fridge" shelf full width' })).toHaveText("Full width");
+  await expect.poll(width).toBeGreaterThan(gridWidth / 2 - 20);
+  await expect(fridge).not.toHaveClass(/fixed-height/);
+  // The size shows at once and is saved behind it: wait for the server before the next drag.
+  const savedFridge = async () => (await (await page.request.get("/api/inventory-layout")).json()).find((r) => r.sectionId === "fridge");
+  await expect.poll(async () => (await savedFridge())?.size).toBe("c12:6");
+
+  // Up, to fewer rows than its food: a fixed height of whole rows, the rest scrolls inside.
+  const top = (await fridge.boundingBox()).y;
+  const hb2 = await handle.boundingBox();
+  await page.mouse.move(hb2.x + hb2.width / 2, hb2.y + hb2.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(hb2.x, top + 40, { steps: 10 });
+  await expect(fridge.locator(".inv-shelf-size")).toContainText("1 row");
+  await page.mouse.up();
+  await expect(fridge).toHaveClass(/fixed-height/);
+  // Double-click: as tall as its food again.
+  await handle.dblclick();
+  await expect(fridge).not.toHaveClass(/fixed-height/);
 
   // Drag Pantry by its grip onto the left half of the fridge: it goes first.
   const grip = page.getByRole("button", { name: 'Move the "Pantry" section' });
