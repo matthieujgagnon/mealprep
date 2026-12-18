@@ -51,11 +51,12 @@ async function send(path, options) {
 
 export const api = {
   // Anyone can sign up. shareUsage is the "help improve the app" box (off unless ticked).
-  signup: (email, password, name, shareUsage = false) =>
-    request("/auth/signup", { method: "POST", body: JSON.stringify({ email, password, name, shareUsage, locale: getLang() }) }),
+  signup: (email, password, name, shareUsage = false, nickname = "") =>
+    request("/auth/signup", { method: "POST", body: JSON.stringify({ email, password, name, nickname, shareUsage, locale: getLang() }) }),
   // The account's language ("fr" | "en").
   saveLocale: (locale) => request("/auth/me", { method: "PATCH", body: JSON.stringify({ locale }) }),
   // The account menu's "Help improve the app" switch.
+  saveName: ({ name, nickname }) => request("/auth/me", { method: "PATCH", body: JSON.stringify({ name, nickname }) }),
   saveShareUsage: (shareUsage) => request("/auth/me", { method: "PATCH", body: JSON.stringify({ shareUsage }) }),
   // The account menu's "Pickup days": { compost?, recycling?, garbage? } (0 = Monday ... 6 = Sunday, or null) and remind.
   savePickup: (pickup) => request("/auth/me", { method: "PATCH", body: JSON.stringify({ pickup }) }),

@@ -47,6 +47,47 @@ function isBlankMarker(entry) {
   return entry.recipe?.isPlaceholder && entry.recipe?.title === "No meal planned";
 }
 
+// An account with no name (one made before signup asked for it, or left blank) is asked for its
+// full name and an optional nickname here, in the name's place, so Home can greet it:
+// « Bonjour, Alex. » (the nickname, or else the first name: lib/greetName.js).
+function AskName({ onSave }) {
+  const [name, setName] = useState("");
+  const [nickname, setNickname] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState(null);
+  async function submit(e) {
+    e.preventDefault();
+    if (!name.trim() || saving) return;
+    setSaving(true);
+    setError(null);
+    try {
+      await onSave({ name: name.trim(), nickname: nickname.trim() });
+    } catch (err) {
+      setError(err.message);
+      setSaving(false);
+    }
+  }
+  return (
+    <form className="riso-home-ask-name" onSubmit={submit}>
+      <p className="riso-home-ask-name-title">{t("home.askName.title")}</p>
+      <div className="riso-home-ask-name-row">
+        <label className="riso-home-ask-name-field">
+          <span>{t("home.askName.name")}</span>
+          <input type="text" autoComplete="name" maxLength={80} placeholder={t("home.askName.namePlaceholder")} value={name} onChange={(e) => setName(e.target.value)} />
+        </label>
+        <label className="riso-home-ask-name-field">
+          <span>{t("home.askName.nickname")}</span>
+          <input type="text" autoComplete="nickname" maxLength={40} placeholder={t("home.askName.nicknamePlaceholder")} value={nickname} onChange={(e) => setNickname(e.target.value)} />
+        </label>
+        <button type="submit" className="riso-btn primary" disabled={!name.trim() || saving}>
+          {t("home.askName.save")}
+        </button>
+      </div>
+      {error && <p className="riso-home-ask-name-error" role="alert">{error}</p>}
+    </form>
+  );
+}
+
 function greeting() {
   const hour = new Date().getHours();
   if (hour < 12) return t("home.greeting.morning");
@@ -109,6 +150,8 @@ function ToUseRow({ item }) {
 
 export function Home({
   user,
+  name = user.name,
+  onSaveName,
   recipes,
   pantryInventory,
   kitchen,
@@ -337,11 +380,18 @@ export function Home({
       <div className="home-scroller" ref={scrollerRef} data-snap={mode === "snap" ? "on" : "off"} data-flick-stop={mode === "flick-stop" ? "on" : "off"}>
         <section className="home-screen" data-screen="1" ref={screen1Ref}>
           <div className="riso-home-greeting">
-            <h1 className="riso-home-greeting-title">
-              {greeting()},
-              <br />
-              <span className="accent">{user.name || user.email.split("@")[0]}.</span>
-            </h1>
+            {name ? (
+              <h1 className="riso-home-greeting-title">
+                {greeting()},
+                <br />
+                <span className="accent">{name}.</span>
+              </h1>
+            ) : (
+              <>
+                <h1 className="riso-home-greeting-title">{greeting()}.</h1>
+                {onSaveName && <AskName onSave={onSaveName} />}
+              </>
+            )}
           </div>
 
           <div className="riso-home-top-row">

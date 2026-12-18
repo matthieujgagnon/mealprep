@@ -515,8 +515,10 @@ export const fr = {
     modeLabel: "Se connecter ou s'inscrire",
     logIn: "Se connecter",
     signUp: "S'inscrire",
-    name: "Nom",
-    namePlaceholder: "ex. Alex",
+    name: "Nom complet",
+    namePlaceholder: "ex. Alex Tremblay",
+    nickname: "Surnom (facultatif)",
+    nicknamePlaceholder: "Le nom que l'accueil vous donne",
     email: "Courriel",
     password: "Mot de passe",
     passwordHint: "Au moins 8 caractères.",
@@ -590,7 +592,7 @@ export const fr = {
       keeps: {
         title: "Ce que l'appli garde",
         lines: [
-          "**Votre compte :** votre nom, votre courriel, votre langue et vos réglages. Votre mot de passe est stocké brouillé, jamais en clair.",
+          "**Votre compte :** votre nom et votre surnom, votre courriel, votre langue et vos réglages. Votre mot de passe est stocké brouillé, jamais en clair.",
           "**Ce que vous ajoutez :** vos recettes, vos repas planifiés, votre liste d'épicerie (et ce que chaque épicerie vous a fait économiser), votre inventaire, les circulaires que vous téléversez, et les messages envoyés avec Signaler un problème (avec votre type d'appareil et votre navigateur, pour pouvoir régler le problème). Un reçu est lu, puis n'est pas conservé.",
           "**Quelques compteurs :** la dernière fois que vous avez utilisé l'appli, et combien de circulaires ou de reçus l'IA a lus pour vous chaque jour.",
           "**Seulement si vous avez dit oui :** si vous avez coché « Aidez à améliorer l'appli » à l'inscription, ou activé « Partage de l'utilisation » dans le menu du compte, l'appli garde un journal privé des pages que vous ouvrez et des boutons que vous utilisez, et à quel moment.",
@@ -655,6 +657,7 @@ export const fr = {
   },
   home: {
     greeting: { morning: "Bonjour", afternoon: "Bon après-midi", evening: "Bonsoir" },
+    askName: { title: "Comment voulez-vous qu'on vous appelle?", name: "Nom complet", namePlaceholder: "ex. Alex Tremblay", nickname: "Surnom (facultatif)", nicknamePlaceholder: "ex. Al", save: "Enregistrer" },
     tonight: "Ce soir · Souper",
     thisMorning: "Ce matin · Déjeuner",
     todayLunch: "Ce midi · Dîner",
@@ -2530,6 +2533,7 @@ export const fr = {
         title: "Accueil",
         lines: [
           "L'accueil montre votre journée en un coup d'œil.",
+          "Il vous salue par votre surnom, ou sinon votre prénom. Si vous n'avez pas écrit votre nom en créant votre compte, l'accueil vous le demande sous la salutation.",
           "Le nom de l'application, en haut à gauche de l'en-tête (matt mo cookbook), est un lien : touchez-le, sur n'importe quelle page, pour revenir à l'accueil. Ça fonctionne aussi au clavier.",
           "L'accueil a deux écrans. Le premier montre votre journée, l'épicerie et la semaine; le second montre Protéines en rabais, Faisable maintenant et À utiliser. Faites défiler vers le bas, ou touchez un point sur le bord droit, pour passer à l'autre. Sur un ordinateur, l'accueil défile librement avec la molette de la souris ou le pavé tactile. Sur un téléphone, vous défilez librement dans chaque écran, et un glissement rapide s'arrête là où les deux écrans se rejoignent : en descendant, en haut du second écran; en remontant, à la fin du premier. Glissez de nouveau pour continuer. Sur une tablette assez grande pour les deux écrans, la page s'accroche de l'un à l'autre. Les points montrent où vous êtes, et un point touché vous amène en haut de son écran.",
           "La carte du haut suit la journée : Ce matin · Déjeuner jusqu'à 10 h, Ce midi · Dîner jusqu'à 15 h, puis Ce soir · Souper. Elle montre le repas prévu et combien de ses ingrédients vous avez. Utilisez [[startCooking]], [[swap]] ou [[eatingOut]]. Une fois le repas cuisiné, [[homeCooked]] ouvre la vue de fin (voir Mode cuisine), puis la carte indique ✓ Cuisiné. Un repas écrit ou un souper au restaurant n'a rien à cuisiner, et une journée marquée sans repas l'indique.",

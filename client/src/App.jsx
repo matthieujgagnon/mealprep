@@ -68,6 +68,7 @@ import { StoreConfetti } from "./components/StoreModeParts.jsx";
 import { TRASH_ID } from "./components/TrashZone.jsx";
 import { PRIVACY_PATH } from "./components/PrivacyPage.jsx";
 import { FirstOpen } from "./components/FirstOpen.jsx";
+import { greetName } from "./lib/greetName.js";
 import { isPlate } from "./lib/mealMaker.js";
 import { StillGood } from "./components/StillGood.jsx";
 import { BinNight } from "./components/BinNight.jsx";
@@ -920,6 +921,14 @@ export default function App({ user, onLogout }) {
   // ---- Pickup days ----------------------------------------------------------------------------
   // The account's compost, recycling and garbage days (components/PickupDays.jsx), from the account
   // menu. Saved on the account; the copy here is what the app shows until the next load.
+  // The person's full name and nickname; Home greets by the nickname or the first name
+  // (lib/greetName.js), and asks for them when the account has no name (PATCH /api/auth/me).
+  const [names, setNames] = useState({ name: user.name || "", nickname: user.nickname || "" });
+  const shownName = greetName(names);
+  async function saveName(next) {
+    const saved = await api.saveName(next);
+    setNames({ name: saved.name || "", nickname: saved.nickname || "" });
+  }
   const [pickup, setPickup] = useState(user.pickup);
   const [pickupOpen, setPickupOpen] = useState(false);
   async function savePickup(next) {
@@ -1751,13 +1760,13 @@ export default function App({ user, onLogout }) {
                 aria-expanded={avatarMenuOpen}
                 onClick={() => setAvatarMenuOpen((open) => !open)}
               >
-                {(user.name || user.email).charAt(0).toUpperCase()}
+                {(shownName || user.email).charAt(0).toUpperCase()}
               </button>
               {avatarMenuOpen && (
                 <div className="app-header-avatar-menu">
                   <div className="account-menu-who">
-                    <span className="account-menu-avatar" aria-hidden="true">{(user.name || user.email).charAt(0).toUpperCase()}</span>
-                    <span className="app-header-avatar-name">{user.name || user.email}</span>
+                    <span className="account-menu-avatar" aria-hidden="true">{(shownName || user.email).charAt(0).toUpperCase()}</span>
+                    <span className="app-header-avatar-name">{names.name || user.email}</span>
                   </div>
                   {["kitchen", "help"].map((group) => (
                     <div key={group} className="account-menu-group">
@@ -1955,6 +1964,8 @@ export default function App({ user, onLogout }) {
           <Home
             key={homeKey}
             user={user}
+            name={shownName}
+            onSaveName={saveName}
             recipes={shownRecipes}
             pantryInventory={pantryInventory}
             kitchen={kitchen}
@@ -2169,7 +2180,7 @@ export default function App({ user, onLogout }) {
         {firstOpen && (
           <FirstOpen
             start={firstOpen}
-            name={user.name}
+            name={shownName}
             onChoose={firstOpen === "welcome" ? chooseFirstOpen : undefined}
             addItem={handleAddPantryItem}
             onClose={closeFirstOpen}

@@ -43,6 +43,7 @@ function AuthForm({ onAuthed }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
+  const [nickname, setNickname] = useState("");
   const [shareUsage, setShareUsage] = useState(false); // "help improve the app", off unless ticked
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -63,7 +64,7 @@ function AuthForm({ onAuthed }) {
       const user =
         mode === "login"
           ? await api.login(email.trim(), password)
-          : await api.signup(email.trim(), password, name.trim(), shareUsage);
+          : await api.signup(email.trim(), password, name.trim(), shareUsage, nickname.trim());
       // The language on screen while signing in becomes the account's.
       api.saveLocale(getLang()).catch(() => {});
       onAuthed({ ...user, locale: getLang() });
@@ -137,6 +138,19 @@ function AuthForm({ onAuthed }) {
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder={t("auth.namePlaceholder")}
+            autoComplete="name"
+            maxLength={80}
+          />
+        )}
+        {mode === "signup" && (
+          <Field
+            label={t("auth.nickname")}
+            type="text"
+            value={nickname}
+            onChange={(e) => setNickname(e.target.value)}
+            placeholder={t("auth.nicknamePlaceholder")}
+            autoComplete="nickname"
+            maxLength={40}
           />
         )}
         <Field
