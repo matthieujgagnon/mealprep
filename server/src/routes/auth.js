@@ -44,6 +44,7 @@ function serializeUser(user, isAdmin = false) {
     id: user.id,
     email: user.email,
     name: user.name,
+    nickname: user.nickname || null,
     locale: user.locale || null,
     weekendDays: user.weekendDays ?? DEFAULT_WEEKEND_DAYS,
     weekendOn: user.weekendOn ?? true,
@@ -60,7 +61,20 @@ function serializeUser(user, isAdmin = false) {
   };
 }
 
-// POST /api/auth/signup { email, password, name?, shareUsage?, locale? } -
+// The person's full name (asked at signup, or on Home when the account has none) and an optional
+// nickname. Home greets by the nickname, or else the first word of the name (client lib/greetName.js).
+// Trimmed, spaces squeezed; a name up to 80 characters, a nickname up to 40. Anything else is null.
+const NAME_MAX = 80;
+const NICKNAME_MAX = 40;
+function cleanText(value, max) {
+  if (typeof value !== "string") return null;
+  const text = value.trim().replace(/\s+/g, " ");
+  return text && text.length <= max ? text : null;
+}
+const cleanName = (value) => cleanText(value, NAME_MAX);
+const cleanNickname = (value) => cleanText(value, NICKNAME_MAX);
+
+// POST /api/auth/signup { email, password, name?, nickname?, shareUsage?, locale? } -
 // creates an account. Anyone can sign up (invite codes ended in 2026-11; the
 // old InviteCode rows are kept for history). shareUsage is the "help improve
 // the app" box on the form (lib/usage.js), off unless ticked.
@@ -104,7 +118,8 @@ authRouter.post("/signup", async (req, res) => {
     user = await prisma.user.create({
       data: {
         email: normalizedEmail,
-        name: name?.trim() || null,
+        name: cleanName(name),
+        nickname: cleanNickname(req.body.nickname),
         passwordHash,
         locale: normalizeLang(req.body.locale) || langOf(req),
         shareUsage,
@@ -208,7 +223,9 @@ authRouter.get("/me", requireAuth, async (req, res) => {
 
 // PATCH /api/auth/me { locale?: "fr" | "en", pickup?: { compost?, recycling?, garbage?, remind? }, binFixes?: { kind: bin },
 // weekendDays?: [0-6, ...],
-// weekendOn?: boolean, weekendEve?: boolean, shareUsage?: boolean } - the account's language (for
+// weekendOn?: boolean, weekendEve?: boolean, shareUsage?: boolean, name?: string, nickname?: string } -
+// the person's full name and nickname (Home's greeting, see cleanName; an empty nickname clears it),
+// the account's language (for
 // the app on every device and for the emails it sends) and the Planner's
 // weekend: its days, whether it is shown, and whether it takes in the supper
 // before its first day.
@@ -218,6 +235,17 @@ authRouter.patch("/me", requireAuth, async (req, res) => {
     const locale = normalizeLang(req.body.locale);
     if (!locale || String(req.body.locale).length > 5) return res.status(400).json(fail(req, "badLocale"));
     data.locale = locale;
+  }
+  if (req.body?.name !== undefined) {
+    const name = cleanName(req.body.name);
+    if (!name) return res.status(400).json(fail(req, "nameRequired"));
+    data.name = name;
+  }
+  if (req.body?.nickname !== undefined) {
+    const blank = typeof req.body.nickname === "string" && !req.body.nickname.trim();
+    const nickname = blank ? null : cleanNickname(req.body.nickname);
+    if (!blank && !nickname) return res.status(400).json(fail(req, "badNickname"));
+    data.nickname = nickname;
   }
   if (req.body?.weekendDays !== undefined) {
     const weekendDays = cleanWeekendDays(req.body.weekendDays);

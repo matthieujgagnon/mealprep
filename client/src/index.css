@@ -31859,3 +31859,49 @@ button.bn-pill {
   gap: 16px;
   padding-top: 8px;
 }
+
+/* Home asks an account with no name for its full name and an optional nickname, in the name's place
+   under the greeting (components/Home.jsx, AskName). One row on a computer, stacked on a phone. */
+.riso-home-ask-name {
+  margin-top: 10px;
+  max-width: 720px;
+}
+.riso-home-ask-name-title {
+  margin: 0 0 8px;
+  font-weight: 600;
+  font-size: 17px;
+}
+.riso-home-ask-name-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+.riso-home-ask-name-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 200px;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--riso-soft);
+}
+.riso-home-ask-name-field input {
+  font: inherit;
+  font-weight: 400;
+  font-size: 16px;
+  padding: 10px 14px;
+  border: 2px solid var(--riso-ink);
+  border-radius: 999px;
+  background: var(--riso-surface);
+  color: var(--riso-ink);
+}
+.riso-home-ask-name-row .riso-btn {
+  flex: none;
+}
+.riso-home-ask-name-error {
+  margin: 6px 0 0;
+  color: var(--riso-danger);
+  font-size: 14px;
+}
