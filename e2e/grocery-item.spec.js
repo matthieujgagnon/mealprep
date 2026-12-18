@@ -231,17 +231,17 @@ test.describe("on a phone", () => {
     await setup(page);
     await expect(page.locator(".riso-group .riso-row-deal")).toHaveCount(2); // they're there, just not shown
     for (const tag of await page.locator(".riso-group .riso-row-deal").all()) await expect(tag).toBeHidden();
-    // Nothing else is lost: the green On sale panel still lists the deals.
+    // Nothing else is lost: the number to buy is there, and Sale savings under the list counts the deals.
     await expect(page.locator(".riso-group .riso-row-qty").first()).toBeVisible();
   });
 
-  test("a phone held sideways shows the sale price as on a computer: the green dot, the price and ›, on one line", async ({ page }) => {
+  test("a phone held sideways shows the SALE tag as on a computer: the yellow tag and ›, on one line", async ({ page }) => {
     await page.setViewportSize({ width: 667, height: 375 });
     await setup(page);
     const looks = await page.locator(".riso-group .riso-row-deal").evaluateAll((tags) =>
       tags.map((tag) => {
         const r = tag.getBoundingClientRect();
-        const dot = tag.querySelector(".riso-row-deal-dot");
+        const dot = tag.querySelector(".riso-row-deal-tag");
         const row = tag.closest(".riso-row");
         const qty = row.querySelector(".riso-row-qty").getBoundingClientRect();
         const name = row.querySelector(".riso-row-name").getBoundingClientRect();
@@ -256,7 +256,7 @@ test.describe("on a phone", () => {
     expect(looks).toHaveLength(2);
     for (const l of looks) {
       expect(l.height).toBe(32); // the same link as on a computer
-      expect(l.dot).toBe("rgb(16, 201, 92)");
+      expect(l.dot).toBe("rgb(255, 225, 77)"); // yellow = deals
       expect(l.leftOfNumber).toBe(true);
       expect(l.afterName).toBe(true);
     }

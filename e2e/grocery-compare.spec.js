@@ -43,7 +43,8 @@ test("Compare stores lines the list up at every store, cheapest store first", as
   await page.request.post("/api/planner", { data: { recipeId: recipe.id, weekStart: thisMonday(), dayOfWeek: todayIndex(), mealType: "dinner" } });
   await page.reload();
   await page.getByRole("button", { name: "Grocery", exact: true }).click();
-  await page.getByRole("button", { name: "Compare", exact: true }).click();
+  // Compare has no tab: "See every store", in Cost and savings under the list, opens it.
+  await page.getByRole("button", { name: "See every store ›" }).click();
 
   // Both stores, the one pricing everything first, outlined as the cheapest.
   await expect(page.locator(".riso-compare-name")).toHaveText(["IGA", "Maxi"]);

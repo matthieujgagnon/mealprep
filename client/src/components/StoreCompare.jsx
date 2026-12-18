@@ -104,8 +104,9 @@ export function compareItems(items) {
   return items.map((i) => ({ key: i.key, core: i.core, name: i.name, label: capitalize(i.label ?? i.name), size: sizeOf(i), parts: i.parts }));
 }
 
-// The list's cheapest split for the grocery list's "Save $X" line: null until
-// the prices are in, else splitStores' answer.
+// The list's cheapest split for the grocery list's Cost and savings section: null
+// until the prices are in, else splitStores' answer, with `compared` (what
+// compareStores returned) and `list` (the items as priced, for "Use this split").
 export function useStoreSplit(items, deals) {
   const prices = useComparePrices();
   const [prefs] = useSplitPrefs();
@@ -113,7 +114,8 @@ export function useStoreSplit(items, deals) {
   return useMemo(() => {
     if (!prices || list.length === 0) return null;
     const result = compareStores(list, { deals, lastSeen: prices.lastSeen, quebec: prices.quebec });
-    return splitStores(list, result, prefs);
+    const split = splitStores(list, result, prefs);
+    return split && { ...split, compared: result, list };
   }, [list, prices, deals, prefs]);
 }
 

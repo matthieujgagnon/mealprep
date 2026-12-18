@@ -3,7 +3,6 @@ import { playRow } from "../lib/checkMotion.js";
 import { recipeAmountLabel } from "../lib/groceryChecks.js";
 import { cleanQuantityTyping, displayQuantity, quantityToSave } from "../lib/groceryQuantity.js";
 import { RecipesLine } from "./RecipesLine.jsx";
-import { formatMoney, localizePrice } from "../i18n/format.js";
 import { t } from "../i18n/index.js";
 
 // The one grocery item, drawn the same in By store, By aisle, By recipe, Store
@@ -87,7 +86,6 @@ export function GroceryItem({
   checked,
   queued = false, // checked and waiting to go into Inventory (the box shows +)
   deal, // the best sale on it (store, price), shown while it isn't checked
-  saving = null, // what the sale saves on this item, in dollars ({ usual, saved }, lib/savings.js): the usual price crossed out and "Save $X", then "Saved $X" once checked
   dealStore = false, // name the sale's store after its price (By aisle, By recipe)
   brand = "",
   flyerDeal = null, // an item added from a flyer deal: its row opens that deal
@@ -130,11 +128,8 @@ export function GroceryItem({
   // What the recipes need, with its unit: the only place a unit shows. Not for
   // an item you added yourself.
   const recipeQty = item.isManual ? "" : recipeAmountLabel(item);
-  // The sale price: only in a list (Store mode shows none), and not once it's checked.
+  // The SALE tag: only in a list (Store mode shows none), and not once it's checked.
   const showDeal = !store && !checked && !!deal?.price;
-  // What the sale saves: under the price while it's to buy, and on its own ("Saved $3.00")
-  // once it's checked off, in place of the price.
-  const saves = !store && saving?.saved > 0 ? saving : null;
   const mine = !!item.isManual;
   // Store mode shows the name and the number to buy, nothing else.
   const haveAs = !store && !mine && hasRecipes && !!onHaveAs;
@@ -178,26 +173,21 @@ export function GroceryItem({
     </span>
   );
 
-  // The sale price: a green dot, the price underlined and ›; it opens the deal's
-  // card. In By aisle and By recipe the store follows the price.
+  // The SALE tag: yellow (yellow = deals), no price: the list is only a list, and what it
+  // costs and saves is in Cost and savings under it (design: "Cookbook | Grocery Just a
+  // List", Dec 18 2026). It opens the deal's card. In By aisle and By recipe the store follows.
   const dealTag = showDeal && (
     <button
       type="button"
       className="riso-row-deal"
       title={t("grocery.onSaleAt", { store: deal.store })}
-      aria-label={t("grocery.salePriceAria", { name: shownName, price: localizePrice(deal.price), store: deal.store })}
+      aria-label={t("grocery.saleTagAria", { name: shownName, store: deal.store })}
       onClick={(e) => {
         e.stopPropagation();
         onOpenDeal(deal);
       }}
     >
-      <span className="riso-row-deal-dot" aria-hidden="true" />
-      <span className="riso-row-deal-price">{localizePrice(deal.price)}</span>
-      {saves?.usual > 0 && (
-        <s className="riso-row-deal-usual" aria-label={t("grocery.usualPriceAria", { price: formatMoney(saves.usual) })}>
-          {formatMoney(saves.usual)}
-        </s>
-      )}
+      <span className="riso-row-deal-tag">{t("grocery.saleTag")}</span>
       {dealStore && <span className="riso-row-deal-store">{deal.store}</span>}
       <span className="riso-row-deal-go" aria-hidden="true">
         ›
@@ -287,14 +277,7 @@ export function GroceryItem({
       </button>
       {text}
       <span className="riso-row-right">
-        <span className={`riso-row-slot${saves ? " saves" : ""}`}>
-          {dealTag}
-          {saves && (showDeal || checked) && (
-            <span className={`riso-row-save${checked ? " done" : ""}`}>
-              {t(checked ? "grocery.rowSaved" : "grocery.rowSave", { amount: formatMoney(saves.saved) })}
-            </span>
-          )}
-        </span>
+        <span className="riso-row-slot">{dealTag}</span>
         <span className="riso-row-needcol">
           {recipeQty && (
             <span className="riso-row-need wide" title={t("grocery.recipeQtyTitle")}>

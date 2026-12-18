@@ -38,7 +38,8 @@ import { StoreCompare, useStoreSplit } from "./StoreCompare.jsx";
 import { applySplit } from "../lib/applySplit.js";
 import { GroceryItem } from "./GroceryItem.jsx";
 import { useInventoryLinks } from "./InventoryLinkPopup.jsx";
-import { GroceryCart, GroceryHowItWorks, GroupFooter, ListSavings, StoreSavings } from "./GroceryParts.jsx";
+import { GroceryCart, GroceryHowItWorks, GroupFooter } from "./GroceryParts.jsx";
+import { GroceryCost } from "./GroceryCost.jsx";
 import { itemSaving } from "../lib/savings.js";
 import { RemovedStrip } from "./RemovedStrip.jsx";
 import { LIFTED_CLASS, ReorderGrip, ReorderList, useReorderSection, useReorderSensors } from "./ReorderSections.jsx";
@@ -47,9 +48,9 @@ import { useIsPhone } from "../hooks/useIsPhone.js";
 import { useCartDock } from "../hooks/useCartDock.js";
 import { useCheckFeedback } from "../hooks/useCheckFeedback.js";
 import { displayQuantity, inventoryAmount } from "../lib/groceryQuantity.js";
-import { DealDetailModal, DealPhoto } from "./FlyerDeals.jsx";
+import { DealDetailModal } from "./FlyerDeals.jsx";
 import { t } from "../i18n/index.js";
-import { formatMoney, formatWeekday, localizePrice } from "../i18n/format.js";
+import { formatWeekday } from "../i18n/format.js";
 
 // Which store an item is filed under, and the per-item store choice kept in this
 // browser, are lib/groceryStores.js: the recipe card names the same store.
@@ -103,9 +104,9 @@ const VIEWS = [
   { id: "store", get label() { return t("grocery.viewStore"); } },
   { id: "aisle", get label() { return t("grocery.viewAisle"); } },
   { id: "recipe", get label() { return t("grocery.viewRecipe"); } },
-  // The list priced at every store, side by side (StoreCompare).
-  { id: "compare", get label() { return t("grocery.viewCompare"); } },
 ];
+// The fourth view, "compare" (the list priced at every store, side by side:
+// StoreCompare), has no tab: Cost and savings' "See every store" opens it.
 
 // One item in a list: the shared GroceryItem, with the brand worked out from
 // the flyer product it's on sale as (or was added from).
@@ -306,7 +307,7 @@ export function GroceryList({
   const [checkRows, setCheckRows] = useState({});
   const [extraItems, setExtraItems] = useState([]);
   const [overrides, setOverrides] = useState([]);
-  const [atHomeOpen, setAtHomeOpen] = useState(false); // the "Already at home" strip, folded to begin with
+  const [atHomeOpen, setAtHomeOpen] = useState(false); // "Already at home" toggled: folded to begin with on a phone, open on a computer (the blue card in the side column)
   // Your own stores/sections (GrocerySection) and which ingredient goes where.
   const [sections, setSections] = useState(() => groceryShared.sections || []);
   const [sectionsLoaded, setSectionsLoaded] = useState(() => groceryShared.sections != null);
@@ -1086,7 +1087,6 @@ export function GroceryList({
         queued={!!queued[row.item.key]}
         onToggle={(rowEl) => cycle(row.item.key, rowEl)}
         deal={row.deal}
-        saving={savingByKey.get(row.item.key)}
         dealStore={view !== "store"}
         flyerDeal={flyerDealFor(row.item)}
         onOpenDeal={(d) => openDealDetail(d, row.item.name)}
@@ -1103,6 +1103,47 @@ export function GroceryList({
     // Always drawn: it opens, rolls and closes on its own (and draws nothing while empty).
     return <GroupFooter items={items} onAdd={() => sendToInventory(items)} />;
   }
+
+  // Already at home and Removed: in the side column under the cart on a computer, under the
+  // list on a phone. Already at home is the blue card (blue = Inventory).
+  const listExtras = (
+    <>
+      {/* What your planned meals need that Inventory already holds: folded, with a way to put one back. */}
+      <RemovedStrip
+        className="riso-grocery-athome"
+        label={t("grocery.atHomeLabel")}
+        collapsible
+        open={phone ? atHomeOpen : !atHomeOpen}
+        onToggle={() => setAtHomeOpen((open) => !open)}
+        items={atHome.map(({ item, by }) => ({
+          key: item.key,
+          name: item.label,
+          // Which Inventory item covers it, when it is named differently ("Poulet" for chicken); its
+          // name is what was typed.
+          meta: by && by.name.toLowerCase() !== item.label.toLowerCase() ? by.name : t("grocery.atHomeInInventory"),
+          putBackLabel: t("grocery.putBackOnList"),
+          ariaLabel: t("grocery.putBackAria", { name: item.label }),
+          onPutBack: () => setOverride(item.key, { keep: true }),
+        }))}
+      />
+      <RemovedStrip
+        className="riso-grocery-removed"
+        label={t("grocery.removedLabel")}
+        items={removedItems.map((item) => ({
+          key: item.key,
+          name: item.label,
+          ariaLabel: t("grocery.putBackAria", { name: item.label }),
+          onPutBack: () => setOverride(item.key, { removed: false }),
+        }))}
+        onClear={clearRemoved}
+        clearLabel={t("grocery.clear")}
+      />
+    </>
+  );
+
+  // The soonest sale on the list to end, when it ends within 3 days: pink in Cost and savings.
+  const soonest = onSaleRows.find((r) => r.ends && daysUntilKey(r.ends) <= 3 && daysUntilKey(r.ends) >= 0);
+  const endingSoon = soonest ? { name: capitalize(soonest.item.label), ends: endsLabel(soonest.ends, daysUntilKey(soonest.ends)) } : null;
 
   return (
     <div className="riso-theme riso-grocery" data-theme="light">
@@ -1140,7 +1181,6 @@ export function GroceryList({
             </HintStrip>
           )}
 
-          {phone && <ListSavings phone {...listSavings} />}
           {phone && cart}
 
           <form className="riso-grocery-add" onSubmit={handleAddSubmit}>
@@ -1155,10 +1195,9 @@ export function GroceryList({
             </button>
           </form>
 
-          {view === "store" && ready && splitNudge && (
-            <button type="button" className="riso-split-nudge" onClick={() => setView("compare")}>
-              <span>{t("grocery.compare.split.nudge", { stores: splitNudge.stores.join(" + ") })}</span>
-              <b>{t("grocery.compare.split.nudgeSave", { amount: formatMoney(splitNudge.saving) })}</b>
+          {view === "compare" && (
+            <button type="button" className="riso-cost-back" onClick={() => setView("store")}>
+              ‹ {t("grocery.cost.back")}
             </button>
           )}
 
@@ -1198,7 +1237,6 @@ export function GroceryList({
                           />
                           {group.rows.length === 0 && <p className="riso-group-empty">{t("grocery.dragHere")}</p>}
                           {group.rows.map((row) => renderRow(group, row, DraggableGroceryRow))}
-                          <StoreSavings store={group.label} {...sumSaved(group.rows.map((r) => r.item))} />
                           {renderFooter(group)}
                         </>
                       )}
@@ -1225,90 +1263,31 @@ export function GroceryList({
             ))
           )}
 
-          <RemovedStrip
-            className="riso-grocery-removed"
-            label={t("grocery.removedLabel")}
-            items={removedItems.map((item) => ({
-              key: item.key,
-              name: item.label,
-              ariaLabel: t("grocery.putBackAria", { name: item.label }),
-              onPutBack: () => setOverride(item.key, { removed: false }),
-            }))}
-            onClear={clearRemoved}
-            clearLabel={t("grocery.clear")}
-          />
-
-          {/* What your planned meals need that Inventory already holds: folded, with a way to put one back. */}
-          <RemovedStrip
-            className="riso-grocery-athome"
-            label={t("grocery.atHomeLabel")}
-            collapsible
-            open={atHomeOpen}
-            onToggle={() => setAtHomeOpen((open) => !open)}
-            items={atHome.map(({ item, by }) => ({
-              key: item.key,
-              name: item.label,
-              // Which Inventory item covers it, when it is named differently ("Poulet" for chicken); its
-              // name is what was typed.
-              meta: by && by.name.toLowerCase() !== item.label.toLowerCase() ? by.name : t("grocery.atHomeInInventory"),
-              putBackLabel: t("grocery.putBackOnList"),
-              ariaLabel: t("grocery.putBackAria", { name: item.label }),
-              onPutBack: () => setOverride(item.key, { keep: true }),
-            }))}
-          />
+          {phone && listExtras}
         </div>
 
-        <aside className="riso-grocery-aside">
-          {!phone && <ListSavings {...listSavings} />}
-          {!phone && cart}
-
-          <section className="riso-grocery-sale">
-            <div className="riso-eyebrow">
-              {onSaleRows.length > 0 ? t("grocery.buyFirst") : t("grocery.onSale")}
-            </div>
-            {onSaleRows.length > 0 ? (
-              <>
-                <ul className="riso-grocery-sale-list">
-                  {onSaleRows.map(({ item, deal, saving, dollars, ends }) => {
-                    const left = ends ? daysUntilKey(ends) : null;
-                    return (
-                      <li key={item.key}>
-                        <button type="button" className="riso-grocery-sale-row" onClick={() => openDealDetail(deal, item.name)}>
-                          <span className="riso-grocery-sale-photo">
-                            <DealPhoto deal={deal} size={44} />
-                          </span>
-                          <span className="riso-grocery-sale-name">{item.label}</span>
-                          <span className="riso-grocery-sale-price">
-                            {dollars > 0 ? t("grocery.rowSave", { amount: formatMoney(dollars) }) : localizePrice(deal.price)}
-                          </span>
-                          <span className="riso-grocery-sale-meta">
-                            {dollars > 0
-                              ? `${deal.store} · ${localizePrice(deal.price)}`
-                              : saving?.pct != null
-                                ? `${deal.store} · ${t("grocery.pctOff", { pct: Math.round(saving.pct * 100) })}`
-                                : deal.store}
-                          </span>
-                          {ends && (
-                            <span className={`riso-grocery-sale-ends${left != null && left <= 2 ? " soon" : ""}`}>
-                              {endsLabel(ends, left)}
-                            </span>
-                          )}
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-                <p className="riso-grocery-sale-copy">{t("grocery.saleCopy")}</p>
-              </>
-            ) : (
-              <>
-                <p className="riso-grocery-sale-amt">{t("grocery.noDealsYet")}</p>
-                <p className="riso-grocery-sale-copy">{t("grocery.noMatchDeals")}</p>
-              </>
-            )}
-          </section>
-        </aside>
+        {!phone && (
+          <aside className="riso-grocery-aside">
+            {cart}
+            {listExtras}
+          </aside>
+        )}
       </div>
+
+      {ready && view !== "compare" && leftToBuy.length > 0 && (
+        <GroceryCost
+          split={storeSplit}
+          count={leftToBuy.length}
+          savings={listSavings}
+          endingSoon={endingSoon}
+          nudge={!!splitNudge}
+          onUseSplit={storeSplit?.split ? () => takeSplit(storeSplit.split, storeSplit.list) : undefined}
+          onSeeAll={() => {
+            setView("compare");
+            window.scrollTo({ top: 0 }); // the comparison starts at the top, with Back to the list
+          }}
+        />
+      )}
       {phone && <GroceryCart dock on={dockOn} {...cartProps} />}
       {storeMode && (
         <StoreMode
