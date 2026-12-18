@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./spec-clock.js";
 import { accountButton } from "./account-menu.js";
 
 // Sharing a recipe with a friend (components/ShareSheet.jsx, SharePage.jsx, server routes/share.js):
