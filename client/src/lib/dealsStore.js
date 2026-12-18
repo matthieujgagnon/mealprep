@@ -11,7 +11,39 @@ import { api } from "../api.js";
 
 const STALE_MS = 2 * 60 * 1000;
 
-let state = { deals: [], loaded: false, failed: false };
+// The last deals loaded are kept in this browser, so opening the app or
+// reloading the page shows them straight away (the grocery list, Home) while
+// the new ones load behind them (Matt, Dec 17 2026: a reload took forever).
+// Logging out clears them; a copy older than a week is never shown.
+export const SAVED_DEALS_KEY = "mealprep-deals";
+const SAVED_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+
+function readSaved() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SAVED_DEALS_KEY) || "null");
+    if (!saved || !Array.isArray(saved.deals) || !(Date.now() - saved.at < SAVED_MAX_AGE_MS)) return null;
+    return saved.deals;
+  } catch {
+    return null;
+  }
+}
+
+function writeSaved(deals) {
+  try {
+    localStorage.setItem(SAVED_DEALS_KEY, JSON.stringify({ at: Date.now(), deals }));
+  } catch {
+    // Full or turned off: the next visit loads them as before.
+    try {
+      localStorage.removeItem(SAVED_DEALS_KEY);
+    } catch {
+      /* nothing to do */
+    }
+  }
+}
+
+const saved = typeof localStorage === "undefined" ? null : readSaved();
+// A saved copy counts as loaded, and as old: the first screen that asks loads the new ones.
+let state = saved ? { deals: saved, loaded: true, failed: false } : { deals: [], loaded: false, failed: false };
 let fetchedAt = 0;
 let inflight = null;
 const subscribers = new Set();
@@ -34,6 +66,7 @@ export function loadDeals({ force = false } = {}) {
     .then((deals) => {
       fetchedAt = Date.now();
       set({ deals, loaded: true, failed: false });
+      writeSaved(deals);
     })
     .catch(() => set({ ...state, loaded: true, failed: true }))
     .finally(() => {
@@ -51,6 +84,11 @@ export function refreshDeals() {
 
 export function clearDeals() {
   fetchedAt = 0;
+  try {
+    localStorage.removeItem(SAVED_DEALS_KEY);
+  } catch {
+    /* nothing to do */
+  }
   set({ deals: [], loaded: false, failed: false });
 }
 

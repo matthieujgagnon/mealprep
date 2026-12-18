@@ -293,6 +293,8 @@ test("the list waits for stores and deals, so items never show in Any store firs
     await dealsHeld;
     await route.continue();
   });
+  // The first visit on this browser: no copy of the last deals kept yet (lib/dealsStore.js).
+  await page.evaluate(() => localStorage.removeItem("mealprep-deals"));
   await page.reload();
   await page.getByRole("button", { name: "Grocery", exact: true }).click();
   await dealsRequested; // the page has asked for the deals and is waiting for them
@@ -309,6 +311,13 @@ test("the list waits for stores and deals, so items never show in Any store firs
   await page.unroute(deals);
   await page.route(deals, () => {});
   await page.getByRole("button", { name: "Home", exact: true }).click();
+  await page.getByRole("button", { name: "Grocery", exact: true }).click();
+  await expect(metro.getByRole("checkbox", { name: "Check off Garlic", exact: true })).toBeVisible();
+  expect(await storeNames()).not.toContain("Any store");
+
+  // Reloading the page shows it from the last deals kept in this browser, in place, while
+  // the new ones are still on their way (here, never answered).
+  await page.reload();
   await page.getByRole("button", { name: "Grocery", exact: true }).click();
   await expect(metro.getByRole("checkbox", { name: "Check off Garlic", exact: true })).toBeVisible();
   expect(await storeNames()).not.toContain("Any store");

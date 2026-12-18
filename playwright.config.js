@@ -24,6 +24,8 @@ const serverEnv = {
   RESET_EMAIL_FROM: "",
   // The tests sign up hundreds of accounts from one address: no limit on tries (lib/rateLimit.js).
   AUTH_RATE_LIMIT: "off",
+  // The week's deals are built when a test asks, never ahead of it in the background (routes/deals.js warmDeals).
+  DEALS_WARM: "off",
 };
 
 const server = (port) => ({

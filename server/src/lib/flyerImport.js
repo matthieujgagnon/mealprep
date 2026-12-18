@@ -339,7 +339,7 @@ export function runDueImports({ now = new Date(), fetchImpl = fetch } = {}) {
 // when idle (Render's free tier) this only runs while the app is awake -
 // the weekly GitHub Action (.github/workflows/flyer-import.yml) wakes it.
 // FLYER_AUTO_IMPORT=off turns it off (the e2e tests do).
-export function startFlyerScheduler({ onRenamed } = {}) {
+export function startFlyerScheduler({ onRenamed, onImported } = {}) {
   if (String(process.env.FLYER_AUTO_IMPORT).toLowerCase() === "off") return;
   renameAllFlippRows()
     .then((n) => {
@@ -360,9 +360,13 @@ export function startFlyerScheduler({ onRenamed } = {}) {
     .then(() => fillDealPhotosLater());
   const tick = () =>
     Promise.all([
-      runDueImports().catch((err) => {
-        console.error("Flyer auto-import failed:", err);
-      }),
+      runDueImports()
+        .then((r) => {
+          if (r?.ran > 0) onImported?.();
+        })
+        .catch((err) => {
+          console.error("Flyer auto-import failed:", err);
+        }),
       refreshBaselinesIfDue(),
     ]);
   setTimeout(tick, 60 * 1000).unref?.();
