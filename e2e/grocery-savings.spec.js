@@ -1,9 +1,9 @@
 import { expect, test, thisMonday, todayIndex } from "./spec-clock.js";
 import { PrismaClient } from "@prisma/client";
 
-// What the grocery list saves (design: Cookbook | Grocery Savings): each sale row's
-// usual price crossed out and "Save $X", the "This list saves you" card with its
-// saved-so-far bar, and a store's "Sale savings at Maxi" / "Saved at Maxi" line.
+// What the grocery list costs and saves (design: Cookbook | Grocery Just a List, Dec 18 2026):
+// the list itself shows only a SALE tag; Cost and savings under it has the estimated total,
+// the sale savings with its saved-so-far bar, and Where to shop.
 // Every amount is lib/savings.js itemSaving, the count Done shopping records.
 // Deals are seeded straight into the database, like grocery-compare.spec.js.
 
@@ -22,7 +22,7 @@ async function signUp(page) {
   return email;
 }
 
-test("the grocery list shows what its sale items save, and what's saved so far", async ({ page }) => {
+test("the list shows only SALE tags; Cost and savings under it has the total, the savings and what's saved so far", async ({ page }) => {
   const email = await signUp(page);
   const user = await prisma.user.findUnique({ where: { email } });
   const base = { userId: user.id, source: "Flipp", category: "meat", isCurrent: true };
@@ -43,32 +43,34 @@ test("the grocery list shows what its sale items save, and what's saved so far",
   await page.reload();
   await page.getByRole("button", { name: "Grocery", exact: true }).click();
 
-  // The card: both items' savings added up, nothing saved yet.
-  const card = page.locator(".riso-grocery-savings");
-  await expect(card.locator(".riso-grocery-savings-amt")).toHaveText("$2.65");
-  await expect(card).toContainText("From 2 items on sale");
-  await expect(card.locator(".riso-grocery-savings-sofar")).toHaveText("$0.00 saved so far");
-
-  // Each sale row: the sale price, the usual price crossed out, and what it saves.
+  // The list is only a list: each sale item has a yellow SALE tag, no price and no "Save $X",
+  // and no store ends with a savings line.
   const chicken = page.locator(".riso-row").filter({ hasText: "Chicken breast" });
-  await expect(chicken.locator(".riso-row-deal-price")).toHaveText("$3.99/lb");
-  await expect(chicken.locator(".riso-row-deal-usual")).toHaveText("$5.49");
-  await expect(chicken.locator(".riso-row-save")).toHaveText("Save $1.65");
+  await expect(chicken.locator(".riso-row-deal")).toHaveText("SALE›");
+  await expect(page.locator(".riso-group .riso-row-deal-price, .riso-group .riso-row-save, .riso-group-savings")).toHaveCount(0);
+  await expect(page.locator(".riso-grocery-savings, .riso-grocery-sale, .riso-split-nudge")).toHaveCount(0);
 
-  // Each store ends with its own line.
-  const maxi = page.locator(".riso-group").filter({ has: page.locator(".riso-group-name", { hasText: "Maxi" }) });
-  await expect(maxi.locator(".riso-group-savings")).toContainText("Sale savings at Maxi");
-  await expect(maxi.locator(".riso-group-savings-amt")).toHaveText("$1.65 to save");
+  // Money lives in Cost and savings, under the list.
+  const cost = page.getByRole("region", { name: "Cost and savings" });
+  const savings = cost.locator("[data-cost=savings]");
+  await expect(savings.locator(".riso-cost-amount")).toHaveText("$2.65");
+  await expect(savings).toContainText("From 2 items on sale");
+  await expect(savings).toContainText("$0.00 saved so far");
+  await expect(savings).toHaveCSS("background-color", "rgb(255, 225, 77)"); // yellow = deals and savings
+  // The estimate: chicken at Maxi ($4.40) and eggs at IGA ($4.29), both sale prices.
+  const total = cost.locator("[data-cost=total]");
+  await expect(total.locator(".riso-cost-amount")).toHaveText("$8.69");
+  await expect(total).toContainText("For all 2 items, shopping the cheapest way.");
+  await expect(total).toContainText("2 sale price · 0 last seen · 0 estimate");
+  // Neither store has both, so only the split is a bar, and the card says so.
+  const shop = cost.locator("[data-cost=shop]");
+  await expect(shop.locator(".riso-cost-bar-name")).toHaveText(["Split: IGA + Maxi"]);
+  await expect(shop).toContainText("No single store has everything: IGA + Maxi together do.");
 
-  // Buy these first: dollars, not a percentage.
-  await expect(page.locator(".riso-grocery-sale-price").first()).toHaveText(/^Save \$/);
-
-  // Check the chicken off: it's saved, on its row, its store and the card.
+  // Check the chicken off: saved so far moves, its tag hides, and the total is what's left.
   await chicken.getByRole("checkbox").click();
-  await expect(chicken.locator(".riso-row-save")).toHaveText("Saved $1.65");
   await expect(chicken.locator(".riso-row-deal")).toHaveCount(0);
-  await expect(maxi.locator(".riso-group-savings")).toContainText("Saved at Maxi");
-  await expect(maxi.locator(".riso-group-savings-amt")).toHaveText("$1.65");
-  await expect(card.locator(".riso-grocery-savings-sofar")).toHaveText("$1.65 saved so far");
-  await expect(card.locator(".riso-grocery-savings-amt")).toHaveText("$2.65");
+  await expect(savings).toContainText("$1.65 saved so far");
+  await expect(savings.locator(".riso-cost-amount")).toHaveText("$2.65");
+  await expect(total.locator(".riso-cost-amount")).toHaveText("$4.29");
 });

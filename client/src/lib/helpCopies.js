@@ -221,7 +221,7 @@ export function copyKeys(copy) {
   const keys = [];
   if (copy.label) keys.push(copy.label);
   for (const item of copy.items || []) keys.push(item.label);
-  if (copy.kind === "deal") keys.push("help.sample.price");
+  if (copy.kind === "deal") keys.push("grocery.saleTag");
   if (copy.kind === "removed") keys.push("help.sample.item");
   if (copy.kind === "atStore") keys.push("grocery.atStore", "grocery.bigMode");
   if (copy.kind === "lang") keys.push("lang.label", "same.fr", "same.en");

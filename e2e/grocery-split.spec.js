@@ -60,11 +60,14 @@ test("splitting the list across stores shows what it saves, and Use this split s
   await setUp(page);
   await page.getByRole("button", { name: "Grocery", exact: true }).click();
 
-  // The list offers the split.
-  const nudge = page.locator(".riso-split-nudge");
-  await expect(nudge).toContainText("Split between IGA + Super C");
-  await expect(nudge).toContainText("Save $5.70");
-  await nudge.click();
+  // Where to shop, under the list, offers the split: one store against the split, as bars.
+  const shop = page.getByRole("region", { name: "Cost and savings" }).locator("[data-cost=shop]");
+  await expect(shop.locator(".riso-cost-bar-name")).toHaveText(["All at IGA", "All at Maxi", "All at Super C", "Split: IGA + Super C"]);
+  await expect(shop.locator(".riso-cost-bars li.best .riso-cost-bar-total")).toHaveText("$37.81");
+  await expect(shop).toContainText("Split between IGA + Super C saves $5.70 over shopping at IGA alone.");
+  await expect(shop.getByRole("button", { name: "Use this split" })).toBeVisible();
+  // See every store opens the full comparison, with its own Use this split.
+  await shop.getByRole("button", { name: "See every store ›" }).click();
 
   const split = page.locator(".riso-split");
   const cards = split.locator(".riso-split-card");
@@ -100,5 +103,7 @@ test("splitting the list across stores shows what it saves, and Use this split s
   await expect(iga).toContainText("Chicken thigh");
   await expect(iga).toContainText("Shrimp");
   await expect(page.locator('section[aria-label*="Super C"]')).toContainText("Butter");
-  await expect(page.locator(".riso-split-nudge")).toHaveCount(0);
+  // Back on the list, which is now filed the split's way: no button, and it says so.
+  await expect(shop).toContainText("Your list is already split the cheapest way.");
+  await expect(shop.getByRole("button", { name: "Use this split" })).toHaveCount(0);
 });

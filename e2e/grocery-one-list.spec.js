@@ -184,7 +184,7 @@ test("a page opened right after a change shows the change", async ({ page }) => 
   await expect(row(page, "Zucchini")).toBeVisible();
 });
 
-test("On sale lists what to buy first, soonest-ending first", async ({ page }) => {
+test("Sale savings names the sale ending soonest; each sale item has a SALE tag", async ({ page }) => {
   const email = await signUp(page);
   const thisWeek = thisMonday();
   const pasta = await recipe(page, "Garlic lemon pasta", [
@@ -203,29 +203,22 @@ test("On sale lists what to buy first, soonest-ending first", async ({ page }) =
   });
   await page.reload();
   await openGrocery(page);
-  const sale = page.locator(".riso-grocery-sale");
-  await expect(sale.locator(".riso-grocery-sale-row")).toHaveCount(2);
-  await expect(sale.locator(".riso-grocery-sale-row .riso-deal-photo")).toHaveCount(2);
-  await expect(sale.locator(".riso-grocery-sale-row").first()).toContainText("Lemon");
-  await expect(sale.locator(".riso-grocery-sale-row").first()).toContainText("ends today");
-  await expect(sale.locator(".riso-grocery-sale-row").nth(1)).toContainText("Save $1.50"); // what it saves in dollars (lib/savings.js), no longer a percentage
-  // Each sale price is a green dot, the price (dotted underline) and ›; it turns
-  // light green under the pointer.
+  // Sale savings, under the list, names the sale that ends soonest, in pink (hurry).
+  const savings = page.getByRole("region", { name: "Cost and savings" }).locator("[data-cost=savings]");
+  await expect(savings.locator(".riso-cost-hurry")).toHaveText("Lemon sale ends today");
+  await expect(savings.locator(".riso-cost-hurry")).toHaveCSS("background-color", "rgb(255, 72, 176)");
+  await expect(savings.locator(".riso-cost-amount")).toHaveText("$1.99"); // $0.49 on the lemon + $1.50 on the spaghetti
+  // Each sale item has a yellow SALE tag and ›, no price; it shades under the pointer.
   const tag = row(page, "Lemon").locator(".riso-row-deal");
-  await expect(tag).toHaveText("$0.50$0.99›"); // the usual price follows, crossed out
-  const look = await tag.evaluate((el) => {
-    const price = el.querySelector(".riso-row-deal-price");
-    return {
-      pill: getComputedStyle(el).backgroundColor,
-      dot: getComputedStyle(el.querySelector(".riso-row-deal-dot")).backgroundColor,
-      priceFont: getComputedStyle(price).fontFamily,
-      underline: getComputedStyle(price).textDecorationStyle,
-    };
-  });
+  await expect(tag).toHaveText("SALE›");
+  const look = await tag.evaluate((el) => ({
+    pill: getComputedStyle(el).backgroundColor,
+    tag: getComputedStyle(el.querySelector(".riso-row-deal-tag")).backgroundColor,
+    font: getComputedStyle(el.querySelector(".riso-row-deal-tag")).fontFamily,
+  }));
   expect(look.pill).toBe("rgba(0, 0, 0, 0)");
-  expect(look.dot).toBe("rgb(16, 201, 92)");
-  expect(look.priceFont).toMatch(/mono/i); // the design sets the price in DM Mono
-  expect(look.underline).toBe("dotted");
+  expect(look.tag).toBe("rgb(255, 225, 77)");
+  expect(look.font).toMatch(/mono/i);
   await tag.hover();
-  await expect.poll(() => tag.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(201, 245, 218)");
+  await expect.poll(() => tag.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(244, 241, 234)");
 });

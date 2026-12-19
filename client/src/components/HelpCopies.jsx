@@ -52,12 +52,11 @@ function Verdict({ copy }) {
   );
 }
 
-// A grocery row's sale price: the green dot, the price and ›.
+// A grocery row's SALE tag (yellow) and ›.
 function Deal() {
   return (
     <span className="riso-row-deal sample riso-help-copy-body">
-      <span className="riso-row-deal-dot" aria-hidden="true" />
-      <span className="riso-row-deal-price">{t("help.sample.price")}</span>
+      <span className="riso-row-deal-tag">{t("grocery.saleTag")}</span>
       <span className="riso-row-deal-go" aria-hidden="true">
         ›
       </span>

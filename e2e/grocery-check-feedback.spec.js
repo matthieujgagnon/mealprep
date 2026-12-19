@@ -307,30 +307,21 @@ test.describe("on a computer", () => {
 test.describe("on a short computer window", () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
-  test("the side column stays in view while you scroll: with many sales the sale list scrolls inside its card", async ({ page }) => {
+  test("the side column stays in view while you scroll: the green cart and the blue Already at home card", async ({ page }) => {
     const userId = await signUp(page);
     await seed(page, userId);
-    // Twelve more typed-in items, each with a sale: far more than fit beside the cart in 800 px.
+    // Twelve more typed-in items: far more than fit beside the cart in 800 px.
     const foods = ["apples", "bananas", "carrots", "celery", "cucumbers", "eggs", "flour", "grapes", "honey", "oranges", "pears", "rice"];
     for (const name of foods) await page.request.post("/api/grocery-extra-items", { data: { name, quantity: 1 } });
-    await prisma.flyerDeal.createMany({
-      data: foods.map((name) => ({ userId, store: "Metro", source: "Metro", category: "pantry", item: `${name} | ${name}`, matchName: name, price: "$1.99", unitPrice: 1.99, unitBasis: "each", regularPrice: 2.79, isCurrent: true })),
-    });
     await openGrocery(page);
     await page.getByRole("button", { name: "Got it" }).click().catch(() => {});
-    const list = page.locator(".riso-grocery-sale-list");
-    await expect(list.locator("li")).not.toHaveCount(0);
-    expect(await list.locator("li").count()).toBeGreaterThan(8);
-    // Scrolled to the middle of a long list, the cart and the whole sale card are still on screen.
+    await expect(page.locator(".riso-grocery-cart")).toHaveCSS("background-color", "rgb(16, 201, 92)"); // green = the grocery list
+    // Scrolled to the middle of a long list, the cart is still on screen.
     await page.evaluate(() => window.scrollTo(0, 700));
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
-    const box = (sel) => page.locator(sel).evaluate((el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; });
-    const cart = await box(".riso-grocery-cart");
-    const sale = await box(".riso-grocery-sale");
+    const cart = await page.locator(".riso-grocery-cart").evaluate((el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; });
     expect(cart.top).toBeGreaterThanOrEqual(0);
-    expect(sale.bottom).toBeLessThanOrEqual(800);
-    // Taller than its room, the list scrolls inside the card.
-    expect(await list.evaluate((el) => el.scrollHeight > el.clientHeight + 1)).toBe(true);
+    expect(cart.bottom).toBeLessThanOrEqual(800);
   });
 });
 

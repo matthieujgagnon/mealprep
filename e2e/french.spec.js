@@ -420,6 +420,6 @@ test("a French recipe reads its measures, and meets French flyer deals", async (
   const row = page.locator(".riso-group .riso-row", { hasText: "Poitrines de poulet désossées" });
   await expect(row).toBeVisible();
   await expect(page.getByRole("region", { name: "Magasin Metro" })).toContainText("Poitrines de poulet désossées");
-  await expect(row.locator(".riso-row-deal")).toContainText("$");
+  await expect(row.locator(".riso-row-deal")).toContainText("RABAIS");
 });
 

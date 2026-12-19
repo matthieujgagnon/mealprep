@@ -108,7 +108,9 @@ test("Flyers shows sample data with the Riso layout before any real flyer exists
 
   // ...but never count as real prices anywhere else.
   await page.getByRole("button", { name: "Grocery", exact: true }).click();
-  await expect(page.getByText("No deals yet")).toBeVisible();
+  await expect(page.getByText("Grocery list.")).toBeVisible();
+  await expect(page.locator(".riso-group .riso-row-deal")).toHaveCount(0);
+  await expect(page.locator(".riso-cost-card.savings .riso-cost-amount")).toHaveCount(0);
 });
 
 test("real deals show as ingredient cards with a 6-month low and a freeze tip", async ({ page }) => {
@@ -416,8 +418,8 @@ test("on the grocery list, a sale item's price shows where it's cheapest, wherev
   await page.getByRole("button", { name: "Grocery", exact: true }).click();
   const groceryRow = (name) => page.locator(".riso-group .riso-row").filter({ has: page.getByRole("checkbox", { name: `Check off ${name}`, exact: true }) });
   const bacon = groceryRow("Bacon");
-  // By store it sits in the cheapest store, and the price says how much.
-  await expect(bacon.locator(".riso-row-deal")).toHaveText("$3.99›");
+  // By store it sits in the cheapest store, with a SALE tag (the list shows no prices).
+  await expect(bacon.locator(".riso-row-deal")).toHaveText("SALE›");
   await expect(page.getByRole("region", { name: "Super C store" })).toContainText("Bacon");
   await expect(groceryRow("Lemon juice").locator(".riso-row-deal")).toHaveCount(0);
   await expect(groceryRow("Red bell pepper").locator(".riso-row-deal")).toHaveCount(0);
@@ -448,7 +450,7 @@ test("on the grocery list, a sale item's price shows where it's cheapest, wherev
   // Aisles: lemon juice is pantry, red bell pepper is produce.
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "By aisle" }).click();
-  await expect(bacon.locator(".riso-row-deal")).toHaveText("$3.99Super C›"); // outside By store, the store follows the price
+  await expect(bacon.locator(".riso-row-deal")).toHaveText("SALESuper C›"); // outside By store, the store follows the tag
   await expect(page.locator(".riso-group", { hasText: "Pantry" })).toContainText("Lemon juice");
   await expect(page.locator(".riso-group", { hasText: "Fruits & vegetables" })).toContainText("Red bell pepper");
 });

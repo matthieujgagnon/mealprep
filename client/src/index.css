@@ -11945,9 +11945,9 @@ body.riso-copy-drag .riso-planner-note.dragging {
   font-size: 10.5px;
 }
 
-/* The sale price (§3): a green dot, the price with a dotted underline and ›, and
-   in By aisle and By recipe the store after the price. It opens the deal's card;
-   under the pointer it turns light green. Hidden once the item is checked. */
+/* The SALE tag (Dec 18 2026, "Cookbook | Grocery Just a List"): yellow (yellow = deals), no
+   price; in By aisle and By recipe the store follows it. It opens the deal's card. Hidden once
+   the item is checked. */
 .riso-row-deal {
   flex: none;
   display: inline-flex;
@@ -11968,9 +11968,8 @@ body.riso-copy-drag .riso-planner-note.dragging {
 }
 
 .riso-row-deal:hover,
-.riso-row-deal:focus-visible,
-.riso-row-deal.sample {
-  background: var(--riso-sale-hover);
+.riso-row-deal:focus-visible {
+  background: var(--riso-canvas);
 }
 
 .riso-row-deal.sample {
@@ -11978,21 +11977,14 @@ body.riso-copy-drag .riso-planner-note.dragging {
   cursor: default;
 }
 
-.riso-row-deal-dot {
+.riso-row-deal-tag {
   flex: none;
-  width: 10px;
-  height: 10px;
-  box-sizing: border-box;
+  padding: 3px 9px;
   border: 1.5px solid var(--riso-ink);
-  border-radius: 5px;
-  background: var(--riso-green);
-}
-
-.riso-row-deal-price {
-  flex: none;
-  font: 700 13.5px var(--riso-font-mono);
-  text-decoration: underline dotted 1.5px;
-  text-underline-offset: 3px;
+  border-radius: 999px;
+  background: var(--riso-yellow);
+  font: 600 11px var(--riso-font-mono);
+  letter-spacing: 0.08em;
 }
 
 .riso-row-deal-store {
@@ -12771,7 +12763,7 @@ button.riso-deal-detail-other:focus-visible {
 }
 
 .riso-grocery-cart {
-  background: var(--riso-hot);
+  background: var(--riso-green); /* green = the grocery list (colour key, Dec 18 2026) */
   color: var(--riso-ink);
   border: 2px solid var(--riso-ink);
   border-radius: 24px;
@@ -12867,7 +12859,7 @@ button.riso-deal-detail-other:focus-visible {
   padding: 10px 10px 12px 14px;
   border: 2px solid var(--riso-ink);
   border-radius: 18px;
-  background: var(--riso-hot);
+  background: var(--riso-green); /* green = the grocery list (colour key, Dec 18 2026) */
   color: var(--riso-ink);
   box-shadow: var(--riso-shadow);
 }
@@ -13007,7 +12999,7 @@ button.riso-deal-detail-other:focus-visible {
   align-items: center;
   gap: 12px;
   padding: 0 7px 0 16px;
-  background: var(--riso-hot);
+  background: var(--riso-green); /* green = the grocery list (colour key, Dec 18 2026) */
   color: var(--riso-ink);
   border: 2px solid var(--riso-ink);
   border-radius: 26px;
@@ -14147,7 +14139,7 @@ body.no-select {
 
 /* ---- Grocery: stores, loading, done state, left-off card ---- */
 
-/* Everything bought: the cart card turns black with pink accents. */
+/* Everything bought: the cart card turns black with green accents. */
 .riso-grocery-cart.done {
   background: var(--riso-ink);
   color: var(--riso-canvas);
@@ -14164,13 +14156,13 @@ body.no-select {
 }
 
 .riso-grocery-cart.done .riso-grocery-cart-fill {
-  background: var(--riso-hot);
+  background: var(--riso-green);
 }
 
 .riso-grocery-cart.done .riso-grocery-cart-btn {
-  background: var(--riso-hot);
+  background: var(--riso-green);
   color: var(--riso-ink);
-  border-color: var(--riso-hot);
+  border-color: var(--riso-green);
 }
 
 .riso-grocery-cart.done .riso-grocery-cart-note {
@@ -14179,9 +14171,9 @@ body.no-select {
 }
 
 .riso-grocery-cart.done .riso-grocery-cart-done {
-  background: var(--riso-hot);
+  background: var(--riso-green);
   color: var(--riso-ink);
-  border-color: var(--riso-hot);
+  border-color: var(--riso-green);
 }
 
 .riso-grocery-loading {
@@ -32787,4 +32779,261 @@ button.bn-pill {
 .rv2-friends-hide {
   font-size: 12px;
   opacity: 0.7;
+}
+
+/* ================================================================
+   Grocery: just a list (design "Cookbook | Grocery Just a List",
+   Matt, Dec 18 2026). The list is only a list; Already at home is
+   the blue card (blue = Inventory), under the cart on a computer;
+   money lives in Cost and savings under the list.
+   ================================================================ */
+.riso-grocery-athome {
+  background: var(--riso-accent);
+  border: 2px solid var(--riso-ink);
+  box-shadow: 5px 5px 0 var(--riso-ink);
+}
+
+.riso-grocery-athome .riso-removed-label,
+.riso-grocery-athome .riso-removed-toggle,
+.riso-grocery-athome .riso-removed-caret {
+  color: #ffffff;
+}
+
+.riso-grocery-aside .riso-removed {
+  padding: 16px;
+  border-radius: 20px;
+}
+
+.riso-grocery-aside .riso-grocery-removed {
+  border: 2px dashed var(--riso-dash-strong);
+}
+
+.riso-cost-back {
+  align-self: flex-start;
+  height: 40px;
+  padding: 0 16px;
+  border: 2px solid var(--riso-ink);
+  border-radius: 999px;
+  background: var(--riso-surface);
+  color: var(--riso-ink);
+  font: 700 14px var(--riso-font-display);
+  cursor: pointer;
+}
+
+.riso-cost {
+  margin-top: 36px;
+  padding-top: 26px;
+  border-top: 2px solid var(--riso-ink);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.riso-cost-title h2 {
+  margin: 6px 0 0;
+  font: 800 32px/1.05 var(--riso-font-display);
+  letter-spacing: -0.02em;
+}
+
+.riso-cost-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 18px;
+}
+
+.riso-cost-card {
+  min-width: 0;
+  padding: 20px 22px;
+  border: 2px solid var(--riso-ink);
+  border-radius: 20px;
+  background: var(--riso-surface);
+  box-shadow: 5px 5px 0 var(--riso-ink);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Yellow = deals and savings. */
+.riso-cost-card.savings {
+  background: var(--riso-yellow);
+}
+
+.riso-cost-card.savings .riso-eyebrow {
+  color: var(--riso-ink);
+}
+
+.riso-cost-amount {
+  font: 800 44px/1 var(--riso-font-display);
+  letter-spacing: -0.02em;
+}
+
+.riso-cost-copy {
+  margin: 2px 0 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--riso-soft);
+}
+
+.riso-cost-card.savings .riso-cost-copy {
+  color: var(--riso-ink);
+}
+
+.riso-cost-kinds {
+  margin: 0;
+  font-size: 12px;
+  color: var(--riso-soft);
+}
+
+.riso-cost-track {
+  height: 10px;
+  border: 1.5px solid var(--riso-ink);
+  border-radius: 999px;
+  background: var(--riso-surface);
+  overflow: hidden;
+}
+
+.riso-cost-track > div {
+  height: 100%;
+  background: var(--riso-ink);
+}
+
+.riso-cost-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+/* Pink = hurry: the soonest sale to end. */
+.riso-cost-hurry {
+  padding: 2px 10px;
+  border: 1.5px solid var(--riso-ink);
+  border-radius: 999px;
+  background: var(--riso-hot);
+  font-weight: 700;
+}
+
+.riso-cost-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.riso-cost-link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--riso-accent);
+  font: 700 14px var(--riso-font-display);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.riso-cost-bars {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.riso-cost-bars li {
+  display: grid;
+  grid-template-columns: minmax(120px, 200px) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+}
+
+.riso-cost-bar-name {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.riso-cost-bars li.best .riso-cost-bar-name {
+  font-weight: 700;
+}
+
+.riso-cost-bar-track {
+  height: 20px;
+  border-radius: 6px;
+  background: var(--riso-canvas);
+}
+
+.riso-cost-bar-track > span {
+  display: block;
+  height: 100%;
+  box-sizing: border-box;
+  border: 1.5px solid var(--riso-ink);
+  border-radius: 6px;
+  background: var(--riso-surface);
+}
+
+.riso-cost-bars li.best .riso-cost-bar-track > span {
+  background: var(--riso-yellow);
+}
+
+.riso-cost-bar-total {
+  font: 700 15px var(--riso-font-display);
+  text-align: right;
+}
+
+.riso-cost-split {
+  margin-top: 4px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: #fff6c2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.riso-cost-split p {
+  flex: 1 1 240px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.riso-cost-btn {
+  height: 42px;
+  padding: 0 18px;
+  border: 2px solid var(--riso-ink);
+  border-radius: 999px;
+  background: var(--riso-ink);
+  color: var(--riso-canvas);
+  font: 700 14px var(--riso-font-display);
+  cursor: pointer;
+}
+
+@media (max-width: 767px) {
+  .riso-cost-title h2 {
+    font-size: 26px;
+  }
+
+  .riso-cost-amount {
+    font-size: 38px;
+  }
+
+  .riso-cost-bars li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 4px;
+  }
+
+  .riso-cost-bar-name {
+    grid-column: 1 / -1;
+  }
+}
+
+[data-theme="dark"] .riso-cost-split {
+  background: #3d3714;
+}
+
+.riso-grocery-athome .riso-removed-count {
+  color: var(--riso-ink);
 }

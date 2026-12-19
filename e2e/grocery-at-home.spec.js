@@ -48,12 +48,11 @@ test("what Inventory holds waits under Already at home; the rest stays on the li
   // On the list: what is not in Inventory. Salt and pepper are two rows; water is never listed.
   await expect(rowNames(page)).toHaveText(["Lemon", "Pepper", "Spaghetti"]);
 
-  // Folded to begin with, with how many.
+  // On a computer it's the blue card in the side column, open to begin with, with how many.
+  await expect(page.locator(".riso-grocery-aside .riso-grocery-athome")).toBeVisible();
   await expect(strip(page).locator(".riso-removed-label")).toHaveText("Already at home");
   await expect(strip(page).locator(".riso-removed-count")).toHaveText("2");
-  await expect(strip(page).locator(".riso-removed-row")).toHaveCount(0);
-
-  await strip(page).getByRole("button", { name: /Already at home/ }).click();
+  await expect(strip(page)).toHaveCSS("background-color", "rgb(35, 35, 255)");
   await expect(strip(page).locator(".riso-removed-name")).toHaveText(["Olive oil", "Salt"]);
   // Each says which Inventory item covers it: "In your Inventory", or its other name.
   await expect(strip(page).locator(".riso-removed-meta")).toHaveText(["In your Inventory", "Sea salt"]);
@@ -84,7 +83,6 @@ test("a food added to Inventory moves off the list, and in French the section is
   await page.reload();
   await page.getByRole("button", { name: "Épicerie", exact: true }).click();
   await expect(strip(page).locator(".riso-removed-label")).toHaveText("Déjà à la maison");
-  await strip(page).getByRole("button", { name: /Déjà à la maison/ }).click();
   await expect(strip(page).locator(".riso-removed-putback")).toContainText("Remettre sur la liste");
   // The recipe's "pepper" reads « Poivre » in French, the same as the Inventory item that covers it,
   // so the line under it says where it is rather than saying the name twice.

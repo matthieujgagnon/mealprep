@@ -246,14 +246,13 @@ test.describe("on a computer", () => {
     await expect(row(page, "Cilantro")).toHaveCount(0);
   });
 
-  test("the sale price opens that deal's card, See in Flyers → goes to it, and the price hides once checked", async ({ page }) => {
+  test("the SALE tag opens that deal's card, See in Flyers → goes to it, and the tag hides once checked", async ({ page }) => {
     const userId = await signUp(page);
     await seed(page, userId);
     await openGrocery(page);
     const price = row(page, "Chicken thigh").locator(".riso-row-deal");
-    // The usual price follows the sale price, crossed out, and what it saves sits under it (grocery-savings.spec.js).
-    await expect(price).toHaveText("$2.99/lb$4.18›");
-    await expect(price.locator(".riso-row-deal-usual")).toHaveText("$4.18");
+    // A yellow SALE tag, no price: the money is in Cost and savings (grocery-savings.spec.js).
+    await expect(price).toHaveText("SALE›");
     await price.click();
     const card = page.locator(".riso-deal-detail");
     await expect(card).toContainText(/chicken thighs/i);
@@ -264,9 +263,9 @@ test.describe("on a computer", () => {
     await openGrocery(page);
     await box(page, "Chicken thigh").click();
     await expect(row(page, "Chicken thigh").locator(".riso-row-deal")).toHaveCount(0);
-    // By aisle, the store follows the price.
+    // By aisle, the store follows the tag.
     await page.getByRole("button", { name: "By aisle", exact: true }).click();
-    await expect(row(page, "Salmon fillet").locator(".riso-row-deal")).toHaveText("$9.99/lb$13.98IGA›");
+    await expect(row(page, "Salmon fillet").locator(".riso-row-deal")).toHaveText("SALEIGA›");
   });
 
   test("names start with a capital, typed-in items say Added by you, and the heading and rows share one grid", async ({ page }) => {

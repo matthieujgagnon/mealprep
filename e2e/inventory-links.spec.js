@@ -123,7 +123,7 @@ test.describe("on a computer, in English", () => {
     await page.getByRole("button", { name: L.en.gotIt }).click();
     await expect(page.locator(".riso-row-name")).toHaveText(["Tamari", "Wonton wrapper"]);
     const strip = page.locator(".riso-grocery-athome");
-    await strip.getByRole("button", { name: /Already at home/ }).click();
+    // On a computer the blue Already at home card is open to begin with.
     await expect(strip.locator(".riso-removed-name")).toContainText(["Boneless skinless chicken breast", "Low sodium soy sauce", "Rice vinegar", "Sesame oil"]);
   });
 
