@@ -27,6 +27,7 @@ import { cronRouter } from "./routes/cron.js";
 import { adminRouter } from "./routes/admin.js";
 import { ingredientNamesRouter } from "./routes/ingredientNames.js";
 import { feedbackRouter } from "./routes/feedback.js";
+import { cleanOldTrails } from "./lib/feedback.js";
 import { inventoryLinksRouter } from "./routes/inventoryLinks.js";
 import { examplesRouter } from "./routes/examples.js";
 import { savingsRouter } from "./routes/savings.js";
@@ -137,5 +138,9 @@ const server = app.listen(port, () => {
   const cleanUsage = () => cleanOldUsage().catch((err) => console.error("Couldn't delete old usage events:", err.message));
   cleanUsage();
   setInterval(cleanUsage, 24 * 60 * 60 * 1000).unref();
+  // A feedback's trail (its steps, problems, what was open) is set to null after 90 days (lib/feedback.js).
+  const cleanTrails = () => cleanOldTrails().catch((err) => console.error("Couldn't clear old feedback trails:", err.message));
+  cleanTrails();
+  setInterval(cleanTrails, 24 * 60 * 60 * 1000).unref();
 });
 applyKeepAliveTimeouts(server);

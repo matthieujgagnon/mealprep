@@ -75,7 +75,9 @@ test.describe("on a computer, in English", () => {
     const send = form.getByRole("button", { name: "Send", exact: true });
     await expect(send).toBeDisabled();
     await expect(form.getByRole("button", { name: "Other" })).toHaveAttribute("aria-pressed", "true");
-    await expect(form.getByText(/Sent with it, without asking/)).toContainText("Nothing else.");
+    await expect(form.getByText(/^Always sent:/)).toContainText("the app version and the time.");
+    // What else goes with it, each part with its own switch, all on to begin with.
+    for (const part of ["Your last steps", "Problems the app ran into", "What was open"]) await expect(form.getByRole("switch", { name: part })).toHaveAttribute("aria-checked", "true");
 
     await form.getByRole("button", { name: "An idea" }).click();
     await expect(form.getByRole("button", { name: "An idea" })).toHaveAttribute("aria-pressed", "true");
@@ -173,7 +175,7 @@ test.describe("on a computer, in English", () => {
     await expect(account).toContainText("Something wrong, or an idea?");
     // The sentence draws a small copy of the menu's button (never a real button).
     await expect(account.locator(".btn.subtle", { hasText: "Send feedback" }).first()).toBeVisible();
-    await expect(account).toContainText("It sends no screenshots and nothing from your recipes or Inventory.");
+    await expect(account).toContainText("Nothing leaves your device until you press Send. It sends no screenshots and nothing from your recipes or Inventory, except which recipe card you opened.");
 
     const card = page.locator("#help-feedback");
     await expect(card.getByRole("heading", { name: "Something wrong, or an idea?" })).toBeVisible();
@@ -202,6 +204,51 @@ test.describe("on a computer, in English", () => {
     await form.getByRole("button", { name: "Send", exact: true }).click();
     await expect(page.locator(".riso-toast")).toHaveText("Thanks!");
     expect(await rowFor(text)).toMatchObject({ kind: "wrong", errorName: "LoadError", page: "home" });
+  });
+
+  test("the report brings the last steps and problems; each part can be left out, and the person sees every line first", async ({ page }) => {
+    // The Planner can't be read when the app opens: a problem for the next feedback.
+    await page.route((url) => url.pathname === "/api/planner", (route) => route.fulfill({ status: 500, json: { error: "x" } }));
+    await signUp(page, uniqueEmail("fb-trail"));
+    await page.getByRole("button", { name: "Grocery", exact: true }).click();
+    await page.getByRole("button", { name: "Recipes", exact: true }).click();
+    await page.locator(".load-error-banner").getByRole("button", { name: "Report a problem" }).click();
+
+    const form = page.getByRole("dialog", { name: "Send feedback" });
+    await expect(form.getByRole("switch", { name: "Problems the app ran into" })).toBeVisible();
+    await expect(form).toContainText(/\d+ problems? this visit/);
+    // Something's wrong asks what they expected; another kind doesn't.
+    await expect(form.getByLabel("What did you expect to happen? (optional)")).toBeVisible();
+    await form.getByRole("button", { name: "An idea" }).click();
+    await expect(form.getByLabel("What did you expect to happen? (optional)")).toBeHidden();
+    await form.getByRole("button", { name: "Something's wrong" }).click();
+
+    await form.getByRole("button", { name: "See exactly what's sent" }).click();
+    await expect(form.locator(".riso-feedback-lines")).toContainText("GET /planner failed · the server answered 500");
+    await expect(form.locator(".riso-feedback-lines")).toContainText("Opened Grocery");
+    await expect(form.locator(".riso-feedback-lines")).toContainText("Pressed “Recipes”");
+    // "What was open" switched off: not listed, and not sent.
+    await form.getByRole("switch", { name: "What was open" }).click();
+    await expect(form.getByRole("switch", { name: "What was open" })).toHaveAttribute("aria-checked", "false");
+    await expect(form.locator(".riso-feedback-lines")).not.toContainText("Open:");
+
+    const text = `Nothing loads ${stamp()}`;
+    await form.getByLabel("Your message").fill(text);
+    await form.getByLabel("What did you expect to happen? (optional)").fill("My week of meals");
+    await form.getByRole("button", { name: "Send", exact: true }).click();
+    await expect(page.locator(".riso-toast")).toHaveText("Thanks!");
+
+    const row = await rowFor(text);
+    expect(row.expected).toBe("My week of meals");
+    expect(row.trail.open).toBeUndefined();
+    expect(row.trail.problems).toEqual(expect.arrayContaining([expect.objectContaining({ kind: "request", method: "GET", path: "/planner", status: 500 })]));
+    expect(row.trail.steps).toEqual(expect.arrayContaining([expect.objectContaining({ kind: "page", page: "grocery" }), expect.objectContaining({ kind: "tap", key: "app.nav.recipes" })]));
+    // Never what was typed.
+    expect(JSON.stringify(row.trail)).not.toContain("Nothing loads");
+
+    // The next report starts fresh.
+    await openFeedbackFromMenu(page);
+    await expect(page.getByRole("dialog", { name: "Send feedback" })).toContainText("None this visit");
   });
 
   test("when the app breaks, a calm page with Reload and Report a problem; the report has the page and the error's name only", async ({ page }) => {
@@ -254,7 +301,8 @@ test.describe("on a phone, in French", () => {
     await expect(form.getByRole("button", { name: "Une idée" })).toBeVisible();
     await expect(form.getByRole("button", { name: "Autre" })).toBeVisible();
     await expect(form.getByLabel("Votre message")).toBeVisible();
-    await expect(form).toContainText("Rien d'autre.");
+    await expect(form).toContainText("Toujours joints :");
+    await expect(form.getByRole("switch", { name: "Vos dernières étapes" })).toBeVisible();
 
     // The sheet fits the phone: no sideways scroll, and no label or button runs out of its box.
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
@@ -340,6 +388,51 @@ test.describe("the Feedback inbox", () => {
     expect((await prisma.feedback.findFirst({ where: { message: `Newer one ${mark}` } })).doneAt).toBeNull();
 
     await page.screenshot({ path: test.info().outputPath("inbox.png"), fullPage: true });
+  });
+
+  test("a report shows what happened step by step, problems in red, and Copy for Claude copies it all", async ({ page, context }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await adminAccount(ADMIN_INBOX, "en");
+    const mark = stamp();
+    const tester = await prisma.user.create({ data: { email: uniqueEmail("fb-steps"), passwordHash: "x" } });
+    const recipe = await prisma.recipe.create({ data: { userId: tester.id, title: `Chicken curry ${mark}`, instructions: "" } });
+    const at = (ms) => realNow(-ms).toISOString();
+    await prisma.feedback.create({
+      data: {
+        ...feedbackBase(tester.id),
+        kind: "wrong",
+        page: "grocery",
+        message: `It won't add ${mark}`,
+        expected: "Milk on my list",
+        createdAt: realNow(-10000),
+        trail: {
+          steps: [
+            { kind: "page", page: "planner", at: at(180000) },
+            { kind: "recipe", id: recipe.id, at: at(170000) },
+            { kind: "page", page: "grocery", at: at(120000) },
+            { kind: "tap", key: "inventory.addItem", page: "grocery", at: at(90000) },
+          ],
+          problems: [{ kind: "request", method: "POST", path: "/grocery/items", status: 500, page: "grocery", at: at(60000) }],
+          open: { page: "grocery", dialogs: [], recipeId: null },
+        },
+      },
+    });
+
+    await page.goto("/admin/feedback");
+    await logIn(page, ADMIN_INBOX, PASSWORD);
+    const item = page.locator(".riso-fbi-item", { hasText: `It won't add ${mark}` });
+    await expect(item).toContainText("Expected: Milk on my list");
+    const steps = item.locator(".riso-fbi-timeline li");
+    await expect(steps).toHaveText([/Opened Planner/, new RegExp(`Opened the recipe “Chicken curry ${mark}”`), /Opened Grocery/, /Pressed “\+ Add item”/, /POST \/grocery\/items failed · the server answered 500/]);
+    await expect(steps.last()).toHaveClass(/problem/);
+    await expect(item).toContainText("Open when sent: Grocery");
+
+    await item.getByRole("button", { name: `Copy the feedback from ${tester.email} as text, for Claude` }).click();
+    await expect(page.locator(".riso-toast")).toHaveText("Copied. Paste it in a Claude thread.");
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    expect(copied).toContain(`Message: It won't add ${mark}`);
+    expect(copied).toContain("Expected: Milk on my list");
+    expect(copied).toContain("PROBLEM POST /grocery/items failed");
   });
 
   test("the avatar menu has the inbox for an admin, next to Admin, and Back and Forward move between the pages", async ({ page }) => {

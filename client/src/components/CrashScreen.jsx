@@ -2,6 +2,7 @@ import { Component, useState } from "react";
 import { t, useLang } from "../i18n/index.js";
 import { ERROR_KIND, errorNameOf, getCurrentPage } from "../lib/feedback.js";
 import { FeedbackForm } from "./Feedback.jsx";
+import { noteProblem } from "../lib/feedbackTrail.js";
 import { Toast } from "./Toast.jsx";
 
 // What shows when the app itself breaks while drawing a page: a calm "Something went
@@ -22,6 +23,7 @@ export class CrashBoundary extends Component {
   }
 
   componentDidCatch(error, info) {
+    noteProblem({ kind: "crash", name: errorNameOf(error) });
     console.error("The app stopped:", error, info?.componentStack);
   }
 

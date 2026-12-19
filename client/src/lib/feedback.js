@@ -7,6 +7,8 @@ import { APP_VERSION } from "./appVersion.js";
 
 export const FEEDBACK_KINDS = ["wrong", "idea", "other"];
 export const FEEDBACK_MAX_LENGTH = 2000;
+// The optional "What did you expect to happen?" box, for "Something's wrong" only.
+export const EXPECTED_MAX_LENGTH = 500;
 // The count under the box shows from here, so it only appears when it matters.
 export const COUNTER_FROM = 1800;
 

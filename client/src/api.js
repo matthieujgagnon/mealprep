@@ -1,6 +1,7 @@
 import { getLang, t } from "./i18n/index.js";
 import { afterSaves, noteSave, readArea, saveArea, savesVersion } from "./lib/pendingSaves.js";
 import { removedChanged } from "./lib/removedItems.js";
+import { SLOW_MS, noteProblem, requestPath } from "./lib/feedbackTrail.js";
 
 const BASE = "/api";
 
@@ -31,13 +32,34 @@ async function request(path, options = {}) {
   }
 }
 
+// A refused, lost or slow request, for the next feedback: its route only (no ids, no
+// query) and its status. The Feedback form's own sending is not one, and neither is
+// "not signed in" (the login page shows next).
+function noteRequestProblem(path, problem) {
+  const route = requestPath(path);
+  if (route === "/feedback" || problem.status === 401) return;
+  noteProblem({ ...problem, path: route });
+}
+
 async function send(path, options) {
-  const res = await fetch(`${BASE}${path}`, {
-    credentials: "include",
-    ...options,
-    headers: { "Content-Type": "application/json", ...options.headers, "X-Lang": getLang() },
-  });
+  const method = options.method || "GET";
+  const started = Date.now();
+  let res;
+  try {
+    res = await fetch(`${BASE}${path}`, {
+      credentials: "include",
+      ...options,
+      headers: { "Content-Type": "application/json", ...options.headers, "X-Lang": getLang() },
+    });
+  } catch (err) {
+    // No answer at all (offline, the server asleep): kept for a feedback (lib/feedbackTrail.js).
+    noteRequestProblem(path, { kind: "request", method, status: 0 });
+    throw err;
+  }
   const data = await res.json().catch(() => null);
+  const ms = Date.now() - started;
+  if (!res.ok) noteRequestProblem(path, { kind: "request", method, status: res.status });
+  else if (ms >= SLOW_MS) noteRequestProblem(path, { kind: "slow", method, ms });
   if (!res.ok) {
     const err = new Error(data?.error || t("common.requestFailed", { status: res.status }));
     err.needsManualEntry = data?.needsManualEntry;

@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { prisma } from "./prisma.js";
 import { requireAuth } from "./auth.js";
 import { requireAdmin } from "./admin.js";
-import { FEEDBACK_BURST, FEEDBACK_LIST_LIMIT, FEEDBACK_MAX_LENGTH, FEEDBACK_PER_DAY } from "./feedback.js";
+import { FEEDBACK_BURST, FEEDBACK_LIST_LIMIT, FEEDBACK_MAX_LENGTH, FEEDBACK_PER_DAY, cleanOldTrails } from "./feedback.js";
 import { authRouter } from "../routes/auth.js";
 import { adminRouter } from "../routes/admin.js";
 import { feedbackRouter } from "../routes/feedback.js";
@@ -391,6 +391,54 @@ describe.skipIf(!dbUp)("/api/feedback and /api/admin/feedback", () => {
       const times = seen.map((item) => new Date(item.createdAt).getTime());
       expect(times).toEqual([...times].sort((a, b) => b - a));
     });
+  });
+
+  it("keeps what the person expected and the trail they chose to send; the inbox names only their own recipes", async () => {
+    const sender = await account(`fb-trail-${stamp}@example.com`);
+    const mine = await prisma.recipe.create({ data: { userId: sender.id, title: "Chicken curry", instructions: "" } });
+    const theirs = await prisma.recipe.create({ data: { userId: other.id, title: "Someone else's pie", instructions: "" } });
+    const at = Date.now() - 60_000;
+    const trail = {
+      steps: [
+        { kind: "page", page: "grocery", at },
+        { kind: "tap", key: "inventory.addItem", page: "grocery", at, label: "typed words" },
+        { kind: "recipe", id: mine.id, at },
+        { kind: "recipe", id: theirs.id, at },
+      ],
+      problems: [{ kind: "request", method: "POST", path: "/grocery/items", status: 500, page: "grocery", at }],
+      open: { page: "grocery", dialogs: [], recipeId: mine.id },
+    };
+    const res = await call("/api/feedback", { method: "POST", cookie: sender.cookie, body: { ...send, expected: "Milk on my list", trail } });
+    expect(res.status).toBe(201);
+    const row = await prisma.feedback.findUnique({ where: { id: res.data.id } });
+    expect(row.expected).toBe("Milk on my list");
+    expect(row.trail.steps).toHaveLength(4);
+    expect(JSON.stringify(row.trail)).not.toContain("typed words");
+    expect(row.trail.problems[0]).toMatchObject({ kind: "request", status: 500, path: "/grocery/items" });
+
+    const none = await call("/api/feedback", { method: "POST", cookie: sender.cookie, body: send });
+    expect((await prisma.feedback.findUnique({ where: { id: none.data.id } })).trail).toBeNull();
+
+    const list = await call("/api/admin/feedback", { cookie: admin.cookie });
+    const item = list.data.items.find((entry) => entry.id === res.data.id);
+    expect(item.trail.open.recipeId).toBe(mine.id);
+    expect(list.data.recipeTitles[mine.id]).toBe("Chicken curry");
+    expect(list.data.recipeTitles).not.toHaveProperty(theirs.id);
+  });
+
+  it("clears a trail after 90 days and keeps the words", async () => {
+    const old = await account(`fb-old-${stamp}@example.com`);
+    const row = await prisma.feedback.create({
+      data: { userId: old.id, kind: "wrong", message: "Old one", page: "home", locale: "en", device: "phone", screen: "390x844", browser: "x", appVersion: "a", trail: { steps: [] }, createdAt: new Date(Date.now() - 91 * 86_400_000) },
+    });
+    const fresh = await prisma.feedback.create({
+      data: { userId: old.id, kind: "wrong", message: "New one", page: "home", locale: "en", device: "phone", screen: "390x844", browser: "x", appVersion: "a", trail: { steps: [] } },
+    });
+    expect(await cleanOldTrails()).toBeGreaterThanOrEqual(1);
+    const after = await prisma.feedback.findUnique({ where: { id: row.id } });
+    expect(after.trail).toBeNull();
+    expect(after.message).toBe("Old one");
+    expect((await prisma.feedback.findUnique({ where: { id: fresh.id } })).trail).toEqual({ steps: [] });
   });
 
   it("is deleted with its user", async () => {

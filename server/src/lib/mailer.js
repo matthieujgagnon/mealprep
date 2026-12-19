@@ -97,6 +97,9 @@ export async function sendFeedbackEmail({ to, row, senderEmail, lang = "fr", app
     [msg(lang, "email.feedbackVersion"), known(row.appVersion)],
     [msg(lang, "email.feedbackSent"), sent],
     ...(row.errorName ? [[msg(lang, "email.feedbackError"), row.errorName]] : []),
+    ...(row.expected ? [[msg(lang, "email.feedbackExpected"), row.expected]] : []),
+    // How much of the visit came with it; the steps themselves are in the inbox.
+    ...(row.trail ? [[msg(lang, "email.feedbackTrail"), msg(lang, "email.feedbackTrailCounts", { steps: row.trail.steps?.length ?? 0, problems: row.trail.problems?.length ?? 0 })]] : []),
   ];
   const base = String(appUrl || "").replace(/\/+$/, "");
   await sendEmail({
