@@ -180,7 +180,7 @@ test("leftovers: added by hand on the Leftovers shelf, thawed, and planned from 
   await page.getByRole("button", { name: "Inventory", exact: true }).click();
   await pickCompact(page);
 
-  const shelf = page.locator('.inv-shelf[data-section-id="leftovers"]');
+  const shelf = page.locator('.inv-shelf[data-section-id="prepared"]');
   await expect(shelf).toContainText(SHAWARMA.title);
   await expect(shelf).toContainText("LEFTOVER");
   await expect(shelf).toContainText("2 portions");
@@ -200,9 +200,11 @@ test("leftovers: added by hand on the Leftovers shelf, thawed, and planned from 
   await page.locator(".riso-itemform").getByRole("button", { name: "Move to fridge to thaw" }).click();
   await expect.poll(async () => (await (await page.request.get("/api/pantry-inventory")).json())[0].location).toBe("fridge");
 
-  // Leftovers by hand: the shelf's + opens the item form in its Leftovers mode.
-  await shelf.getByRole("button", { name: "Add an item to Leftovers" }).click();
+  // Leftovers by hand: Leftovers and Prepared meals are one Meals shelf; its + opens the item form,
+  // and the form's Leftovers mode makes it a leftover.
+  await page.locator('.inv-shelf[data-section-id="prepared"]').getByRole("button", { name: "Add an item to Meals" }).click();
   const form = page.locator(".riso-itemform");
+  await form.getByRole("button", { name: "Leftovers", exact: true }).click();
   await expect(form.getByRole("button", { name: "Leftovers", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(form.locator(".riso-itemform-loc-name")).toHaveText(["Fridge", "Freezer"]);
   await form.getByRole("textbox", { name: "Item name" }).fill("Pizza");
@@ -244,9 +246,10 @@ test.describe("a fridge leftover added by hand, in a Quebec browser", () => {
       await page.getByRole("button", { name: "Inventory", exact: true }).click();
       await pickCompact(page);
 
-      const shelf = page.locator('.inv-shelf[data-section-id="leftovers"]');
-      await shelf.getByRole("button", { name: "Add an item to Leftovers" }).click();
+      const shelf = page.locator('.inv-shelf[data-section-id="prepared"]'); // the Meals shelf: Prepared meals + Leftovers
+      await shelf.getByRole("button", { name: "Add an item to Meals" }).click();
       const form = page.locator(".riso-itemform");
+      await form.getByRole("button", { name: "Leftovers", exact: true }).click();
       await form.getByRole("textbox", { name: "Item name" }).fill("Pizza");
       await form.getByRole("button", { name: "Add to inventory" }).click();
       await expect(page.locator(".riso-toast")).toContainText("Pizza added to Leftovers");
@@ -268,7 +271,7 @@ test.describe("a fridge leftover added by hand, in a Quebec browser", () => {
     await page.reload();
     await page.getByRole("button", { name: "Inventory", exact: true }).click();
     await pickCompact(page);
-    const card = page.locator('.inv-shelf[data-section-id="leftovers"] .inv-row', { hasText: "Pizza" });
+    const card = page.locator('.inv-shelf[data-section-id="prepared"] .inv-row', { hasText: "Pizza" });
     await expect(card.locator(".inv-fresh")).toHaveText("1 day");
     await expect(card).not.toContainText(/expired/i);
   });
@@ -292,7 +295,7 @@ test.describe("a fridge leftover added by hand, in a Quebec browser", () => {
 
       await page.getByRole("button", { name: "Inventory", exact: true }).click();
       await pickCompact(page);
-      const card = page.locator('.inv-shelf[data-section-id="leftovers"] .inv-row', { hasText: "Pizza" });
+      const card = page.locator('.inv-shelf[data-section-id="prepared"] .inv-row', { hasText: "Pizza" });
       await expect(card.locator(".inv-fresh.pink")).toHaveText("Eat today");
       await expect(card).not.toHaveClass(/expired/);
 
@@ -316,7 +319,7 @@ test.describe("a fridge leftover added by hand, in a Quebec browser", () => {
     await expect(page.locator(".riso-useup-row", { hasText: "Pizza" }).locator(".riso-useup-badge")).toHaveText("aujourd'hui!");
     await page.getByRole("button", { name: "Inventaire", exact: true }).click();
     await pickCompact(page);
-    const card = page.locator('.inv-shelf[data-section-id="leftovers"] .inv-row', { hasText: "Pizza" });
+    const card = page.locator('.inv-shelf[data-section-id="prepared"] .inv-row', { hasText: "Pizza" });
     await expect(card.locator(".inv-fresh")).toHaveText("Aujourd'hui");
     await card.click();
     await expect(page.locator(".riso-itemform .inv-fresh")).toHaveText("Aujourd'hui");
@@ -325,7 +328,7 @@ test.describe("a fridge leftover added by hand, in a Quebec browser", () => {
     await page.clock.setFixedTime(new Date("2026-10-17T13:00:00Z"));
     await page.reload();
     await page.getByRole("button", { name: "Inventaire", exact: true }).click();
-    await expect(page.locator('.inv-shelf[data-section-id="leftovers"] .inv-row', { hasText: "Pizza" }).locator(".inv-fresh")).toHaveText("Périmé");
+    await expect(page.locator('.inv-shelf[data-section-id="prepared"] .inv-row', { hasText: "Pizza" }).locator(".inv-fresh")).toHaveText("Périmé");
   });
 });
 

@@ -185,7 +185,8 @@ test.describe("on a phone", () => {
       expect(inside(await box(card.locator(".riso-planner-card-time")), cardBox)).toBe(true);
       // The same tag on the Inventory tile (three across on a phone), inside the tile's white well in both languages.
       await page.getByRole("button", { name: /^(Inventory|Inventaire)$/ }).first().click();
-      await page.getByRole("tab", { name: /^(Meals|Repas)/ }).click(); // on a phone the shelves are tabs: Prepared meals is under Meals
+      await page.emulateMedia({ reducedMotion: "reduce" }); // the jump is instant, so the boxes below are measured at rest
+      await page.getByRole("navigation", { name: /^(Shelves|Tablettes)$/ }).getByRole("button", { name: /^(Meals|Repas)/ }).click(); // on a phone the shelf menu scrolls to Meals (Prepared meals + Leftovers)
       const tile = page.locator(".inv-tile", { hasText: name.slice(0, 12) });
       const tileTag = tile.locator(".prepared-tag.sticker");
       await expect(tileTag).toHaveText(tagText);

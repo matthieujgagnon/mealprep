@@ -80,6 +80,8 @@ test.describe("on a computer", () => {
 
   test("dragging an item to a shelf of your own changes only the shelf; Compact rows say where it is kept too", async ({ page }) => {
     await signUp(page);
+    // Shelves are full width now, one under the other: a tall window keeps Garage on screen for the drag.
+    await page.setViewportSize({ width: 1280, height: 1600 });
     const garage = await (await page.request.post("/api/pantry-locations", { data: { name: "Garage" } })).json();
     const useBy = quebecDayIn(25, specNow());
     await add(page, { name: "Frozen peas", quantity: 1, unit: "unit", location: "freezer", expiresAt: useBy });
@@ -279,7 +281,7 @@ test.describe("on a phone, in French", () => {
       await add(page, { name, quantity: 1, unit: "unit", location, isPreparedMeal: true });
     }
     await openInventory(page);
-    await page.getByRole("tab", { name: /^(Meals|Repas)/ }).click(); // on a phone the shelves are tabs: Prepared meals is under Meals
+    await page.getByRole("navigation", { name: /^(Shelves|Tablettes)$/ }).getByRole("button", { name: /^(Meals|Repas)/ }).click(); // on a phone the shelf menu scrolls to Meals (Prepared meals + Leftovers)
     const prepared = shelf(page, "prepared");
     await expect(prepared.locator(".inv-tile")).toHaveCount(3);
     // (in the order of their use-by dates, whichever that is)
