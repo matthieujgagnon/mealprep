@@ -170,6 +170,10 @@ export const api = {
   parseIngredients: (text) =>
     request("/recipes/parse-ingredients", { method: "POST", body: JSON.stringify({ text }) }),
   // Body is the image itself; returns { url } to store as a recipe photo.
+  // Profile photo (account menu): the cropped square goes up as is; the server shrinks it.
+  saveProfilePhoto: (blob) =>
+    request("/profile-photo", { method: "POST", headers: { "Content-Type": blob.type }, body: blob }),
+  removeProfilePhoto: () => request("/profile-photo", { method: "DELETE" }),
   uploadRecipeImage: (blob) =>
     request("/recipe-images", { method: "POST", headers: { "Content-Type": blob.type }, body: blob }),
   // Copies the picture at a pasted link into the app; returns { url } to store (the picture editor).

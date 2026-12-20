@@ -87,7 +87,7 @@ describe.skipIf(!dbUp)("Friends page (database)", () => {
     const page = await call("/api/friends/page");
     expect(page.status).toBe(200);
     expect(page.data.showCooking).toBe(null);
-    expect(page.data.cookedMine).toEqual([expect.objectContaining({ title: "Lemon chicken orzo", total: 2, cooks: [{ id: sam.id, name: "Sam", count: 2 }] })]);
+    expect(page.data.cookedMine).toEqual([expect.objectContaining({ title: "Lemon chicken orzo", total: 2, cooks: [{ id: sam.id, name: "Sam", photoUrl: null, count: 2 }] })]);
     const kinds = page.data.lately.map((e) => `${e.kind}:${e.who.name}`);
     expect(kinds).toContain("theyCooked:Sam");
     expect(kinds).toContain("iCooked:Sam");
@@ -109,7 +109,7 @@ describe.skipIf(!dbUp)("Friends page (database)", () => {
     expect(page.data.fromFriends).toEqual([expect.objectContaining({ title: "Spicy peanut noodles", from: "Sam", isNew: true, iCookedAt: expect.any(String) })]);
     const orzoShared = page.data.youShared.find((r) => r.title === "Lemon chicken orzo");
     expect(orzoShared.holders.map((h) => h.name).sort()).toEqual(["Julie", "Sam"]);
-    expect(orzoShared.cooks).toEqual([{ id: sam.id, name: "Sam", count: 2 }]);
+    expect(orzoShared.cooks).toEqual([{ id: sam.id, name: "Sam", photoUrl: null, count: 2 }]);
     expect(page.data.lately.filter((e) => e.kind === "youSent").map((e) => e.who.name).sort()).toEqual(["Julie", "Sam"]);
   });
 
