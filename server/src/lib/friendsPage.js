@@ -26,12 +26,25 @@ export async function cookingFacts(me, db = prisma) {
   // Copies other people took of my recipes (sent straight, by link, or from a group's shelf).
   const theirCopies = await db.recipe.findMany({
     where: { sharedById: me, userId: { not: me }, sharedSourceId: { not: null } },
-    select: { id: true, userId: true, sharedSourceId: true, inCookbook: true, sharedAt: true },
+    select: { id: true, userId: true, sharedSourceId: true, inCookbook: true, sharedAt: true, sharedGroupId: true },
   });
   // My copies of other people's recipes.
   const myCopies = await db.recipe.findMany({
     where: { userId: me, sharedById: { not: null }, sharedSourceId: { not: null } },
-    select: { id: true, title: true, photoUrl: true, sharedById: true, sharedByName: true, sharedAt: true, sharedGroupId: true, inCookbook: true, onShelf: true },
+    select: {
+      id: true,
+      title: true,
+      photoUrl: true,
+      sharedById: true,
+      sharedByName: true,
+      sharedAt: true,
+      sharedGroupId: true,
+      sharedSeen: true,
+      inCookbook: true,
+      onShelf: true,
+      prepTimeMinutes: true,
+      cookTimeMinutes: true,
+    },
   });
   const peopleIds = [...new Set([...friends.map((f) => f.id), ...theirCopies.map((c) => c.userId), ...myCopies.map((c) => c.sharedById)])];
   const users = await db.user.findMany({ where: { id: { in: peopleIds } }, select: { id: true, name: true, nickname: true, showCooking: true } });
@@ -81,6 +94,9 @@ export function buildFriendsPage(facts, now = new Date()) {
   const lately = [
     ...theyCooked.map((c) => ({ kind: "theyCooked", who: person(c.who), recipe: { title: sourceById.get(c.sourceId).title }, at: c.at, kept: c.kept })),
     ...iCooked.map((c) => ({ kind: "iCooked", who: { id: c.copy.sharedById, name: nameOf(c.copy.sharedById) || c.copy.sharedByName }, recipe: { id: c.copy.id, title: c.copy.title }, at: c.at })),
+    ...theirCopies
+      .filter((c) => !c.sharedGroupId && sourceById.has(c.sharedSourceId))
+      .map((c) => ({ kind: "youSent", who: person(c.userId), recipe: { title: sourceById.get(c.sharedSourceId).title }, at: c.sharedAt })),
     ...myCopies
       .filter((c) => !c.sharedGroupId)
       .map((c) => ({ kind: "sentYou", who: { id: c.sharedById, name: nameOf(c.sharedById) || c.sharedByName }, recipe: { id: c.id, title: c.title }, at: c.sharedAt })),
@@ -115,18 +131,72 @@ export function buildFriendsPage(facts, now = new Date()) {
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
   const cooksThisMonth = [...theyCooked, ...iCooked].filter((c) => new Date(c.at) >= monthStart).length;
 
+  // Each friend's card: what you swapped (newest first, up to 3), how many each way, the last of
+  // your recipes they cooked (when their cooking shows), and whether something they sent is unopened.
+  const newest = (a, b) => new Date(b.at) - new Date(a.at);
   const friendRows = friends
     .filter((f) => userById.has(f.id))
-    .map((f) => ({
-      id: f.id,
-      name: nameOf(f.id),
-      since: f.since,
-      private: !shows(f.id),
-      cookedMine: theyCooked.filter((c) => c.who === f.id).length,
-      iCooked: iCooked.filter((c) => c.copy.sharedById === f.id).length,
-    }));
+    .map((f) => {
+      const received = myCopies.filter((c) => c.sharedById === f.id);
+      const sent = theirCopies.filter((c) => c.userId === f.id && sourceById.has(c.sharedSourceId));
+      const swapped = [
+        ...received.map((c) => ({ title: c.title, photoUrl: webPhoto(c.photoUrl), at: c.sharedAt, from: "them" })),
+        ...sent.map((c) => ({ title: sourceById.get(c.sharedSourceId).title, photoUrl: webPhoto(sourceById.get(c.sharedSourceId).photoUrl), at: c.sharedAt, from: "you" })),
+      ].sort(newest);
+      const lastCook = theyCooked.filter((c) => c.who === f.id).sort(newest)[0];
+      return {
+        id: f.id,
+        name: nameOf(f.id),
+        since: f.since,
+        private: !shows(f.id),
+        cookedMine: theyCooked.filter((c) => c.who === f.id).length,
+        iCooked: iCooked.filter((c) => c.copy.sharedById === f.id).length,
+        sentYou: received.length,
+        youSent: sent.length,
+        swapped: swapped.slice(0, 3).map(({ title, photoUrl, from }) => ({ title, photoUrl, from })),
+        moreSwapped: Math.max(0, swapped.length - 3),
+        lastCooked: lastCook ? { title: sourceById.get(lastCook.sourceId).title, at: lastCook.at } : null,
+        hasNew: received.some((c) => c.sharedSeen === false),
+      };
+    });
 
-  return { cooksThisMonth, lately, cookedMine, notCookedYet, friends: friendRows };
+  // From your friends: the recipes they sent you, the ones not yet in your Cookbook first.
+  const lastCookOf = (copyId) => iCooked.filter((c) => c.copy.id === copyId).map((c) => c.at).sort((a, b) => new Date(b) - new Date(a))[0] || null;
+  const fromFriends = myCopies
+    .map((c) => ({
+      id: c.id,
+      title: c.title,
+      photoUrl: webPhoto(c.photoUrl),
+      from: nameOf(c.sharedById) || c.sharedByName,
+      sharedAt: c.sharedAt,
+      minutes: (c.prepTimeMinutes || 0) + (c.cookTimeMinutes || 0) || null,
+      inCookbook: c.inCookbook,
+      onShelf: c.onShelf,
+      isNew: c.sharedSeen === false,
+      iCookedAt: lastCookOf(c.id),
+    }))
+    .sort((a, b) => Number(a.inCookbook) - Number(b.inCookbook) || new Date(b.sharedAt) - new Date(a.sharedAt))
+    .slice(0, 12);
+
+  // You shared: each of your recipes someone has, who has it, and who cooked it (when it shows).
+  const youShared = sharedSources
+    .map((id) => {
+      const copies = theirCopies.filter((c) => c.sharedSourceId === id);
+      const row = bySource.get(id);
+      return {
+        recipeId: id,
+        title: sourceById.get(id).title,
+        photoUrl: webPhoto(sourceById.get(id).photoUrl),
+        holders: [...new Set(copies.map((c) => c.userId))].map(person),
+        cooks: row ? [...row.cooks.entries()].map(([who, count]) => ({ ...person(who), count })) : [],
+        lastCookedAt: row?.last ?? null,
+        sharedAt: copies.map((c) => c.sharedAt).sort((a, b) => new Date(b) - new Date(a))[0],
+      };
+    })
+    .sort((a, b) => new Date(b.sharedAt) - new Date(a.sharedAt))
+    .slice(0, 12);
+
+  return { cooksThisMonth, lately, cookedMine, notCookedYet, friends: friendRows, fromFriends, youShared };
 }
 
 // One friend's screen: my recipes they cooked (and the ones they have but did not cook, only when

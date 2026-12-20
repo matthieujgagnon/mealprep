@@ -60,7 +60,10 @@ test("a group shares a recipe on its shelf; a member plans it, cooks it and keep
   // Marie makes "The cousins" and invites Sam.
   await a.reload();
   let friends = await openFriends(a);
-  await friends.getByRole("button", { name: "+ New group" }).click();
+  // No group yet: name ideas start one. "Family" fills the name; Sam renames it.
+  await expect(friends.getByRole("button", { name: "Roommates" })).toBeVisible();
+  await friends.getByRole("button", { name: "Family" }).click();
+  await expect(friends.getByLabel("Group name")).toHaveValue("Family");
   await friends.getByLabel("Group name").fill("The cousins");
   await friends.getByRole("radio", { name: "Green" }).click();
   await friends.locator(".group-pick", { hasText: "Sam" }).click();
@@ -146,12 +149,19 @@ test("a group shares a recipe on its shelf; a member plans it, cooks it and keep
   await a.keyboard.press("Escape");
   await a.reload();
   friends = await openFriends(a);
-  const lately = friends.locator(".fp-list").first();
+  const lately = friends.locator(".fp-lately");
   await expect(lately).toContainText("Sam cooked your Tourtière");
   await expect(lately).toContainText("Kept it in their Cookbook");
-  await expect(friends.locator(".fp-tile", { hasText: "Tourtière" })).toContainText("Cooked 1×");
+  // You shared: who has it and who cooked it.
+  await expect(friends.locator(".fp-shared-row", { hasText: "Tourtière" })).toContainText("Sam cooked it");
   await shot(a, "f1-friends-page");
   if (SHOTS) await a.screenshot({ path: `${SHOTS}/f1b-friends-page-whole.png`, fullPage: true });
+  // On a computer: a card for each friend, with what you swapped.
+  await a.setViewportSize({ width: 1280, height: 900 });
+  const samCard = friends.locator(".fp-friend-card", { hasText: "Sam" });
+  await expect(samCard).toContainText("Tourtière");
+  if (SHOTS) await a.screenshot({ path: `${SHOTS}/f1c-friends-page-computer.png`, fullPage: true });
+  await a.setViewportSize(PHONE);
   await friends.getByRole("button", { name: "Open Sam" }).click();
   await expect(friends.getByRole("heading", { name: "Sam", exact: true })).toBeVisible();
   await expect(friends).toContainText("Your recipes Sam cooked");
@@ -161,6 +171,17 @@ test("a group shares a recipe on its shelf; a member plans it, cooks it and keep
   await expect(friends.getByRole("heading", { name: "The cousins", exact: true })).toBeVisible();
   await expect(friends.locator(".group-shelf-card", { hasText: "Tourtière" })).toContainText("Sam cooked it");
   await shot(a, "f3-group");
+
+  // Sam's Friends page: From your friends has Marie's Tourtière, already in his Cookbook.
+  await b.keyboard.press("Escape");
+  await b.reload();
+  const samFriends = await openFriends(b);
+  await expect(samFriends.locator(".fp-from-card", { hasText: "Tourtière" })).toBeVisible();
+  await shot(b, "f5-from-your-friends");
+  if (SHOTS) {
+    await b.setViewportSize({ width: 1280, height: 900 });
+    await b.screenshot({ path: `${SHOTS}/f5b-from-your-friends-computer.png`, fullPage: true });
+  }
 
   await one.close();
   await two.close();
