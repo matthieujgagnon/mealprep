@@ -138,6 +138,7 @@ const MESSAGES = {
       none: "Nothing.",
       yes: "On",
       no: "Off",
+      notAsked: "Not asked yet",
       why: "Why the app keeps it and who else handles it: see the Privacy page in the app (Render, Neon, Google Gemini, Resend, Google Fonts). Nothing is used for ads, sold or shared.",
       fix: "To have any of it corrected or deleted, reply to the email this came with.",
       group: {
@@ -158,6 +159,7 @@ const MESSAGES = {
         lastActive: "Last active",
         shareUsage: "Sharing usage",
         friendsTab: "From friends tab in Recipes",
+        showCooking: "Friends can see when I cook their recipes",
       },
       table: {
         sessions: "Sign-ins (dates only)",
@@ -353,6 +355,7 @@ const MESSAGES = {
       none: "Rien.",
       yes: "Activé",
       no: "Désactivé",
+      notAsked: "Pas encore demandé",
       why: "Pourquoi l'appli les garde et qui d'autre les traite : voyez la page Confidentialité de l'appli (Render, Neon, Google Gemini, Resend, Google Fonts). Rien n'est utilisé pour de la publicité, vendu ou partagé.",
       fix: "Pour faire corriger ou supprimer une partie de ces renseignements, répondez au courriel avec lequel ce fichier est arrivé.",
       group: {
@@ -373,6 +376,7 @@ const MESSAGES = {
         lastActive: "Dernière visite",
         shareUsage: "Partage de l'utilisation",
         friendsTab: "Onglet D'amis dans Recettes",
+        showCooking: "Mes amis voient quand je cuisine leurs recettes",
       },
       table: {
         sessions: "Connexions (dates seulement)",

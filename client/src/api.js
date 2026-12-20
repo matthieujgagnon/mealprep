@@ -413,6 +413,11 @@ export const api = {
   sharePreview: (token) => request(`/share/${encodeURIComponent(token)}`),
   saveShare: (token) => request(`/share/${encodeURIComponent(token)}/save`, { method: "POST" }),
   friends: (recipeId = null) => request(recipeId ? `/friends?recipeId=${encodeURIComponent(recipeId)}` : "/friends"),
+  // The Friends page (server lib/friendsPage.js): who cooked what, one friend's screen, and the
+  // "Friends can see when I cook their recipes" answer.
+  friendsPage: () => request("/friends/page"),
+  friend: (id) => request(`/friends/${encodeURIComponent(id)}`),
+  saveShowCooking: (showCooking) => request("/auth/me", { method: "PATCH", body: JSON.stringify({ showCooking }) }),
   removeFriend: (id) => request(`/friends/${encodeURIComponent(id)}`, { method: "DELETE" }),
   sendToFriend: (friendId, recipeId) => request(`/friends/${encodeURIComponent(friendId)}/send`, { method: "POST", body: JSON.stringify({ recipeId }) }),
   // Friend groups (server routes/groups.js). A group's invite link is makeGroupLink.

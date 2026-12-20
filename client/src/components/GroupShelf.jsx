@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../api.js";
 import { t } from "../i18n/index.js";
 import { captionTime } from "../lib/photoCard.js";
+import { whenLabel } from "../lib/friendsWhen.js";
 import { RecipePhotoCard } from "./RecipePhotoCard.jsx";
 
 // A friend group's shelf, on Recipes' From friends tab (its chip): what the members shared, each
@@ -80,6 +81,11 @@ export function GroupShelf({ group, recipes, onTaken, onPlan, onOpenRecipe, onTo
                   caption={<span className="rpc-cap-left">{time && <span className="rpc-cap-time">{time}</span>}</span>}
                 />
                 <span className="rv2-friend-from">{card.mine ? t("sharing.groups.shelfYours") : t("sharing.groups.shelfFrom", { name: card.from || t("sharing.someone") })}</span>
+                {/* Who cooked it (the Friends page's rule: only members whose cooking shows, only on your own recipe). */}
+                {card.cookedBy?.length > 0 && (
+                  <span className="group-shelf-cooked">{t("sharing.hub.cookedBy", { names: card.cookedBy.map((c) => c.name || t("sharing.someone")).join(", ") })}</span>
+                )}
+                {card.iCookedAt && <span className="group-shelf-cooked">{t("sharing.hub.youCooked", { date: whenLabel(card.iCookedAt) })}</span>}
                 {!card.mine &&
                   (kept ? (
                     <span className="group-shelf-kept">{t("sharing.groups.inCookbook")}</span>

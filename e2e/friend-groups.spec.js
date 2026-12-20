@@ -1,10 +1,12 @@
-import { expect, test } from "./spec-clock.js";
+import { expect, test, thisMonday, todayIndex } from "./spec-clock.js";
 import { accountButton } from "./account-menu.js";
 
 // Friend groups (components/ShareSheet.jsx GroupsSection, GroupShelf.jsx, CookedView.jsx LikedCard,
 // server routes/groups.js): make a group and invite a friend, who says yes; a recipe shared to the
 // group waits on its shelf; a member takes it with Plan it, cooks it, and the finished view asks
-// "Did you like it?". With SHOTS=<folder>, it also saves screenshots there.
+// "Did you like it?", then once "Let friends see when you cook their recipes?". Marie's Friends page
+// (components/FriendsPage.jsx) then shows that Sam cooked it. With SHOTS=<folder>, it also saves
+// screenshots there.
 
 const SHOTS = process.env.SHOTS || null;
 const PHONE = { width: 390, height: 844 };
@@ -32,9 +34,12 @@ async function post(page, url, body) {
   );
 }
 
+// The Friends page, from the account menu.
 async function openFriends(page) {
   await (await accountButton(page, "Friends")).click();
-  return page.getByRole("dialog", { name: "Friends" });
+  const friendsPage = page.locator(".fp-page");
+  await expect(friendsPage.getByRole("heading", { name: "Your friends." })).toBeVisible();
+  return friendsPage;
 }
 
 test("a group shares a recipe on its shelf; a member plans it, cooks it and keeps it", async ({ browser }) => {
@@ -103,13 +108,19 @@ test("a group shares a recipe on its shelf; a member plans it, cooks it and keep
   await b.keyboard.press("Escape");
   const mine = (await (await b.request.get("/api/recipes")).json()).filter((r) => !r.isPlaceholder);
   expect(mine).toMatchObject([{ title: "Tourtière", onShelf: true, inCookbook: false }]);
+  // He puts it on tonight's supper, so "I cooked this" marks that meal.
+  await b.request.post("/api/planner", { data: { recipeId: mine[0].id, weekStart: thisMonday(), dayOfWeek: todayIndex(), mealType: "dinner" } });
+  await b.reload();
+  await b.getByRole("button", { name: "Recipes", exact: true }).first().click();
+  await b.locator(".rv2-tabs").getByRole("button", { name: /^From friends/ }).click();
+  await b.getByRole("button", { name: "The cousins" }).click();
   await expect(b.getByRole("button", { name: /^Cookbook/ })).toContainText("0");
 
   // He cooks it: the finished view asks "Did you like it?"; Yes keeps it in his Cookbook.
   await shelfCard.getByRole("button", { name: /Tourtière/ }).click();
   await b.getByRole("button", { name: "Start cooking" }).click();
   await b.getByRole("button", { name: "I cooked this" }).click();
-  const liked = b.locator(".ck-liked");
+  const liked = b.locator(".ck-liked", { hasText: "Did you like it?" });
   await expect(liked).toContainText("Tourtière was shared in The cousins");
   await liked.scrollIntoViewIfNeeded();
   await shot(b, "g6-did-you-like-it");
@@ -118,6 +129,38 @@ test("a group shares a recipe on its shelf; a member plans it, cooks it and keep
   await expect
     .poll(async () => (await (await b.request.get("/api/recipes")).json()).filter((r) => !r.isPlaceholder).map((r) => [r.onShelf, r.inCookbook]))
     .toEqual([[false, true]]);
+
+  // Then, once: may friends see when he cooks their recipes? Yes.
+  const ask = b.locator(".ck-ask-cooking");
+  await expect(ask).toContainText("Marie would see that you cooked Tourtière");
+  await ask.scrollIntoViewIfNeeded();
+  await shot(b, "f4-ask-once");
+  await ask.getByRole("button", { name: "Yes, let them see" }).click();
+  await expect(ask).toContainText("Friends will see when you cook their recipes.");
+  // Not now (his Inventory stays as it was): the meal is marked cooked.
+  await b.getByRole("button", { name: "No leftovers" }).click();
+  await b.getByRole("button", { name: "Not now" }).click();
+  await expect.poll(async () => (await (await b.request.get(`/api/planner?week=${thisMonday()}`)).json()).some((e) => e.cookedAt)).toBe(true);
+
+  // Marie's Friends page: Sam cooked her Tourtière, and he kept it.
+  await a.keyboard.press("Escape");
+  await a.reload();
+  friends = await openFriends(a);
+  const lately = friends.locator(".fp-list").first();
+  await expect(lately).toContainText("Sam cooked your Tourtière");
+  await expect(lately).toContainText("Kept it in their Cookbook");
+  await expect(friends.locator(".fp-tile", { hasText: "Tourtière" })).toContainText("Cooked 1×");
+  await shot(a, "f1-friends-page");
+  if (SHOTS) await a.screenshot({ path: `${SHOTS}/f1b-friends-page-whole.png`, fullPage: true });
+  await friends.getByRole("button", { name: "Open Sam" }).click();
+  await expect(friends.getByRole("heading", { name: "Sam", exact: true })).toBeVisible();
+  await expect(friends).toContainText("Your recipes Sam cooked");
+  await expect(friends.locator(".fp-list").first()).toContainText("Tourtière");
+  await shot(a, "f2-friend");
+  await friends.getByRole("button", { name: "The cousins" }).click();
+  await expect(friends.getByRole("heading", { name: "The cousins", exact: true })).toBeVisible();
+  await expect(friends.locator(".group-shelf-card", { hasText: "Tourtière" })).toContainText("Sam cooked it");
+  await shot(a, "f3-group");
 
   await one.close();
   await two.close();

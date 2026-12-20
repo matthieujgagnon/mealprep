@@ -86,8 +86,49 @@ function LikedCard({ recipe, onKeep }) {
   );
 }
 
+// The Friends page's one question (asked once, the first time you cook a friend's recipe): may the
+// friend who shared a recipe see when you cook it? Until answered, nobody sees it (lib/friendsPage.js
+// on the server). Either answer can be changed on the Friends page.
+function AskCookingCard({ recipe, onAnswer }) {
+  const [state, setState] = useState("ask"); // "ask" | "yes" | "no"
+  const name = recipe.sharedByName || t("sharing.someone");
+  async function answer(yes) {
+    try {
+      await onAnswer(yes);
+      setState(yes ? "yes" : "no");
+    } catch {
+      setState("ask");
+    }
+  }
+  return (
+    <section className="ck-liked ck-ask-cooking" aria-label={t("sharing.hub.ask.title")}>
+      <h2 className="ck-liked-title">{t("sharing.hub.ask.title")}</h2>
+      {state === "ask" ? (
+        <>
+          <p className="ck-liked-text">{t("sharing.hub.ask.text", { name, title: recipe.title })}</p>
+          <div className="ck-liked-actions">
+            <button type="button" className="share-send" onClick={() => answer(true)}>
+              {t("sharing.hub.ask.yes")}
+            </button>
+            <button type="button" className="share-send quiet" onClick={() => answer(false)}>
+              {t("sharing.hub.ask.no")}
+            </button>
+          </div>
+          <small className="ck-ask-foot">{t("sharing.hub.ask.foot")}</small>
+        </>
+      ) : (
+        <p className="ck-liked-text" role="status">
+          {t(state === "yes" ? "sharing.hub.ask.savedYes" : "sharing.hub.ask.savedNo")}
+        </p>
+      )}
+    </section>
+  );
+}
+
 export function CookedView({ recipe, servings, variant, mealType, userId, rows, shelfName, shelfIds, portionsStart, actions, onClose, onBackToStep1 }) {
   const isPhone = useIsPhone();
+  // Kept from when the view opened, so the question stays to show its answer.
+  const [askCooking] = useState(() => actions.askShowCooking);
   const { theme, dark, toggle } = useTheme();
   const places = useLeftoverPlaces(recipe);
   const [lf, setLf] = useState("active"); // "active" | "added" | "none"
@@ -217,6 +258,7 @@ export function CookedView({ recipe, servings, variant, mealType, userId, rows, 
           />
         </div>
         {recipe.onShelf && actions.keepFromShelf && <LikedCard recipe={recipe} onKeep={actions.keepFromShelf} />}
+        {recipe.sharedById && askCooking && <AskCookingCard recipe={recipe} onAnswer={askCooking} />}
         {screen && onBackToStep1 && (
           <button type="button" className="ck-back riso-press" onClick={onBackToStep1}>
             ← {t("cookMode.backToStep1")}
@@ -285,6 +327,8 @@ export function CookedViewHost({
   linkMeals,
   showToast,
   onRecipeUpdated,
+  showCooking = true,
+  onShowCooking,
   onClosed,
 }) {
   const session = useRef({});
@@ -363,6 +407,8 @@ export function CookedViewHost({
     },
     undoInventory: () => undoInventory(),
     undoAll: () => undoAll(),
+    // The Friends page's one question, only while it has never been answered (null).
+    askShowCooking: showCooking === null && onShowCooking ? (yes) => onShowCooking(yes) : null,
     // "Did you like it?" Yes: the shelf copy goes into the Cookbook.
     async keepFromShelf() {
       onRecipeUpdated?.(await api.updateRecipe(recipe.id, { inCookbook: true, onShelf: false }));

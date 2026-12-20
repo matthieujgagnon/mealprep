@@ -10,9 +10,9 @@ import { Popup } from "./RisoControls.jsx";
 //   ShareSheet    the recipe card's ⋯ "Share with a friend": your friends, each with Send, then a
 //                 link to send by text, another app or a copy. The friend always gets a COPY; your
 //                 recipe never changes. Saving a link's copy is what makes two people friends.
-//   FriendsSheet  the account menu's Friends: invites to groups (Join / No thanks), your groups
-//                 (Invite, Leave, + New group), then your friends (Remove, asked once; the copies
-//                 stay) and an invite link with no recipe.
+// The Friends page (components/FriendsPage.jsx) uses the pieces exported here: the link buttons,
+// the initials, and the groups part (invites to Join / No thanks, your groups with Invite and Leave,
+// + New group).
 // Groups (server routes/groups.js): the share sheet lists them first; a recipe shared to a group
 // sits on its shelf (Recipes' From friends tab, components/GroupShelf.jsx) until each member
 // takes their own copy.
@@ -20,7 +20,7 @@ import { Popup } from "./RisoControls.jsx";
 
 // The link buttons: Messages (sms:), More apps (the phone's share sheet, where there is one) and
 // Copy link. The link itself is made on the first tap and kept while the sheet is open.
-function LinkButtons({ makeLink, messageFor, onToast }) {
+export function LinkButtons({ makeLink, messageFor, onToast }) {
   const [url, setUrl] = useState(null);
   const [copied, setCopied] = useState(false);
   const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
@@ -82,7 +82,7 @@ function LinkButtons({ makeLink, messageFor, onToast }) {
   );
 }
 
-function Initial({ name }) {
+export function Initial({ name }) {
   return (
     <span className="share-friend-initial" aria-hidden="true">
       {(name || "?").trim().charAt(0).toUpperCase()}
@@ -230,103 +230,9 @@ export function ShareSheet({ recipe, onClose, onToast }) {
   );
 }
 
-function sinceLabel(iso) {
+export function sinceLabel(iso) {
   const date = new Date(iso);
   return date.toLocaleDateString(getLang() === "fr" ? "fr-CA" : "en-CA", { month: "long", year: "numeric" });
-}
-
-export function FriendsSheet({ onClose, onToast }) {
-  const isPhone = useIsPhone();
-  const [friends, setFriends] = useState(null);
-  const [failed, setFailed] = useState(false);
-  const [asking, setAsking] = useState(null); // the friend whose Remove is being asked
-
-  useEffect(() => {
-    let live = true;
-    api
-      .friends()
-      .then((list) => live && setFriends(list))
-      .catch(() => {
-        if (!live) return;
-        setFailed(true);
-        setFriends([]);
-      });
-    return () => {
-      live = false;
-    };
-  }, []);
-
-  async function remove(friend) {
-    const name = friend.name || t("sharing.someone");
-    setAsking(null);
-    try {
-      await api.removeFriend(friend.id);
-      setFriends((list) => list.filter((f) => f.id !== friend.id));
-      onToast?.(t("sharing.friends.removed", { name }));
-    } catch {
-      onToast?.(t("sharing.friends.removeFailed"));
-    }
-  }
-
-  return (
-    <Popup label={t("sharing.friends.title")} onClose={onClose} isPhone={isPhone} narrow>
-      <div className="share-sheet">
-        <header className="share-head">
-          <h2 className="share-title">{t("sharing.friends.title")}</h2>
-          <p className="share-intro">{t("sharing.friends.intro")}</p>
-        </header>
-
-        <GroupsSection friends={friends || []} onToast={onToast} />
-
-        <section className="share-section" aria-label={t("sharing.friendsHeading")}>
-          <h3 className="share-kicker">{t("sharing.friendsHeading")}</h3>
-          {friends === null ? (
-            <p className="share-note">{t("sharing.loading")}</p>
-          ) : failed ? (
-            <p className="share-note">{t("sharing.friends.loadFailed")}</p>
-          ) : friends.length === 0 ? (
-            <p className="share-note">{t("sharing.friends.empty")}</p>
-          ) : (
-            <ul className="share-friends">
-              {friends.map((f) => {
-                const name = f.name || t("sharing.someone");
-                return (
-                  <li key={f.id} className="share-friend">
-                    <Initial name={name} />
-                    <span className="share-friend-text">
-                      <span className="share-friend-name">{name}</span>
-                      <small className="share-friend-since">{t("sharing.friends.since", { date: sinceLabel(f.since) })}</small>
-                    </span>
-                    {asking === f.id ? (
-                      <span className="share-confirm" role="group" aria-label={t("sharing.friends.confirmRemove", { name })}>
-                        <button type="button" className="share-send danger" onClick={() => remove(f)}>
-                          {t("sharing.friends.confirmYes")}
-                        </button>
-                        <button type="button" className="share-send quiet" onClick={() => setAsking(null)}>
-                          {t("sharing.friends.cancel")}
-                        </button>
-                      </span>
-                    ) : (
-                      <button type="button" className="share-send quiet" onClick={() => setAsking(f.id)}>
-                        {t("sharing.friends.remove")}
-                      </button>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
-
-        <section className="share-section" aria-label={t("sharing.friends.inviteHeading")}>
-          <h3 className="share-kicker">{t("sharing.friends.inviteHeading")}</h3>
-          <LinkButtons makeLink={() => api.makeShareLink(null)} messageFor={(url) => t("sharing.inviteMessage", { url })} onToast={onToast} />
-        </section>
-
-        <p className="share-foot">{t("sharing.footnote")}</p>
-      </div>
-    </Popup>
-  );
 }
 
 const COLOURS = ["pink", "blue", "yellow", "green", "orange"];
@@ -420,7 +326,7 @@ function NewGroupForm({ friends, onMade, onCancel, onToast }) {
 }
 
 // One of your groups: who is in it, Invite (friends to tick, and the group's link) and Leave.
-function GroupRow({ group, friends, onChanged, onToast }) {
+export function GroupRow({ group, friends, onChanged, onOpen, onToast }) {
   const [open, setOpen] = useState(null); // null | "invite" | "leave"
   const [picked, setPicked] = useState(() => new Set());
   const inGroup = new Set([...group.members, ...group.invited].map((m) => m.id));
@@ -453,7 +359,13 @@ function GroupRow({ group, friends, onChanged, onToast }) {
       <div className="share-friend">
         <GroupDot colour={group.colour} name={group.name} />
         <span className="share-friend-text">
-          <span className="share-friend-name">{group.name}</span>
+          {onOpen ? (
+            <button type="button" className="share-friend-name group-open" onClick={onOpen}>
+              {group.name}
+            </button>
+          ) : (
+            <span className="share-friend-name">{group.name}</span>
+          )}
           <small className="share-friend-since">
             {names}
             {group.invited.length > 0 ? ` · ${t("sharing.groups.waiting", { count: group.invited.length })}` : ""}
@@ -496,18 +408,11 @@ function GroupRow({ group, friends, onChanged, onToast }) {
   );
 }
 
-// Friends' groups part: invites first, then your groups, then + New group.
-function GroupsSection({ friends, onToast }) {
-  const [groups, setGroups] = useState(null);
+// The Friends page's groups part: invites first, then your groups (tap a name to open it), then
+// + New group. `groups` is GET /api/groups; `onChanged` loads it again.
+export function GroupsSection({ friends, groups, onChanged, onOpenGroup, onToast }) {
   const [making, setMaking] = useState(false);
-
-  function load() {
-    api
-      .groups()
-      .then(setGroups)
-      .catch(() => setGroups([]));
-  }
-  useEffect(load, []);
+  const load = onChanged;
 
   async function answer(group, yes) {
     try {
@@ -547,7 +452,7 @@ function GroupsSection({ friends, onToast }) {
       {mine.length > 0 && (
         <ul className="share-friends">
           {mine.map((g) => (
-            <GroupRow key={g.id} group={g} friends={friends} onChanged={load} onToast={onToast} />
+            <GroupRow key={g.id} group={g} friends={friends} onChanged={load} onOpen={onOpenGroup ? () => onOpenGroup(g.id) : null} onToast={onToast} />
           ))}
         </ul>
       )}
