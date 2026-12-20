@@ -127,14 +127,15 @@ test("a share link gives a friend their own copy, and makes them friends", async
   await expect(sheet2.getByRole("button", { name: "Sent ✓" })).toBeDisabled();
   await shot(a, "5-share-sheet-with-friend");
 
-  // Friends, from the account menu: Sam, and Remove asks once.
+  // Friends, from the account menu, is the Friends page: Sam, and on his screen Remove asks once.
   await a.keyboard.press("Escape");
   await a.keyboard.press("Escape");
   await (await accountButton(a, "Friends")).click();
-  const friends = a.getByRole("dialog", { name: "Friends" });
-  await expect(friends.locator(".share-friend")).toContainText("Sam");
+  const friends = a.locator(".fp-page");
+  await expect(friends.getByRole("button", { name: "Open Sam" })).toBeVisible();
   await shot(a, "6-friends");
-  await friends.getByRole("button", { name: "Remove" }).click();
+  await friends.getByRole("button", { name: "Open Sam" }).click();
+  await friends.getByRole("button", { name: "Remove Sam as a friend" }).click();
   await expect(friends.getByRole("button", { name: "Yes, remove" })).toBeVisible();
 
   await sender.close();
@@ -154,8 +155,8 @@ test("From friends is always a tab: empty, it says how to start and Invite a fri
   await page.locator(".rv2-friends-empty").scrollIntoViewIfNeeded();
   await shot(page, "7-friends-tab-empty");
   await page.locator(".rv2-friends-empty").getByRole("button", { name: "Invite a friend" }).click();
-  await expect(page.getByRole("dialog", { name: "Friends" })).toBeVisible();
-  await shot(page, "8-friends-sheet-from-tab");
+  await expect(page.locator(".fp-page").getByRole("heading", { name: "Your friends." })).toBeVisible();
+  await shot(page, "8-friends-page-from-tab");
 });
 
 test("the account menu's From friends tab switch hides the empty tab, and keeps the choice", async ({ page }) => {

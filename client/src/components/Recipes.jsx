@@ -533,6 +533,13 @@ export function Recipes({
         )}
       </div>
 
+      {/* From friends: the Friends page (who cooked what, your groups). */}
+      {!searching && shownTab === "friends" && onOpenFriends && (tabCounts.friends > 0 || groups.length > 0) && (
+        <button type="button" className="riso-btn rv2-friends-page" onClick={onOpenFriends}>
+          {t("sharing.hub.openPage")}
+        </button>
+      )}
+
       {/* From friends: the copies sent to you, or a group's shelf (one chip each). */}
       {!searching && shownTab === "friends" && groups.length > 0 && (
         <div className="rv2-chips group-chips" role="group" aria-label={t("sharing.groups.kicker")}>

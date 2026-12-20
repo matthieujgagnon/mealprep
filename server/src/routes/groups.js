@@ -4,6 +4,7 @@ import { fail } from "../lib/i18n.js";
 import { recordUsage } from "../lib/usage.js";
 import { copyRecipeTo, friendName } from "../lib/sharing.js";
 import { serializeRecipe } from "./recipes.js";
+import { shelfCooking } from "../lib/friendsPage.js";
 
 // Friend groups (design: the "Cookbook | Sharing with friends" canvas, G1-G4). Mounted at
 // /api/groups behind requireAuth. The sharing rules (lib/sharing.js) hold here too:
@@ -129,7 +130,7 @@ groupsRouter.delete("/:id/membership", async (req, res) => {
 
 // The shelf card of a share: the sender's recipe as it is now (title, a web photo, times, meal
 // types), who put it there, and what the person already did with it (their copy, if any).
-function shelfCard(share, me, copy) {
+function shelfCard(share, me, copy, cooking = {}) {
   const r = share.recipe;
   const photo = r.photoUrl && /^https?:\/\//.test(r.photoUrl) ? r.photoUrl : null;
   return {
@@ -148,6 +149,10 @@ function shelfCard(share, me, copy) {
       ingredientCount: r.ingredients.length,
     },
     copy: copy ? { id: copy.id, inCookbook: copy.inCookbook, onShelf: copy.onShelf } : null,
+    // Who cooked it (lib/friendsPage.js): on your own recipe, the members whose cooking shows; on a
+    // friend's, when you cooked your copy.
+    cookedBy: share.senderId === me ? cooking.cookedBy || [] : [],
+    iCookedAt: share.senderId === me ? null : cooking.iCookedAt || null,
   };
 }
 
@@ -165,7 +170,8 @@ groupsRouter.get("/:id/shelf", async (req, res) => {
     select: { id: true, sharedSourceId: true, inCookbook: true, onShelf: true },
   });
   const copyOf = new Map(copies.map((c) => [c.sharedSourceId, c]));
-  res.json(shares.map((s) => shelfCard(s, req.userId, copyOf.get(s.recipeId))));
+  const cooking = await shelfCooking(req.userId, shares);
+  res.json(shares.map((s) => shelfCard(s, req.userId, copyOf.get(s.recipeId), cooking[s.recipeId])));
 });
 
 // POST /api/groups/:id/shelf { recipeId } - put one of your recipes on the group's shelf.

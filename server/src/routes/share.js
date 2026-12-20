@@ -5,6 +5,7 @@ import { requireAuth } from "../lib/auth.js";
 import { recordUsage } from "../lib/usage.js";
 import { copyRecipeTo, friendName, linkExpiry, newToken, pairOf, previewOf } from "../lib/sharing.js";
 import { serializeRecipe } from "./recipes.js";
+import { buildFriendDetail, buildFriendsPage, cookingFacts } from "../lib/friendsPage.js";
 
 // Sharing recipes with friends (lib/sharing.js has the rules). Two routers:
 //  - /api/share: share links. Making one and saving one need a session; looking at one does not,
@@ -121,6 +122,29 @@ friendsRouter.get("/", async (req, res) => {
       })
       .filter(Boolean),
   );
+});
+
+// GET /api/friends/page - the Friends page (lib/friendsPage.js): { showCooking, cooksThisMonth,
+// lately, cookedMine, notCookedYet, friends }. The groups come from GET /api/groups.
+friendsRouter.get("/page", async (req, res) => {
+  const me = await prisma.user.findUnique({ where: { id: req.userId }, select: { showCooking: true } });
+  const page = buildFriendsPage(await cookingFacts(req.userId));
+  res.json({ showCooking: me?.showCooking ?? null, ...page });
+});
+
+// GET /api/friends/:id - one friend's screen (lib/friendsPage.js buildFriendDetail). 404 when
+// they are not your friend.
+friendsRouter.get("/:id", async (req, res) => {
+  const friendId = String(req.params.id);
+  if (!(await areFriends(req.userId, friendId))) return res.status(404).json(fail(req, "share.notFriends"));
+  const mine = await prisma.groupMember.findMany({ where: { userId: req.userId, status: "member" }, select: { groupId: true } });
+  const both = await prisma.groupMember.findMany({
+    where: { userId: friendId, status: "member", groupId: { in: mine.map((m) => m.groupId) } },
+    include: { group: { select: { id: true, name: true, colour: true } } },
+  });
+  const detail = buildFriendDetail(await cookingFacts(req.userId), friendId, both.map((b) => b.group));
+  if (!detail) return res.status(404).json(fail(req, "share.notFriends"));
+  res.json(detail);
 });
 
 // DELETE /api/friends/:id - no longer friends (either of you can). Recipes already shared stay.

@@ -68,7 +68,7 @@ import { linkedMeal } from "./lib/linkedMeal.js";
 import { StoreConfetti } from "./components/StoreModeParts.jsx";
 import { TRASH_ID } from "./components/TrashZone.jsx";
 import { PRIVACY_PATH } from "./components/PrivacyPage.jsx";
-import { FriendsSheet } from "./components/ShareSheet.jsx";
+import { FriendsPage } from "./components/FriendsPage.jsx";
 import { SHARE_SAVED_KEY } from "./components/SharePage.jsx";
 import { FirstOpen } from "./components/FirstOpen.jsx";
 import { greetName } from "./lib/greetName.js";
@@ -958,7 +958,6 @@ export default function App({ user, onLogout }) {
   }
   const [pickup, setPickup] = useState(user.pickup);
   const [pickupOpen, setPickupOpen] = useState(false);
-  const [friendsOpen, setFriendsOpen] = useState(false); // the account menu's Friends (components/ShareSheet.jsx)
   async function savePickup(next) {
     const saved = await api.savePickup(next);
     setPickup(saved.pickup);
@@ -974,10 +973,18 @@ export default function App({ user, onLogout }) {
   // (it is not a page). Admin, the Feedback inbox and Stats are only offered to an
   // admin (`user.isAdmin`, from the server); the server still checks every
   // /api/admin call itself.
+  // The Friends page's "Friends can see when I cook their recipes" (null = never asked): asked once
+  // in the finished view after cooking a friend's recipe, and switched on the Friends page.
+  const [showCooking, setShowCooking] = useState(user.showCooking ?? null);
+  async function saveShowCooking(yes) {
+    await api.saveShowCooking(yes);
+    setShowCooking(yes);
+  }
+
   const accountActions = [
     { id: "fillKitchen", group: "kitchen", icon: "fridge", label: t("firstOpen.menu"), onSelect: () => setFirstOpen("pick") },
     { id: "pickupDays", group: "kitchen", icon: "calendar", label: t("pickup.menu"), onSelect: () => setPickupOpen(true) },
-    { id: "friends", group: "kitchen", icon: "person", label: t("sharing.friends.menu"), onSelect: () => setFriendsOpen(true) },
+    { id: "friends", group: "kitchen", icon: "person", label: t("sharing.friends.menu"), current: tab === "friends", onSelect: () => goToTab("friends") },
     ...(examplesAction ? [{ ...examplesAction, group: "kitchen", icon: "sparkle" }] : []),
     { id: "help", group: "help", icon: "help", label: t("app.help"), current: tab === "help", onSelect: () => goToTab("help") },
     { id: "feedback", group: "help", icon: "message", label: t("feedback.menu"), onSelect: () => openFeedback() },
@@ -1918,6 +1925,17 @@ export default function App({ user, onLogout }) {
         )}
 
         {tab === "help" && <Help isAdmin={user.isAdmin} />}
+        {tab === "friends" && (
+          <FriendsPage
+            recipes={recipes}
+            onBack={() => goToTab("collection")}
+            onOpenRecipe={openRecipeCard}
+            onTaken={(recipe) => (recipes.some((r) => r.id === recipe.id) ? handleRecipeUpdated(recipe) : handleImported(recipe))}
+            onPlan={(recipe) => recipe && requestPlan(recipe)}
+            onShowCookingChange={setShowCooking}
+            onToast={showToast}
+          />
+        )}
         {tab === "admin" && (
           <Admin user={user} onHome={() => goToTab("home")} onOpenStats={() => goToTab("stats")} names={nameSaver} onToast={showToast} />
         )}
@@ -2074,7 +2092,7 @@ export default function App({ user, onLogout }) {
             protein={recipeProtein}
             onProteinChange={setRecipeProtein}
             onSelectRecipe={openRecipeCard}
-            onOpenFriends={() => setFriendsOpen(true)}
+            onOpenFriends={() => goToTab("friends")}
             showFriendsTab={friendsTab}
             onImported={handleImported}
             onRecipeUpdated={handleRecipeUpdated}
@@ -2227,7 +2245,6 @@ export default function App({ user, onLogout }) {
           />
         )}
         {pickupOpen && pickup && <PickupDays pickup={pickup} onSave={savePickup} onClose={() => setPickupOpen(false)} />}
-        {friendsOpen && <FriendsSheet onClose={() => setFriendsOpen(false)} onToast={showToast} />}
         {stillGood && !firstOpen && <StillGood checks={stillGood} onDone={finishStillGood} />}
         {binNight && !stillGood && !firstOpen && <BinNight rows={binNight.rows} bins={binNight.bins} fixes={binFixes} onFix={fixBin} onDone={finishBinNight} />}
         {firstOpen && (
@@ -2252,6 +2269,8 @@ export default function App({ user, onLogout }) {
           linkMeals={linkLeftoverMeals}
           showToast={showToast}
           onRecipeUpdated={handleRecipeUpdated}
+          showCooking={showCooking}
+          onShowCooking={saveShowCooking}
           onClosed={handleCookedClosed}
         />
         {burst && (

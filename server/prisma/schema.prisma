@@ -32,6 +32,7 @@ model User {
   // recorded in UsageEvent while it is off.
   shareUsage   Boolean     @default(false)
   friendsTab   Boolean     @default(true) // whether Recipes shows From friends while it is empty (account menu switch); it always shows once it holds something
+  showCooking  Boolean? // whether the friend who shared a recipe may see when this person cooks it (the Friends page): null until asked once (after "I cooked this" on a friend's recipe), and null counts as no
   shareUsageAt DateTime? // when shareUsage was last switched on or off
   // On from signup until the person picks how to start on the welcome screen (fill my kitchen,
   // look around with examples, or start empty): POST /api/auth/welcome. Off for older accounts.
