@@ -57,3 +57,22 @@ savingsRouter.post("/", async (req, res) => {
   const trip = await prisma.savingsTrip.create({ data: { userId: req.userId, items, total } });
   res.status(201).json(shape(trip));
 });
+
+// GET /api/savings/month?since=ISO - the rest of Home's monthly report, from
+// `since` (the start of the month in the person's own time zone, sent by the
+// client, like the trips it sums by month): meals cooked ("I cooked this" on
+// a planned meal, not a planned leftover eaten), and foods that left Inventory
+// used up or tossed. Examples never count as the person's own activity.
+savingsRouter.get("/month", async (req, res) => {
+  const since = new Date(String(req.query.since || ""));
+  const oldest = Date.now() - 40 * 24 * 60 * 60 * 1000;
+  if (Number.isNaN(since.getTime()) || since.getTime() < oldest || since.getTime() > Date.now()) {
+    return res.status(400).json(fail(req, "required", { fields: "since" }));
+  }
+  const [cooked, used] = await Promise.all([
+    prisma.plannerEntry.count({ where: { userId: req.userId, isExample: false, isLeftover: false, leftoverItemId: null, cookedAt: { gte: since } } }),
+    prisma.pantryConsumptionLog.groupBy({ by: ["action"], where: { userId: req.userId, createdAt: { gte: since } }, _count: { _all: true } }),
+  ]);
+  const count = (action) => used.find((u) => u.action === action)?._count._all || 0;
+  res.json({ cooked, usedUp: count("consumed"), tossed: count("wasted") });
+});

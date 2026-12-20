@@ -5,11 +5,10 @@ import { groceryCore } from "../lib/groceryDedupe.js";
 import { invalidateGroceryShared } from "../lib/groceryCache.js";
 import { refreshDeals, useDeals } from "../lib/dealsStore.js";
 import { useGroceryToBuy } from "../lib/groceryToBuy.js";
-import { compareStores } from "../lib/storeCompare.js";
 import { quebecDay } from "../lib/quebecDay.js";
-import { StoreCompare, useComparePrices } from "./StoreCompare.jsx";
+import { StoreCompare } from "./StoreCompare.jsx";
 import { applySplit } from "../lib/applySplit.js";
-import { SavingsHistorySheet, monthName, useSavingsSummary } from "./Savings.jsx";
+import { SavingsScoreboard } from "./Savings.jsx";
 import { itemSaving } from "../lib/savings.js";
 import {
   brandOf,
@@ -39,7 +38,7 @@ import { CookFromDeals } from "./CookFromDeals.jsx";
 import { useIsPhone } from "../hooks/useIsPhone.js";
 import { colorOfStore, readStoreColors, textOn } from "../lib/storeColors.js";
 import { flyerUrl, merchantMatches } from "../lib/flyerLinks.js";
-import { dict, getLang, locale, t, tx } from "../i18n/index.js";
+import { dict, getLang, t, tx } from "../i18n/index.js";
 import { formatDate, formatDayRange, formatMoney, formatMonthDay, formatNumber, formatShortDay, localizePrice } from "../i18n/format.js";
 
 const ENDS_SOON_DAYS = 2;
@@ -1471,69 +1470,6 @@ function FlyerSettingsPanel({ settings, importing, onImport, onSettingsSaved, on
   );
 }
 
-// The green strip at the top: what the app saved you this month (the savings
-// total, lib/savings.js; "Every trip ›" opens each trip), the last trip, and
-// what your grocery list costs this week at its cheapest store, with a way
-// into Compare my list.
-function FlyersSavingsStrip({ items, deals, onCompare }) {
-  const prices = useComparePrices();
-  const savings = useSavingsSummary();
-  const [history, setHistory] = useState(false);
-  const result = useMemo(
-    () => (prices && items.length ? compareStores(items.map((i) => ({ key: i.key, name: i.name, parts: i.parts })), { deals, lastSeen: prices.lastSeen, quebec: prices.quebec }) : null),
-    [items, deals, prices],
-  );
-  const best = result?.best ? result.stores.find((s) => s.store === result.best) : null;
-  const hasList = Boolean(result && result.stores.length);
-  if (!savings.loaded && !hasList) return null;
-  // A list total is only worth showing when it covers the whole list;
-  // otherwise the box just invites a comparison.
-  const whole = best && best.priced === items.length;
-  const now = new Date();
-  const last = savings.lastTrip;
-  return (
-    <section className="riso-flyers-strip" aria-label={t("flyers.stripAria")}>
-      <div className="riso-flyers-strip-cell">
-        <span className="riso-flyers-strip-kicker">{t("savings.kickerMonth", { month: monthName(now).toUpperCase() })}</span>
-        {savings.any ? (
-          <span className="riso-flyers-strip-amount">{formatMoney(savings.month)}</span>
-        ) : (
-          <span className="riso-flyers-strip-note">{t("savings.none")}</span>
-        )}
-        {savings.any && (
-          <button type="button" className="riso-flyers-strip-pill" onClick={() => setHistory(true)}>
-            {t("savings.everyTrip")}
-          </button>
-        )}
-      </div>
-      <div className="riso-flyers-strip-minis">
-        {last && (
-          <div className="riso-flyers-strip-mini">
-            <span>{t("savings.lastTrip", { day: new Date(last.createdAt).toLocaleDateString(locale(), { weekday: "short" }) })}</span>
-            <b>{formatMoney(last.total)}</b>
-          </div>
-        )}
-        {hasList && (
-          <div className="riso-flyers-strip-mini">
-            <span>{t("savings.listNow")}</span>
-            {whole ? (
-              <b>
-                {formatMoney(best.total)} <small>{t("flyers.stripAt", { store: best.store })}</small>
-              </b>
-            ) : (
-              <b>{t("flyers.stripItems", { count: items.length })}</b>
-            )}
-            <button type="button" className="riso-flyers-strip-link" onClick={onCompare}>
-              {t("flyers.stripCompare")}
-            </button>
-          </div>
-        )}
-      </div>
-      {history && <SavingsHistorySheet onClose={() => setHistory(false)} />}
-    </section>
-  );
-}
-
 // The one quiet line under the title: where the flyers come from and the
 // last import (a failed import says so in red).
 function ImportLine({ settings }) {
@@ -1853,8 +1789,6 @@ export function FlyerDeals({
         </p>
       )}
 
-      <FlyersSavingsStrip items={listItems} deals={runningDeals} onCompare={() => pickView("compare")} />
-
       <div className="riso-flyers-viewbar">
         <Segmented options={FLYER_VIEWS} value={view} onChange={pickView} ariaLabel={t("flyers.viewAria")} />
         {view === "deals" && (
@@ -1980,6 +1914,8 @@ export function FlyerDeals({
           )}
         </>
       )}
+
+      <SavingsScoreboard />
 
       {detailDeal && (
         <DealDetailModal

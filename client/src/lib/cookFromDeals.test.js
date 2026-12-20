@@ -66,3 +66,19 @@ describe("cookFromDeals", () => {
     expect(week.saleCount).toBe(3);
   });
 });
+
+describe("what the deals save", () => {
+  it("adds up each meal's sale items against their regular price, and the week counts a shared deal once", () => {
+    const { recipes, deals: rows } = cookFromDeals([eggRoll, chowMein], deals, kitchen(), { plannedIds: new Set(["a", "b"]) });
+    expect(rows.find((r) => r.deal.id === 2).saves).toBe(7); // shrimp 29.99 -> 22.99
+    expect(recipes.find((r) => r.recipe.id === "a").saves).toBe(7.4); // shrimp 7.00 + cabbage 0.40
+    expect(recipes.find((r) => r.recipe.id === "b").saves).toBe(1.4); // pork 1.00 + cabbage 0.40
+    expect(weekFromDeals(recipes).saves).toBe(8.4); // cabbage once
+  });
+
+  it("claims nothing for a deal that is only under Quebec's average", () => {
+    const noReg = deal(9, "Shrimp", "Super C", 22.99, null, { plateKind: "protein", baseline: { pct: -20 } }); // only under Quebec's average: worth a look, but no money saved
+    const { recipes } = cookFromDeals([chowMein], [noReg], kitchen());
+    expect(recipes[0].saves).toBe(0);
+  });
+});

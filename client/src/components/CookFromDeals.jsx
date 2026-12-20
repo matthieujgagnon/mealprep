@@ -6,7 +6,7 @@ import { dealName, dealSavings } from "../lib/flyerIngredients.js";
 import { useIngredientNames } from "../lib/ingredientDisplay.js";
 import { isPreparedRecipe, recipeSlotCaption, recipeTotalMinutes } from "../lib/mealSlots.js";
 import { cardCaption } from "../lib/photoCard.js";
-import { formatList, localizePrice } from "../i18n/format.js";
+import { formatList, formatMoney, localizePrice } from "../i18n/format.js";
 import { t } from "../i18n/index.js";
 
 // Flyers' "Cook from the deals" view (Matt, Dec 16 2026; mockup "Cookbook | For
@@ -21,6 +21,9 @@ import { t } from "../i18n/index.js";
 //     list by themselves, as for any planned meal.
 //   3 Your week: once a meal here is planned, a bar sums them up and opens
 //     the grocery list.
+//   The savings show where you choose (Matt, Dec 20 2026: prove the app is
+//   worth it before you shop): "Save $X" on a deal, "Saves about $X" on a
+//   meal and in Your week, the savings total's own count (dealSaves).
 //
 //   recipes, kitchen  the shown recipes and the Inventory matcher's kitchen
 //   deals             this week's running deals
@@ -54,7 +57,7 @@ export function CookFromDeals({ recipes, kitchen, deals, plannedIds, onPlan, onO
           <span className="cook-hint">{t("flyers.cook.dealsHint")}</span>
         </div>
         <div className="cook-deals">
-          {dealTiles.map(({ deal, recipeIds }) => {
+          {dealTiles.map(({ deal, recipeIds, saves }) => {
             const saving = dealSavings(deal);
             const on = picked === deal.id;
             return (
@@ -74,6 +77,11 @@ export function CookFromDeals({ recipes, kitchen, deals, plannedIds, onPlan, onO
                 <span className="cook-deal-meta">
                   {deal.store} · <span className="cook-uses">{t("flyers.cook.inRecipes", { count: recipeIds.length })}</span>
                 </span>
+                {saves > 0 && (
+                  <span className="cook-save">
+                    {t(deal.unitBasis === "lb" ? "flyers.cook.saveLb" : "flyers.cook.save", { amount: formatMoney(saves) })}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -133,6 +141,7 @@ export function CookFromDeals({ recipes, kitchen, deals, plannedIds, onPlan, onO
                     </button>
                   ))}
                 </div>
+                {row.saves > 0 && <span className="cook-save cook-card-save">{t("flyers.cook.savesAbout", { amount: formatMoney(row.saves) })}</span>}
                 <div className="cook-foot">
                   <span className="cook-stores">
                     {row.stores.length === 1 ? t("flyers.cook.allAt", { store: row.stores[0] }) : formatList(row.stores)}
@@ -157,6 +166,12 @@ export function CookFromDeals({ recipes, kitchen, deals, plannedIds, onPlan, onO
           <strong>{t("flyers.cook.weekTitle")}</strong>
           <span className="cook-week-text">
             {t("flyers.cook.weekPlanned", { count: week.planned.length })} · {t("flyers.cook.weekSales", { count: week.saleCount, stores: formatList(week.stores) })}
+            {week.saves > 0 && (
+              <>
+                {" · "}
+                <b className="cook-week-save">{t("flyers.cook.weekSaves", { amount: formatMoney(week.saves) })}</b>
+              </>
+            )}
           </span>
           <button type="button" className="riso-btn cook-week-btn" onClick={() => onOpenGrocery?.()}>
             {t("flyers.cook.openList")}

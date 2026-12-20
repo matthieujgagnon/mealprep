@@ -79,11 +79,14 @@ test("Flyers opens on Cook from the deals: the deals your meals use, then the me
   await expect(page.locator(".cook")).not.toContainText("Chocolate Lava Cakes");
   await expect(cards.first().locator(".cook-cap")).toHaveText(/4 of 14 on sale/i);
   await expect(cards.first().locator(".cook-stores")).toHaveText("All at Super C");
+  // Honey $3.00 + shrimp $7.00 + cabbage $0.40 (1 lb) + green onions $0.70 off their regular prices.
+  await expect(cards.first().locator(".cook-card-save")).toHaveText("Saves about $11.10 vs regular prices");
 
   // Deals: only what a meal uses (no toothpaste), proteins first.
   const tiles = page.locator(".cook-deal");
   await expect(page.locator(".cook-deals")).not.toContainText("Toothpaste");
   await expect(tiles.filter({ hasText: "Green cabbage" })).toContainText("in 3 recipes");
+  await expect(tiles.filter({ hasText: "Green cabbage" }).locator(".cook-save")).toHaveText("Save $0.40/lb");
 
   if (shotDir) await page.screenshot({ path: `${shotDir}/cook-computer.png`, fullPage: true });
 
@@ -103,6 +106,7 @@ test("Flyers opens on Cook from the deals: the deals your meals use, then the me
   await expect(cards.filter({ hasText: "Honey-Garlic Shrimp Chow Mein" }).getByRole("button", { name: "✓ Planned" })).toBeVisible();
   await expect(page.locator(".cook-week")).toContainText("1 meal planned from the deals");
   await expect(page.locator(".cook-week")).toContainText("4 sale items at Super C");
+  await expect(page.locator(".cook-week-save")).toHaveText("saves about $11.10");
 
   if (shotDir) await page.screenshot({ path: `${shotDir}/cook-planned.png`, fullPage: false });
 

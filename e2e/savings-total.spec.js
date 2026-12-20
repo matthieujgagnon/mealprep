@@ -50,9 +50,12 @@ for (const [label, viewport] of [
     await seed(page, email);
     await page.reload();
 
-    // Before any trip, Flyers' strip says where savings will show.
+    // Before any trip, Flyers' scoreboard says where savings will show, and Home has no report yet.
     await page.locator(".tabs .tab").nth(5).click();
-    await expect(page.locator(".riso-flyers-strip")).toContainText("Your savings show here after your first Done shopping");
+    await expect(page.locator(".riso-savings-board")).toContainText("Your savings show here after your first Done shopping");
+    await page.locator(".tabs .tab").nth(0).click();
+    await expect(page.locator(".riso-home-grocery")).toBeVisible();
+    await expect(page.locator(".riso-month-report")).toHaveCount(0);
 
     await page.locator(".tabs .tab").nth(4).click();
     await expect(box(page, "Chicken breast")).toBeVisible();
@@ -83,11 +86,14 @@ for (const [label, viewport] of [
     // Kept on the server: a reload still has it.
     await page.reload();
     await page.locator(".tabs .tab").nth(5).click();
-    const strip = page.locator(".riso-flyers-strip");
-    await expect(strip.locator(".riso-flyers-strip-amount")).toHaveText("$1.65");
-    await expect(strip).toContainText("Last trip");
-    await page.screenshot({ path: `test-results/savings-flyers-${viewport.width}.png` });
-    await strip.getByRole("button", { name: "Every trip ›" }).click();
+    const board = page.locator(".riso-savings-board");
+    await expect(board.locator(".riso-savings-board-amount")).toHaveText("$1.65");
+    await expect(board.locator(".riso-savings-board-line")).toHaveText(/^in \w+, over 1 trip$/);
+    await expect(board.locator(".riso-savings-board-wins li")).toHaveCount(1);
+    await expect(board.locator(".riso-savings-board-wins li")).toContainText("Chicken breast · Maxi");
+    await board.scrollIntoViewIfNeeded();
+    await board.screenshot({ path: `test-results/savings-flyers-${viewport.width}.png` });
+    await board.getByRole("button", { name: "Every trip ›" }).click();
     const history = page.getByRole("dialog", { name: "Saved with the app, every trip" });
     await expect(history.locator(".riso-savings-list li")).toHaveCount(1);
     await expect(history.locator(".riso-savings-list li")).toContainText("Maxi · 1 sale item");
@@ -97,11 +103,15 @@ for (const [label, viewport] of [
     if (await history.count()) await history.locator(".riso-popup-close, .riso-sheet-close").first().click().catch(() => {});
 
     await page.locator(".tabs .tab").nth(0).click();
-    const home = page.locator(".riso-home-savings");
-    await expect(home).toContainText("$1.65");
-    await home.scrollIntoViewIfNeeded();
-    await page.locator(".riso-home-grocery").screenshot({ path: `test-results/savings-home-${viewport.width}.png` });
-    await home.click();
+    const report = page.locator(".riso-month-report");
+    const tiles = report.locator(".riso-month-report-tile");
+    await expect(tiles.nth(0)).toContainText("$1.65");
+    await expect(tiles.nth(0)).toContainText("saved on sale items");
+    await expect(tiles.nth(1)).toContainText("0meals cooked at home");
+    await expect(tiles.nth(2)).toContainText("foods used up");
+    await report.scrollIntoViewIfNeeded();
+    await report.screenshot({ path: `test-results/savings-home-${viewport.width}.png` });
+    await tiles.nth(0).click();
     await expect(page.getByRole("dialog", { name: "Saved with the app, every trip" })).toBeVisible();
   });
 }
