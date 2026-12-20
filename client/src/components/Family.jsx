@@ -12,6 +12,7 @@ import { ConfirmDialog } from "./ConfirmDialog.jsx";
 import { RecipePhoto } from "./RecipePhoto.jsx";
 import { ExampleTag, Pill, SalePill } from "./RisoPills.jsx";
 import { HintStrip, Popup, Segmented } from "./RisoControls.jsx";
+import { FamilyKidMode } from "./FamilyKidMode.jsx";
 
 // Family vote, step 1 (design: the "Cookbook | Family Meal Voting" canvas, page "Updated design
 // (Dec 20)"; rules: lib/family.js; server: routes/family.js). One screen on the owner's account:
@@ -57,6 +58,7 @@ export function Family({ user, recipes, deals, isPhone, onToast, onOpenRecipe, o
   const [dayPickerFor, setDayPickerFor] = useState(null);
   const [adding, setAdding] = useState(false);
   const [managing, setManaging] = useState(false);
+  const [kidMode, setKidMode] = useState(false);
 
   useEffect(() => {
     let stale = false;
@@ -191,6 +193,9 @@ export function Family({ user, recipes, deals, isPhone, onToast, onOpenRecipe, o
           onChange={(n) => save(() => api.familyWeek(weekStart, n))}
           options={Array.from({ length: PICKS_MAX - PICKS_MIN + 1 }, (_, i) => ({ id: PICKS_MIN + i, label: String(PICKS_MIN + i) }))}
         />
+        <button type="button" className="fam-btn ink" onClick={() => setKidMode(true)}>
+          {t("family.kid.open")}
+        </button>
         <button type="button" className="fam-btn" onClick={() => setManaging(true)}>
           {t("family.manage")} · {members.length}
         </button>
@@ -219,6 +224,35 @@ export function Family({ user, recipes, deals, isPhone, onToast, onOpenRecipe, o
           </div>
         ))}
       </div>
+    </section>
+  );
+
+  const ideas = (data?.nominations ?? []).filter((n) => n.status === "suggested");
+  const kidIdeas = isParent && ideas.length > 0 && (
+    <section className="fam-ideas">
+      <h3>{t("family.ideasTitle")}</h3>
+      <p className="fam-hint">{t("family.ideasWaiting", { count: ideas.length })}</p>
+      <ul>
+        {ideas.map((n) => (
+          <li key={n.id} className="fam-idea">
+            <button type="button" className="fam-flyer-photo" onClick={() => onOpenRecipe(n.recipe)}>
+              <RecipePhoto src={photoOf(n.recipe)} alt="" />
+            </button>
+            <div className="fam-flyer-body">
+              <strong>{n.recipe.title}</strong>
+              <span className="fam-label">{t("family.ideaFrom", { name: byId.get(n.addedById)?.name ?? "?" })}</span>
+              <span className="fam-idea-actions">
+                <button type="button" className="fam-btn ink" onClick={() => save(() => api.familyNomination(n.id, { status: "ballot" }))}>
+                  {t("family.ideaAdd")}
+                </button>
+                <button type="button" className="fam-btn" onClick={() => save(() => api.familyNomination(n.id, { status: "declined" }))}>
+                  {t("family.ideaDecline")}
+                </button>
+              </span>
+            </div>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 
@@ -439,6 +473,7 @@ export function Family({ user, recipes, deals, isPhone, onToast, onOpenRecipe, o
       <div className="fam-layout">
         {(!isPhone || phoneTab === "ballot") && (
           <div className="fam-main">
+            {kidIdeas}
             {flyers}
             {ballot}
           </div>
@@ -446,6 +481,7 @@ export function Family({ user, recipes, deals, isPhone, onToast, onOpenRecipe, o
         {(!isPhone || phoneTab === "week") && side}
       </div>
       {adding && <AddMeal recipes={recipes} onBallot={onBallot} isParent={isParent} isPhone={isPhone} onClose={() => setAdding(false)} onPick={(r, asParent) => nominate(r, asParent)} />}
+      {kidMode && <FamilyKidMode data={data} weekStart={weekStart} recipes={recipes} onData={setData} onExit={() => setKidMode(false)} onToast={onToast} />}
       {managing && <ManageFamily members={members} isPhone={isPhone} onClose={() => setManaging(false)} save={save} weekStart={weekStart} />}
     </main>
   );

@@ -2,7 +2,7 @@ import { Router } from "express";
 import { prisma } from "../lib/prisma.js";
 import { fail } from "../lib/i18n.js";
 import { mondayKey } from "../lib/plannedDates.js";
-import { MEMBER_COLOURS, NAME_MAX, ROLES, clampPicks, cleanDiets } from "../../../client/src/lib/family.js";
+import { KID_IDEAS_PER_WEEK, MEMBER_COLOURS, NAME_MAX, ROLES, clampPicks, cleanDiets, ideasLeft } from "../../../client/src/lib/family.js";
 
 // Family vote, step 1 (rules: client/src/lib/family.js; design: the "Cookbook | Family Meal Voting"
 // canvas). Mounted at /api/family behind requireAuth and, for now, requireAdmin (not shown to
@@ -144,8 +144,10 @@ familyRouter.patch("/week", async (req, res) => {
   res.json(await screen(req.userId, weekStart));
 });
 
-// POST /api/family/nominations { weekStart, recipeId, parentsPick?, addedById? } - put one of the
-// owner's recipes on the ballot. Already there: it only becomes a parents' pick if asked.
+// POST /api/family/nominations { weekStart, recipeId, parentsPick?, addedById?, suggest? } - put one of
+// the owner's recipes on the ballot. Already there: it only becomes a parents' pick if asked.
+// With suggest (Kid mode's "Suggest a meal"), it waits for a parent instead ("suggested"), and the
+// kid (addedById) must have an idea left this week (KID_IDEAS_PER_WEEK).
 familyRouter.post("/nominations", async (req, res) => {
   const weekStart = weekKey(req);
   if (!weekStart) return res.status(400).json(fail(req, "required", { fields: "weekStart" }));
@@ -153,11 +155,17 @@ familyRouter.post("/nominations", async (req, res) => {
   if (!recipe) return res.status(404).json(fail(req, "family.ownRecipe"));
   const week = await weekOf(req.userId, weekStart);
   const adder = typeof req.body.addedById === "string" ? await ownMember(req.userId, req.body.addedById) : null;
-  const parentsPick = req.body.parentsPick === true;
+  const suggest = req.body.suggest === true;
+  if (suggest) {
+    if (!adder) return res.status(404).json(fail(req, "family.notFound"));
+    const mine = await prisma.familyNomination.findMany({ where: { weekId: week.id, addedById: adder.id }, select: { addedById: true } });
+    if (ideasLeft(adder.id, mine) <= 0) return res.status(400).json(fail(req, "family.ideasUsed", { count: KID_IDEAS_PER_WEEK }));
+  }
+  const parentsPick = !suggest && req.body.parentsPick === true;
   await prisma.familyNomination.upsert({
     where: { weekId_recipeId: { weekId: week.id, recipeId: recipe.id } },
-    update: parentsPick ? { parentsPick: true } : {},
-    create: { weekId: week.id, recipeId: recipe.id, parentsPick, addedById: adder?.id ?? null },
+    update: parentsPick ? { parentsPick: true, status: "ballot" } : {},
+    create: { weekId: week.id, recipeId: recipe.id, parentsPick, addedById: adder?.id ?? null, status: suggest ? "suggested" : "ballot" },
   });
   res.status(201).json(await screen(req.userId, weekStart));
 });
@@ -166,13 +174,21 @@ async function ownNomination(userId, id) {
   return prisma.familyNomination.findFirst({ where: { id, week: { ownerId: userId } }, include: { week: true } });
 }
 
-// PATCH /api/family/nominations/:id { vetoed?, parentsPick? } - a veto keeps the meal on the
-// ballot, crossed out, and takes back its day.
+// PATCH /api/family/nominations/:id { vetoed?, parentsPick?, status? } - a veto keeps the meal on
+// the ballot, crossed out, and takes back its day. status "ballot" adds a kid's idea to the ballot,
+// "declined" is "Not this week" (the idea stays counted, off the ballot).
 familyRouter.patch("/nominations/:id", async (req, res) => {
   const n = await ownNomination(req.userId, req.params.id);
   if (!n) return res.status(404).json(fail(req, "family.notFound"));
   const data = {};
   if (typeof req.body.parentsPick === "boolean") data.parentsPick = req.body.parentsPick;
+  if (req.body.status === "ballot" || req.body.status === "declined") {
+    data.status = req.body.status;
+    if (req.body.status === "declined") {
+      data.approvedDay = null;
+      await prisma.familyVote.deleteMany({ where: { nominationId: n.id } });
+    }
+  }
   if (typeof req.body.vetoed === "boolean") {
     data.vetoed = req.body.vetoed;
     if (req.body.vetoed) data.approvedDay = null;
@@ -199,7 +215,7 @@ familyRouter.put("/votes", async (req, res) => {
   const week = await weekOf(req.userId, weekStart);
   const ranking = [...new Set(Array.isArray(req.body.ranking) ? req.body.ranking.filter((id) => typeof id === "string") : [])];
   if (ranking.length > week.picksEach) return res.status(400).json(fail(req, "family.tooManyPicks"));
-  const ok = await prisma.familyNomination.findMany({ where: { weekId: week.id, id: { in: ranking }, vetoed: false }, select: { id: true } });
+  const ok = await prisma.familyNomination.findMany({ where: { weekId: week.id, id: { in: ranking }, vetoed: false, status: "ballot" }, select: { id: true } });
   const valid = new Set(ok.map((n) => n.id));
   const rows = ranking.filter((id) => valid.has(id)).map((nominationId, i) => ({ weekId: week.id, memberId: member.id, nominationId, rank: i + 1 }));
   await prisma.$transaction([
@@ -231,7 +247,7 @@ familyRouter.post("/nominations/:id/approve", async (req, res) => {
   if (!n) return res.status(404).json(fail(req, "family.notFound"));
   const day = req.body.dayOfWeek;
   if (!isDay(day)) return res.status(400).json(fail(req, "family.dayInvalid"));
-  await prisma.familyNomination.update({ where: { id: n.id }, data: { approvedDay: day, vetoed: false } });
+  await prisma.familyNomination.update({ where: { id: n.id }, data: { approvedDay: day, vetoed: false, status: "ballot" } });
   res.json(await screen(req.userId, n.week.weekStart));
 });
 

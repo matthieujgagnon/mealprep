@@ -14,7 +14,7 @@ const serverEnv = {
   // e2e/ingredient-name-edits.spec.js, e2e/ingredient-matcher.spec.js and e2e/stats.spec.js log in as
   // (and one with no account).
   ADMIN_EMAILS:
-    "e2e-admin@example.com, e2e-unclaimed@example.com, e2e-reset-admin@example.com, e2e-feedback-admin@example.com, e2e-feedback-admin-menu@example.com, e2e-feedback-admin-fr@example.com, e2e-links-admin@example.com, e2e-names-admin@example.com, e2e-name-edits-admin@example.com, e2e-matcher-admin@example.com, e2e-stats-admin@example.com, e2e-family-admin@example.com",
+    "e2e-admin@example.com, e2e-unclaimed@example.com, e2e-reset-admin@example.com, e2e-feedback-admin@example.com, e2e-feedback-admin-menu@example.com, e2e-feedback-admin-fr@example.com, e2e-links-admin@example.com, e2e-names-admin@example.com, e2e-name-edits-admin@example.com, e2e-matcher-admin@example.com, e2e-stats-admin@example.com, e2e-family-admin@example.com, e2e-kidmode-admin@example.com",
   // No email goes to Matt about feedback in the tests (FEEDBACK_EMAIL_TO unset).
   FEEDBACK_EMAIL_TO: "",
   // Email is never set up in the tests (nothing is ever sent), whatever the

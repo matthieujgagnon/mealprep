@@ -33951,6 +33951,67 @@ button.bn-pill {
 .fam-page .fam-diet-on, .fam-pop .fam-diet-on { background: var(--fam-red-tint, #ffe1dc); border-color: #b3261e; color: #b3261e; box-shadow: none; }
 .fam-pop { --fam-red: #b3261e; --fam-red-tint: #ffe1dc; }
 
+/* ---------- Family vote: Kid mode (components/FamilyKidMode.jsx; design: "Cookbook | Family Meal
+   Voting", page "Kid mode (proposal, Dec 20)"). Covers the whole app; big faces and photos. ---------- */
+.kid-mode { position: fixed; inset: 0; z-index: 1200; overflow-y: auto; background: var(--riso-canvas); color: var(--riso-ink); font-family: var(--riso-font-body); --fam-orange: #ff8a3d; --fam-teal: #7fd6cf; --fam-lilac: #b9a7ff; --fam-tan: #d9b98c; --fam-coral: #ff9e80; }
+.kid-inner { max-width: 760px; margin: 0 auto; padding: 18px 18px 150px; display: flex; flex-direction: column; gap: 14px; }
+.kid-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.kid-who { display: inline-flex; align-items: center; gap: 10px; background: none; border: 0; padding: 4px; font: 700 17px var(--riso-font-body); color: var(--riso-ink); cursor: pointer; }
+.kid-mode .fam-dot { width: 36px; height: 36px; font-size: 15px; }
+.kid-mode .c-orange { background: var(--fam-orange); } .kid-mode .c-teal { background: var(--fam-teal); } .kid-mode .c-lilac { background: var(--fam-lilac); } .kid-mode .c-tan { background: var(--fam-tan); } .kid-mode .c-coral { background: var(--fam-coral); }
+.kid-exit { position: relative; overflow: hidden; border: 2px solid var(--riso-ink); border-radius: var(--riso-radius-pill); background: var(--riso-surface); padding: 8px 14px; font: 700 13px var(--riso-font-body); color: var(--riso-ink); cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }
+.kid-exit span:last-child { position: relative; }
+.kid-exit-fill { position: absolute; inset: 0; background: var(--riso-hot); transform: scaleX(0); transform-origin: left; }
+.kid-exit.holding .kid-exit-fill { transform: scaleX(1); transition: transform var(--hold) linear; }
+.kid-title { font: 800 40px/1 var(--riso-font-display); letter-spacing: -0.02em; margin: 6px 0 0; }
+.kid-title.sm { font-size: 30px; }
+.kid-lead { margin: 0; font-size: 16px; color: var(--riso-muted); }
+.kid-faces { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+.kid-face { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 20px 10px; background: var(--riso-surface); border: 3px solid var(--riso-ink); border-radius: 24px; cursor: pointer; color: var(--riso-ink); }
+.kid-face strong { font: 800 22px var(--riso-font-display); }
+.kid-face small { font: 600 11px var(--riso-font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--riso-muted); }
+.kid-face-big { width: 80px; height: 80px; border-radius: 50%; border: 3px solid var(--riso-ink); display: flex; align-items: center; justify-content: center; font: 800 34px var(--riso-font-display); color: #16181f; }
+.kid-face.done { opacity: 0.6; }
+.kid-tabs { display: flex; border: 2px solid var(--riso-ink); border-radius: var(--riso-radius-pill); overflow: hidden; }
+.kid-tabs button { flex: 1; padding: 11px; border: 0; background: var(--riso-surface); font: 700 15px var(--riso-font-body); color: var(--riso-ink); cursor: pointer; }
+.kid-tabs button.act { background: var(--riso-ink); color: var(--riso-surface); }
+.kid-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+.kid-meal { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 0 0 10px; background: var(--riso-surface); border: 3px solid var(--riso-ink); border-radius: 22px; overflow: hidden; text-align: left; cursor: pointer; color: var(--riso-ink); }
+.kid-meal-pic { display: block; width: 100%; height: 130px; background: var(--riso-soft); }
+.kid-meal-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.kid-meal-name { font: 800 17px/1.15 var(--riso-font-display); padding: 0 10px; }
+.kid-meal .fam-tag { margin-left: 10px; }
+.kid-meal.on { box-shadow: 5px 5px 0 var(--riso-hot); }
+.kid-meal:disabled { cursor: default; }
+.kid-meal.off { opacity: 0.55; }
+.kid-meal:disabled:not(.off):not(.on) { opacity: 0.7; }
+.kid-rank { position: absolute; top: 8px; left: 8px; width: 48px; height: 48px; border-radius: 50%; background: var(--riso-ink); color: var(--riso-surface); font: 800 24px var(--riso-font-display); display: flex; align-items: center; justify-content: center; border: 3px solid var(--riso-surface); transform: rotate(-6deg); }
+.kid-why { position: absolute; top: 8px; left: 8px; right: 8px; background: #ffe1dc; color: #8f1d16; font: 700 12px var(--riso-font-body); border-radius: 8px; padding: 4px 6px; text-align: center; }
+.kid-bar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--riso-canvas); border-top: 2px solid var(--riso-ink); padding: 12px 18px 18px; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.kid-slots { display: flex; gap: 10px; }
+.kid-slot { width: 44px; height: 44px; border-radius: 50%; border: 3px dashed var(--riso-ink); display: flex; align-items: center; justify-content: center; font: 800 18px var(--riso-font-display); }
+.kid-slot.full { border-style: solid; background: var(--riso-ink); color: var(--riso-surface); }
+.kid-go { width: 100%; max-width: 520px; background: var(--riso-ink); color: var(--riso-surface); border: 0; border-radius: var(--riso-radius-pill); padding: 16px; font: 800 19px var(--riso-font-display); box-shadow: 4px 4px 0 var(--riso-hot); cursor: pointer; }
+.kid-go:disabled { background: #cfc8b8; color: #4f4b43; box-shadow: none; cursor: default; }
+.kid-search { width: 100%; box-sizing: border-box; font-size: 16px; }
+.kid-mine { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.kid-mine li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; background: var(--riso-surface); border: 2px dashed var(--riso-ink); border-radius: 16px; font-weight: 600; }
+.kid-status { font: 700 10px var(--riso-font-mono); letter-spacing: 0.06em; text-transform: uppercase; padding: 3px 8px; border-radius: var(--riso-radius-pill); border: 1.5px solid var(--riso-ink); white-space: nowrap; }
+.kid-status.s-suggested { background: #fff3b0; color: #16181f; }
+.kid-status.s-ballot { background: var(--riso-ink); color: var(--riso-surface); }
+.kid-status.s-declined { background: var(--riso-surface); color: var(--riso-muted); }
+.kid-ask { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); width: min(520px, calc(100% - 24px)); box-sizing: border-box; background: var(--riso-surface); border: 3px solid var(--riso-ink); border-radius: 24px; padding: 16px; box-shadow: 6px 6px 0 var(--riso-ink); display: flex; flex-direction: column; gap: 10px; align-items: center; z-index: 2; }
+.kid-ask strong { font: 800 22px var(--riso-font-display); }
+.kid-ask p { margin: 0; color: var(--riso-muted); }
+.fam-ideas { padding: 16px 18px; background: var(--riso-surface); border: 2px solid var(--riso-ink); border-radius: var(--riso-radius-card); box-shadow: 4px 4px 0 var(--riso-hot); }
+.fam-ideas ul { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.fam-idea { display: flex; gap: 12px; align-items: center; }
+.fam-idea-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+@media (max-width: 600px) {
+  .kid-title { font-size: 32px; }
+  .kid-cards { grid-template-columns: 1fr 1fr; }
+  .kid-faces { grid-template-columns: 1fr 1fr; }
+}
 /* The Friends page, nicer (Dec 20): faces with their own colour, friend cards, From your friends,
    You shared, two columns on a computer. */
 .fp-face {

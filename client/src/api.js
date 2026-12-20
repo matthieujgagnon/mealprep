@@ -439,8 +439,8 @@ export const api = {
   familyUpdateMember: (id, body) => request(`/family/members/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(body) }),
   familyRemoveMember: (id) => request(`/family/members/${encodeURIComponent(id)}`, { method: "DELETE" }),
   familyWeek: (weekStart, picksEach) => request("/family/week", { method: "PATCH", body: JSON.stringify({ weekStart, picksEach }) }),
-  familyNominate: (weekStart, recipeId, { parentsPick = false, addedById = null } = {}) =>
-    request("/family/nominations", { method: "POST", body: JSON.stringify({ weekStart, recipeId, parentsPick, addedById }) }),
+  familyNominate: (weekStart, recipeId, { parentsPick = false, addedById = null, suggest = false } = {}) =>
+    request("/family/nominations", { method: "POST", body: JSON.stringify({ weekStart, recipeId, parentsPick, addedById, suggest }) }),
   familyNomination: (id, body) => request(`/family/nominations/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(body) }),
   familyRemoveNomination: (id) => request(`/family/nominations/${encodeURIComponent(id)}`, { method: "DELETE" }),
   familyVotes: (weekStart, memberId, ranking) => request("/family/votes", { method: "PUT", body: JSON.stringify({ weekStart, memberId, ranking }) }),

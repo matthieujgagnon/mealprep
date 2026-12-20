@@ -991,6 +991,10 @@ model FamilyNomination {
   recipe         Recipe     @relation(fields: [recipeId], references: [id], onDelete: Cascade)
   parentsPick    Boolean    @default(false)
   addedById      String? // the FamilyMember who added it (a plain id: the member may be removed)
+  // "ballot" | "suggested" | "declined". A kid's idea from Kid mode's "Suggest a meal" waits as
+  // "suggested" until a parent adds it to the ballot or says "Not this week" (declined). Only
+  // "ballot" meals can be ranked. Each kid has KID_IDEAS_PER_WEEK ideas a week (lib/family.js).
+  status         String     @default("ballot")
   vetoed         Boolean    @default(false)
   approvedDay    Int?
   createdAt      DateTime   @default(now())
