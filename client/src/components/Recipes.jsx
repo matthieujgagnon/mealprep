@@ -479,8 +479,8 @@ export function Recipes({
 
       <HintStrip
         userId={user.id}
-        screenKey="recipes-v6"
-        items={[t("recipes.d.hint1"), t("recipes.d.hint2"), t("recipes.d.hint3"), t("recipes.d.hint4")]}
+        screenKey="recipes-v7"
+        items={[t("recipes.d.hint1"), t("recipes.d.hint2"), t("recipes.d.hint3")]}
       />
 
       <div className="rv2-tabrow">

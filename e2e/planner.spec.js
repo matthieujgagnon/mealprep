@@ -319,11 +319,10 @@ test("there is no Fill button, no scroll-for-the-weekend button and no banner; t
   await expect(page.locator(".plg")).toContainText("Weekend");
   await expect(page.locator(".plg")).toContainText("Today");
 
-  // The how-it-works card is back, with five lines, and "Got it" hides it for good.
+  // The how-it-works card is back, with three short lines, and "Got it" hides it for good.
   const hint = page.locator(".riso-hint-strip");
-  await expect(hint.locator("li")).toHaveCount(5);
-  await expect(hint).toContainText("Click an empty slot: choose a recipe, a note or an empty card.");
-  await expect(hint).toContainText("The weekend (Fri eve + Sat–Sun) is changed with its tag");
+  await expect(hint.locator("li")).toHaveCount(3);
+  await expect(hint).toContainText("Tap an empty slot to add a recipe, a note or a meal you make up.");
   await hint.getByRole("button", { name: "Got it" }).click();
   await expect(hint).toHaveCount(0);
   await page.reload();

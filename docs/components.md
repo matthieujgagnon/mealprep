@@ -129,7 +129,7 @@ Used by: the recipe card's Plan (from every page; the picker opens above the car
 
 Props: `name`, `onDone`, `doneLabel` (the button once it has ended; Continue by default).
 
-Used by: the first open (`FirstOpen.jsx`): the 45-second startup video ("startup") is its first screen, and the welcome's "▶ Watch the 45-second tour" plays it again. Next: the "Watch how" clip of each screen.
+Used by: the first open (`FirstOpen.jsx`): the 45-second startup video ("startup") is its first screen, and the welcome's "▶ Watch the 45-second tour" plays it again; Home's Getting started card ("▶ Watch the 45-second tour", over a dimmed page, Close at the end). Next: the "Watch how" clip of each screen.
 
 ## Toast
 
@@ -340,6 +340,12 @@ What the app saved you, in dollars (design: the Savings Total Mockup Matt approv
 - **+ List** is `grocery.toggle` from `App.jsx` (`toggleGroceryItem(name, { dealId, onChanged })`): the item goes on the list with its flyer deal, and "✓ On list" tapped again takes it off with the shared Toast and its Undo. `onChanged` tells Home to read its grocery card again, after the add, the removal and the Undo. A second tap while one is saving is ignored.
 - **Photos** are `DealPhoto` (`components/FlyerDeals.jsx`) with `fill`: the flyer item's own photo, shown whole, or the striped paper with the kind's mark when it has none or won't load.
 - **States the mockup doesn't draw:** while the deals load, three quiet grey tiles (`aria-busy`); no flyer deals at all, one line (« Aucune aubaine… »); flyers but no protein on sale, one line; a failed load (`failed` in `lib/dealsStore.js`, the deals it already had stay), one line with Try again (`refreshDeals`).
+
+## Getting started card
+
+`GettingStarted` (`components/GettingStarted.jsx`, rules in `lib/gettingStarted.js`) is Home's first-steps card, under the greeting: four steps that tick themselves from what the person has done, never from examples (`isExample`) or placeholder recipes: food in Inventory, 3 of their own recipes (with "(1 of 3)" on the way), a meal planned (a "Nothing planned" marker does not count), and the Grocery tab opened once (`markGroceryOpened`, set by `App.jsx` when the tab opens, kept on this device). Each open step has a black Go pill to its tab; the foot has "▶ Watch the 45-second tour" (the shared `TourVideo`) and Hide. Hide is kept per person on this device through the hint strips' own store (`lib/hints.js`, key `getting-started`). The card goes away once all four are done. Do not build a second checklist for first steps: add a step to `GETTING_STARTED_STEPS`.
+
+Tests: `lib/gettingStarted.test.js`; `e2e/getting-started.spec.js`.
 
 ## Home's two screens
 

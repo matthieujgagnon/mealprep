@@ -8,6 +8,7 @@ import { isPreparedRecipe } from "../lib/mealSlots.js";
 import { useHomeFlickStop } from "../hooks/useHomeFlickStop.js";
 import { useMediaQuery } from "../hooks/useMediaQuery.js";
 import { daysUntil } from "../lib/pantryInventory.js";
+import { GettingStarted } from "./GettingStarted.jsx";
 import { RecipePhoto } from "./RecipePhoto.jsx";
 import { currentMealType, makeableNow, nextWeekNudge, toUseItems, useBarPct, useTone, useUpRecipeCounts } from "../lib/homeWeek.js";
 import { TOUCH_SCREEN, activeScreen, screensFit, scrollMode } from "../lib/homeScreens.js";
@@ -390,6 +391,14 @@ export function Home({
               </>
             )}
           </div>
+
+          <GettingStarted
+            user={user}
+            recipes={recipes}
+            pantryInventory={pantryInventory}
+            plannerEntries={[...plannerEntries, ...upcomingEntries]}
+            onNavigate={onNavigate}
+          />
 
           <div className="riso-home-top-row">
             <section className="riso-home-hero">
