@@ -2886,6 +2886,7 @@ export const en = {
     examples: "Look around first",
     examplesSub: "Start with example recipes and food.",
     empty: "Start empty",
+    watchTour: "▶ Watch the 45-second tour",
     later: "Do this later",
     pickTitle: "Tap what you",
     pickTitleAccent: "have.",
@@ -2898,6 +2899,18 @@ export const en = {
     add: { one: "Add {count} to my kitchen", other: "Add {count} to my kitchen" },
     added: { one: "{count} food added to your Inventory.", other: "{count} foods added to your Inventory." },
     failed: "Couldn't save that. Please try again.",
+  },
+  // The how-to video player (components/TourVideo.jsx) and its videos.
+  tour: {
+    skip: "Skip",
+    continue: "Continue",
+    replay: "Watch again",
+    play: "Play the video",
+    startup: {
+      label: "A 45-second tour of the app",
+      length: "45 seconds · no sound",
+      transcript: "Step 1: add what you have to your Inventory by tapping foods. Step 2: see what's on sale this week in your stores' flyers, and whether it's a real deal. Step 3: add a recipe by pasting a link from any recipe site. Step 4: plan it on your week. Step 5: your grocery list fills itself and skips what you already have. When you are done shopping, it all goes back to your Inventory. Start with your Inventory.",
+    },
   },
   // "Still good?": the check-in on open (components/StillGood.jsx).
   stillGood: {

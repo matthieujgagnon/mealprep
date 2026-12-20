@@ -34363,3 +34363,103 @@ button.bn-pill {
 .home-screen .riso-month-report {
   margin-top: 24px;
 }
+
+/* The how-to video player (<TourVideo>, components/TourVideo.jsx): the tall video in a card with
+   the app's ink outline and offset shadow, a round play button when it is paused, and a bar under
+   it (how long, or Watch again; Skip, or Continue once it has ended). The first open shows it full
+   screen (.fo-tour). */
+.tour {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+}
+
+.tour-frame {
+  position: relative;
+  width: min(100%, calc((100dvh - 120px) * 9 / 16));
+  aspect-ratio: 9 / 16;
+  border: 2.5px solid var(--riso-ink);
+  border-radius: 22px;
+  overflow: hidden;
+  background: var(--riso-canvas);
+  box-shadow: var(--riso-shadow-ready);
+}
+
+.tour-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  cursor: pointer;
+}
+
+.tour-play {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 72px;
+  height: 72px;
+  margin: -36px 0 0 -36px;
+  border: 2.5px solid var(--riso-ink);
+  border-radius: 50%;
+  background: var(--riso-accent);
+  color: var(--riso-on-accent);
+  box-shadow: var(--riso-shadow);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.tour-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: min(100%, calc((100dvh - 120px) * 9 / 16));
+}
+
+.tour-hint {
+  font: 500 11px var(--riso-font-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--riso-soft);
+}
+
+.tour-link {
+  border: 0;
+  background: none;
+  padding: 10px 0;
+  font: 600 15px var(--riso-font-body);
+  color: var(--riso-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.tour-next {
+  min-height: 44px;
+  padding: 0 22px;
+  border: 2px solid var(--riso-ink);
+  border-radius: 999px;
+  background: var(--riso-surface);
+  color: var(--riso-ink);
+  font: 700 15px var(--riso-font-body);
+  cursor: pointer;
+}
+
+.tour-next.on {
+  background: var(--riso-accent);
+  color: var(--riso-on-accent);
+  box-shadow: var(--riso-shadow);
+}
+
+.fo-tour .fo-page {
+  justify-content: center;
+  padding-bottom: 16px;
+}
+
+.fo-watch {
+  margin-top: -6px;
+}

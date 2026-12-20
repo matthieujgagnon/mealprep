@@ -2884,6 +2884,7 @@ export const fr = {
     examples: "Jeter un coup d'œil",
     examplesSub: "Commencer avec des recettes et des aliments d'exemple.",
     empty: "Commencer à vide",
+    watchTour: "▶ Voir la visite de 45 secondes",
     later: "Plus tard",
     pickTitle: "Touchez ce que vous",
     pickTitleAccent: "avez.",
@@ -2896,6 +2897,18 @@ export const fr = {
     add: { one: "Ajouter {count} à ma cuisine", other: "Ajouter {count} à ma cuisine" },
     added: { one: "{count} aliment ajouté à votre inventaire.", other: "{count} aliments ajoutés à votre inventaire." },
     failed: "Impossible d'enregistrer. Réessayez.",
+  },
+  // Le lecteur des vidéos d'aide (components/TourVideo.jsx) et ses vidéos.
+  tour: {
+    skip: "Passer",
+    continue: "Continuer",
+    replay: "Revoir",
+    play: "Lire la vidéo",
+    startup: {
+      label: "Une visite de l'application en 45 secondes",
+      length: "45 secondes · sans son",
+      transcript: "Étape 1 : ajoutez ce que vous avez à votre inventaire en touchant les aliments. Étape 2 : voyez ce qui est en rabais cette semaine dans les circulaires de vos magasins, et si c'est une vraie aubaine. Étape 3 : ajoutez une recette en collant un lien de n'importe quel site de recettes. Étape 4 : planifiez-la dans votre semaine. Étape 5 : votre liste d'épicerie se remplit seule et saute ce que vous avez déjà. Quand l'épicerie est faite, tout retourne dans votre inventaire. Commencez par votre inventaire.",
+    },
   },
   // "Still good?": the check-in on open (components/StillGood.jsx).
   stillGood: {

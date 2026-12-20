@@ -6,10 +6,13 @@ import { ingredientName } from "../lib/ingredientDisplay.js";
 import { dateFromDays, daysFromDate, fallbackDays } from "../lib/inventoryForm.js";
 import { KITCHEN_FIRST, KITCHEN_FOODS, KITCHEN_PLACES, kitchenKey } from "../lib/kitchenStart.js";
 import { ItemPhoto } from "./ItemPhoto.jsx";
+import { TourVideo } from "./TourVideo.jsx";
 
 // The first open, and "Fill my kitchen" (design: the "Cookbook | First open" canvas, the calm
-// version). One full-screen flow of two screens, over the app:
+// version). One full-screen flow of three screens, over the app:
 //
+//   tour     the 45-second startup video (TourVideo.jsx, "startup"): the first thing a new account
+//            sees. Skip or Continue goes to the welcome, which can play it again.
 //   welcome  "What's in your kitchen?": Fill my kitchen, Look around first (the examples), or
 //            Start empty. Shown once, to an account that has just signed up (`user.welcomePending`).
 //   pick     "Tap what you have.": Fridge, Freezer and Pantry tabs, a grid of food tiles (the
@@ -22,12 +25,13 @@ import { ItemPhoto } from "./ItemPhoto.jsx";
 // food goes in with the app's own use-by guess for where it is kept, the same suggestion the Add
 // item form shows; asking "still good?" when a guess gets close belongs to the expired check-in.
 //
-//   start      "welcome" (the first open) or "pick" (Fill my kitchen from the account menu)
+//   start      "welcome" (the first open, which starts with the tour) or "pick" (Fill my kitchen from
+//              the account menu)
 //   onChoose   the welcome's answer ("kitchen" | "examples" | "empty"), saved on the account
 //   addItem    adds one confirmed food to Inventory (App.jsx handleAddPantryItem)
 //   onClose    leaves the flow; `added` is how many foods went in
 export function FirstOpen({ start = "welcome", name, onChoose, addItem, onClose }) {
-  const [screen, setScreen] = useState(start);
+  const [screen, setScreen] = useState(start === "welcome" ? "tour" : start);
   const [busy, setBusy] = useState(false);
   const [place, setPlace] = useState(KITCHEN_PLACES[0]);
   const [picked, setPicked] = useState({}); // kitchenKey -> { place, name }
@@ -113,6 +117,8 @@ export function FirstOpen({ start = "welcome", name, onChoose, addItem, onClose 
   return (
     <div className={`riso-theme fo fo-${screen}`} role="dialog" aria-modal="true" aria-labelledby="fo-title">
       <div className="fo-page">
+        {screen === "tour" && <TourVideo name="startup" onDone={() => setScreen("welcome")} />}
+
         {screen === "welcome" && (
           <>
             <div className="fo-stickers" aria-hidden="true">
@@ -146,6 +152,9 @@ export function FirstOpen({ start = "welcome", name, onChoose, addItem, onClose 
               </button>
               <button type="button" className="fo-link" disabled={busy} onClick={() => choose("empty")}>
                 {t("firstOpen.empty")}
+              </button>
+              <button type="button" className="fo-link fo-watch" onClick={() => setScreen("tour")}>
+                {t("firstOpen.watchTour")}
               </button>
             </div>
           </>
