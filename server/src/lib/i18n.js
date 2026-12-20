@@ -68,6 +68,7 @@ const MESSAGES = {
       ownRecipe: "Pick one of your own recipes.",
       tooManyPicks: "That's more picks than this week allows.",
       dayInvalid: "Pick a day from Monday to Sunday.",
+      ideasUsed: "That's all {count} ideas for this week. Ask a parent.",
     },
     groups: {
       notFound: "That group doesn't exist, or you're not in it.",
@@ -295,6 +296,7 @@ const MESSAGES = {
       ownRecipe: "Choisissez une de vos recettes.",
       tooManyPicks: "C'est plus de choix que cette semaine le permet.",
       dayInvalid: "Choisissez un jour du lundi au dimanche.",
+      ideasUsed: "C'est tes {count} idées pour cette semaine. Demande à un parent.",
     },
     groups: {
       notFound: "Ce groupe n'existe pas, ou vous n'en faites pas partie.",

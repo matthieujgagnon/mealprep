@@ -133,6 +133,32 @@ describe.skipIf(!dbUp)("family vote (database)", () => {
     expect(r.data.nominations.find((n) => n.id === curryNom.id).approvedDay).toBeNull();
   });
 
+  it("a kid's idea waits for a parent, 2 a week; only ballot meals are ranked", async () => {
+    const extra = await Promise.all(
+      ["Pancakes", "Burgers", "Tacos"].map((title) => prisma.recipe.create({ data: { userId: owner.id, title, instructions: "[]", inCookbook: true } }))
+    );
+    const nextWeek = "2031-03-17";
+    let r = await call("/api/family/nominations", { method: "POST", body: { weekStart: nextWeek, recipeId: extra[0].id, addedById: kid.id, suggest: true } });
+    expect(r.status).toBe(201);
+    const idea = r.data.nominations.find((n) => n.recipe.title === "Pancakes");
+    expect(idea).toMatchObject({ status: "suggested", addedById: kid.id, parentsPick: false });
+    // Waiting ideas can't be ranked.
+    r = await call("/api/family/votes", { method: "PUT", body: { weekStart: nextWeek, memberId: kid.id, ranking: [idea.id] } });
+    expect(r.data.votes).toHaveLength(0);
+    r = await call("/api/family/nominations", { method: "POST", body: { weekStart: nextWeek, recipeId: extra[1].id, addedById: kid.id, suggest: true } });
+    expect(r.status).toBe(201);
+    r = await call("/api/family/nominations", { method: "POST", body: { weekStart: nextWeek, recipeId: extra[2].id, addedById: kid.id, suggest: true } });
+    expect(r.status).toBe(400); // 2 ideas a week
+    // A parent adds one, says not this week to the other.
+    const burgers = r.data?.nominations?.find?.((n) => n.recipe.title === "Burgers") ?? (await call(`/api/family?week=${nextWeek}`)).data.nominations.find((n) => n.recipe.title === "Burgers");
+    r = await call(`/api/family/nominations/${idea.id}`, { method: "PATCH", body: { status: "ballot" } });
+    expect(r.data.nominations.find((n) => n.id === idea.id).status).toBe("ballot");
+    r = await call(`/api/family/nominations/${burgers.id}`, { method: "PATCH", body: { status: "declined" } });
+    expect(r.data.nominations.find((n) => n.id === burgers.id).status).toBe("declined");
+    r = await call("/api/family/votes", { method: "PUT", body: { weekStart: nextWeek, memberId: kid.id, ranking: [idea.id, burgers.id] } });
+    expect(r.data.votes).toEqual([{ memberId: kid.id, nominationId: idea.id, rank: 1 }]);
+  });
+
   it("keeps another account out", async () => {
     as = other.id;
     expect((await call(`/api/family/members/${kid.id}`, { method: "PATCH", body: { name: "X" } })).status).toBe(404);

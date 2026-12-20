@@ -19,6 +19,17 @@ export const PICKS_MIN = 2;
 export const PICKS_MAX = 4;
 export const NAME_MAX = 30;
 export const DAYS = [0, 1, 2, 3, 4, 5, 6];
+// Kid mode's "Suggest a meal": each kid's ideas a week. An idea waits for a parent ("suggested")
+// until it goes on the ballot or gets "Not this week" ("declined"); either way it counts.
+export const KID_IDEAS_PER_WEEK = 2;
+export const NOMINATION_STATUSES = ["ballot", "suggested", "declined"];
+export const onBallot = (n) => (n?.status ?? "ballot") === "ballot";
+
+// How many ideas a kid has left this week: every meal they added counts, waiting, on the ballot or not.
+export function ideasLeft(memberId, nominations) {
+  const used = (nominations || []).filter((n) => n.addedById === memberId).length;
+  return Math.max(0, KID_IDEAS_PER_WEEK - used);
+}
 
 const isDay = (d) => Number.isInteger(d) && d >= 0 && d <= 6;
 
@@ -51,7 +62,7 @@ export function points(rank, picksEach) {
 // The ballot in order: most points first, then the parents' picks, then the oldest.
 // Each row: { ...nomination, points, voters: [{ memberId, rank }] }.
 export function tally(nominations, votes, picksEach) {
-  const rows = (nominations || []).map((n) => {
+  const rows = (nominations || []).filter(onBallot).map((n) => {
     const mine = (votes || []).filter((v) => v.nominationId === n.id).sort((a, b) => a.rank - b.rank);
     return {
       ...n,
@@ -59,7 +70,7 @@ export function tally(nominations, votes, picksEach) {
       voters: mine.map((v) => ({ memberId: v.memberId, rank: v.rank })),
     };
   });
-  const order = new Map((nominations || []).map((n, i) => [n.id, i]));
+  const order = new Map((nominations || []).filter(onBallot).map((n, i) => [n.id, i]));
   return rows.sort(
     (a, b) =>
       Number(!!a.vetoed) - Number(!!b.vetoed) ||

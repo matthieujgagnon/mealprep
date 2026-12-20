@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canEditAway, cleanDiets, clampPicks, homeByDay, points, portionsFor, rankingOf, tally, toggleRank } from "./family.js";
+import { canEditAway, cleanDiets, clampPicks, homeByDay, ideasLeft, points, portionsFor, rankingOf, tally, toggleRank } from "./family.js";
 import { breaksDiet, dietClashes } from "./familyDiet.js";
 
 describe("family vote rules", () => {
@@ -27,6 +27,13 @@ describe("family vote rules", () => {
     const rows = tally(noms, votes, 3);
     expect(rows.map((r) => [r.id, r.points])).toEqual([["d", 3], ["b", 1], ["a", 1], ["c", 0]]);
     expect(rankingOf("m1", votes)).toEqual(["d", "c"]);
+  });
+
+  it("leaves kids' waiting ideas off the ballot and counts each kid's ideas", () => {
+    const noms = [{ id: "a" }, { id: "b", status: "suggested", addedById: "k" }, { id: "c", status: "declined", addedById: "k" }];
+    expect(tally(noms, [], 3).map((r) => r.id)).toEqual(["a"]);
+    expect(ideasLeft("k", noms)).toBe(0);
+    expect(ideasLeft("other", noms)).toBe(2);
   });
 
   it("toggles a rank on and off, never past the limit", () => {
