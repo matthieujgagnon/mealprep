@@ -148,3 +148,18 @@ export function resetSavingsCache() {
   cache = null;
   loading = null;
 }
+
+// The month's biggest single savings, for Flyers' scoreboard: the `count`
+// items that saved the most across this month's trips, biggest first.
+// [{ name, store, saved, day }] (day = the trip's createdAt).
+export function biggestWins(monthTrips, count = 4) {
+  const items = [];
+  for (const trip of monthTrips || []) {
+    for (const item of trip.items || []) items.push({ name: item.name, store: item.store, saved: item.saved, day: trip.createdAt });
+  }
+  return items.sort((a, b) => b.saved - a.saved).slice(0, count);
+}
+
+// The first moment of this month in your own time zone (what Home's monthly
+// report asks the server to count from).
+export const monthStart = (now = new Date()) => new Date(now.getFullYear(), now.getMonth(), 1);

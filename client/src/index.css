@@ -29039,8 +29039,7 @@ body.no-select {
 }
 
 /* ---- Flyers revamp (Dec 2026, the "Flyers Revamp Mockup" Matt approved) ----
-   One quiet import line, a settings button for the import, a green strip with
-   the grocery list's cheapest store, the two views (This week's deals /
+   One quiet import line, a settings button for the import, a savings scoreboard at the bottom, the views (This week's deals /
    Compare my list), kind chips and photo deal cards. */
 .riso-flyers .riso-flyers-title {
   font-size: clamp(36px, 6vw, 56px);
@@ -29572,54 +29571,12 @@ body.no-select {
   }
 }
 
-.riso-flyers-strip {
-  display: flex;
-  background: var(--riso-green);
-  color: var(--riso-ink);
-  border: 2px solid var(--riso-ink);
-  border-radius: 24px;
-  box-shadow: var(--riso-shadow-lg);
-  overflow: hidden;
-}
 
-.riso-flyers-strip-cell {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 20px 24px;
-  min-width: 0;
-}
 
-.riso-flyers-strip-kicker {
-  font: 500 12px var(--riso-font-mono);
-  letter-spacing: 0.12em;
-}
 
-.riso-flyers-strip-amount {
-  font: 800 40px/1.05 var(--riso-font-display);
-  font-variant-numeric: tabular-nums;
-}
 
-.riso-flyers-strip-amount small {
-  font-size: 20px;
-  font-weight: 700;
-}
 
-.riso-flyers-strip-note {
-  font-size: 14px;
-}
 
-.riso-flyers-strip-link {
-  border: 0;
-  background: none;
-  padding: 0;
-  font: 700 14px var(--riso-font-body);
-  color: var(--riso-ink);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
 
 .riso-flyers-viewbar {
   display: flex;
@@ -29866,9 +29823,6 @@ body.no-select {
     border-right: 0;
     border-bottom: 2px solid var(--riso-ink);
   }
-  .riso-flyers-strip-amount {
-    font-size: 32px;
-  }
 }
 
 .riso-flyers .riso-flyer-controls .riso-flyer-search {
@@ -29877,9 +29831,6 @@ body.no-select {
   box-sizing: border-box;
 }
 
-.riso-flyers-strip-amount.small {
-  font-size: 30px;
-}
 
 @media (max-width: 700px) {
   .riso-flyers .riso-store-switch {
@@ -30071,126 +30022,178 @@ body.no-select {
 
 /* ---- Savings total (components/Savings.jsx, lib/savings.js) ---- */
 
-/* Flyers' strip: the month's total on the left, the last trip and the list's
-   cost in two white boxes beside it (under it on a phone). */
-.riso-flyers-strip {
-  flex-wrap: wrap;
-  align-items: stretch;
-}
-
-.riso-flyers-strip-cell {
-  flex: 1 1 260px;
-  align-items: flex-start;
-}
-
-.riso-flyers-strip-pill {
-  margin-top: 6px;
-  min-height: 40px;
-  padding: 0 16px;
-  font: 600 14px var(--riso-font-body);
-  color: var(--riso-ink-fixed, #16181f);
-  background: var(--riso-cream, #fffdf8);
-  border: 2px solid var(--riso-ink);
-  border-radius: 999px;
-  cursor: pointer;
-}
-
-.riso-flyers-strip-minis {
-  flex: 1 1 320px;
+/* Flyers' scoreboard at the bottom (SavingsScoreboard, Dec 20 2026, replaced
+   the green strip): the month, a bar for each month, the biggest wins. */
+.riso-savings-board {
+  margin-top: 36px;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 240px));
-  justify-content: end;
-  gap: 10px;
-  padding: 20px 24px 20px 0;
-  align-content: center;
+  grid-template-columns: minmax(220px, 1fr) minmax(220px, 1.2fr) minmax(240px, 1.3fr);
+  gap: 18px 32px;
+  padding: 22px 26px;
+  background: var(--riso-surface);
+  color: var(--riso-ink);
+  border: 2px solid var(--riso-ink);
+  border-radius: 24px;
+  box-shadow: var(--riso-shadow-lg);
 }
 
-.riso-flyers-strip-minis:empty {
-  display: none;
-}
-
-.riso-flyers-strip-mini {
+.riso-savings-board-main {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 10px 12px;
-  background: var(--riso-cream, #fffdf8);
-  color: var(--riso-ink-fixed, #16181f);
-  border: 2px solid var(--riso-ink);
-  border-radius: 14px;
-  min-width: 0;
+  align-items: flex-start;
+  gap: 6px;
 }
 
-.riso-flyers-strip-mini > span {
-  font-size: 13px;
-}
-
-.riso-flyers-strip-mini > b {
-  font: 800 22px/1.1 var(--riso-font-display);
+.riso-savings-board-amount {
+  font: 800 52px/1 var(--riso-font-display);
+  color: var(--riso-green-text);
   font-variant-numeric: tabular-nums;
 }
 
-.riso-flyers-strip-mini small {
-  font: 500 13px var(--riso-font-body);
+.riso-savings-board-line {
+  font: 600 15px var(--riso-font-body);
 }
 
-.riso-flyers-strip-mini .riso-flyers-strip-link {
-  align-self: flex-start;
+.riso-savings-board-note {
+  margin: 0;
+  font-size: 14px;
+  color: var(--riso-muted);
+}
+
+.riso-savings-board-btn {
+  margin-top: 6px;
+}
+
+.riso-savings-board .riso-savings-bar {
+  height: 150px;
+}
+
+.riso-savings-board-wins ul {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+}
+
+.riso-savings-board-wins li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1.5px dashed var(--riso-line, #d6cfbf);
+  font: 600 14px var(--riso-font-body);
+}
+
+.riso-savings-board-wins li small {
+  font-weight: 500;
+  color: var(--riso-muted);
+}
+
+.riso-savings-board-wins li b {
+  color: var(--riso-green-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.riso-savings-board-how {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 13px;
+  color: var(--riso-muted);
+}
+
+.riso-savings-board:not(:has(.riso-savings-months)) {
+  grid-template-columns: 1fr;
+}
+
+@media (max-width: 900px) {
+  .riso-savings-board {
+    grid-template-columns: 1fr;
+    padding: 18px;
+  }
+  .riso-savings-board-amount {
+    font-size: 42px;
+  }
+}
+
+/* Home's monthly report (MonthReport, Dec 20 2026): a green card with three
+   white number tiles. */
+.riso-month-report {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 24px;
+  background: var(--riso-green);
   color: var(--riso-ink-fixed, #16181f);
-  min-height: 32px;
+  border: 2px solid var(--riso-ink);
+  border-radius: 24px;
+  box-shadow: var(--riso-shadow-lg);
+}
+
+.riso-month-report-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.riso-month-report-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 14px 16px;
+  text-align: left;
+  font: inherit;
+  background: var(--riso-cream, #fffdf8);
+  color: var(--riso-ink-fixed, #16181f);
+  border: 2px solid var(--riso-ink);
+  border-radius: 16px;
+}
+
+button.riso-month-report-tile {
+  cursor: pointer;
+}
+
+.riso-month-report-tile b {
+  font: 800 34px/1 var(--riso-font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.riso-month-report-tile span {
+  font: 600 13px var(--riso-font-body);
+}
+
+.riso-month-report-tile small {
+  font: 600 12px var(--riso-font-body);
+  color: var(--riso-muted-fixed, #5a5d66);
 }
 
 @media (max-width: 700px) {
-  .riso-flyers-strip-cell {
-    padding: 16px 18px 6px;
+  .riso-month-report {
+    padding: 16px;
   }
-  .riso-flyers-strip-minis {
-    padding: 8px 18px 16px;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    justify-content: stretch;
+  .riso-month-report-tiles {
+    gap: 8px;
   }
-  .riso-flyers-strip-mini > b {
-    font-size: 18px;
+  .riso-month-report-tile {
+    padding: 10px;
+  }
+  .riso-month-report-tile b {
+    font-size: 26px;
   }
 }
 
-/* Home's grocery card: the month's savings under Open the list. */
-.riso-home-savings {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  width: 100%;
-  min-height: 56px;
-  padding: 10px 14px;
-  text-align: left;
-  color: var(--riso-ink-fixed, #16181f);
-  background: var(--riso-green);
-  border: 2px solid var(--riso-ink);
-  border-radius: 16px;
-  cursor: pointer;
-}
 
-.riso-home-savings-text {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  font-size: 13px;
-}
 
-.riso-home-savings-text b {
-  font: 800 24px/1.05 var(--riso-font-display);
-  font-variant-numeric: tabular-nums;
-}
 
-.riso-home-savings-more {
-  flex: none;
-  font: 600 13px var(--riso-font-body);
-  background: var(--riso-cream, #fffdf8);
-  border: 2px solid var(--riso-ink);
-  border-radius: 999px;
-  padding: 6px 12px;
-}
+
+
+
+
+
+
+
+
+
+
 
 /* The two sheets ("You saved", every trip). */
 .riso-savings-sheet {
@@ -33252,7 +33255,7 @@ button.bn-pill {
   font-family: var(--riso-font-body);
 }
 .fp-inner {
-  max-width: 640px;
+  max-width: 1160px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -33511,6 +33514,294 @@ button.bn-pill {
   align-self: flex-start;
   margin: 4px 0 8px;
 }
+
+/* ---- Flyers: Cook from the deals (components/CookFromDeals.jsx) ---- */
+.cook {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.cook.has-week {
+  padding-bottom: 150px;
+}
+.cook-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.cook-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.cook-head h2 {
+  margin: 0;
+  font: 800 22px var(--riso-font-display);
+}
+.cook-hint {
+  font: 600 13px var(--riso-font-display);
+  color: var(--riso-muted);
+}
+.cook-clear {
+  all: unset;
+  cursor: pointer;
+  font: 700 14px var(--riso-font-display);
+  color: var(--riso-accent);
+}
+.cook-deals {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 12px;
+}
+.cook-deal {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 10px;
+  background: var(--riso-surface);
+  border: 2px solid var(--riso-ink);
+  border-radius: 16px;
+  box-shadow: 3px 3px 0 var(--riso-ink);
+  color: var(--riso-ink);
+}
+.cook-deal.is-picked {
+  border-color: var(--riso-accent);
+  box-shadow: 4px 4px 0 var(--riso-accent);
+}
+.cook-deal:focus-visible {
+  outline: 3px solid var(--riso-accent);
+  outline-offset: 2px;
+}
+.cook-deal-photo {
+  position: relative;
+  display: block;
+  height: 72px;
+  border-radius: 10px;
+  border: 1.5px solid var(--riso-ink);
+  overflow: hidden;
+  background: #fff;
+  margin-bottom: 4px;
+}
+.cook-deal-off {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+}
+.cook-deal-price {
+  font: 800 18px var(--riso-font-display);
+}
+.cook-deal-name {
+  font: 700 13px var(--riso-font-display);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cook-deal-meta {
+  font: 500 12px var(--riso-font-display);
+  color: var(--riso-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cook-uses {
+  color: var(--riso-ink);
+  background: var(--riso-yellow);
+  border-radius: 5px;
+  padding: 0 5px;
+}
+.cook-more {
+  align-self: flex-start;
+}
+.cook-picked {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 20px;
+  background: color-mix(in srgb, var(--riso-green) 14%, var(--riso-surface));
+  border: 2px solid var(--riso-ink);
+  border-radius: 20px;
+  box-shadow: 4px 4px 0 var(--riso-ink);
+}
+.cook-picked-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font: 500 14px var(--riso-font-display);
+}
+.cook-picked-text strong {
+  font: 800 24px var(--riso-font-display);
+}
+.cook-picked-cap {
+  font: 500 11px var(--riso-font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--riso-muted);
+}
+.cook-recipes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+.cook-recipes .rpc-panel .rpc-open {
+  height: 180px;
+}
+.cook-card.is-planned {
+  outline: 3px solid var(--riso-accent);
+  outline-offset: -1px;
+}
+.cook-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px 14px;
+  border-top: 2px solid var(--riso-ink);
+  flex: 1;
+}
+.cook-cap {
+  font: 500 10px var(--riso-font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--riso-muted);
+}
+.cook-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.cook-chip {
+  all: unset;
+  cursor: pointer;
+  box-sizing: border-box;
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  border: 1.5px solid var(--riso-ink);
+  border-radius: 999px;
+  padding: 3px 9px;
+  background: var(--riso-surface);
+  font: 600 12px var(--riso-font-display);
+  white-space: nowrap;
+}
+.cook-chip b {
+  font: 800 12px var(--riso-font-display);
+}
+.cook-chip:focus-visible {
+  outline: 2px solid var(--riso-accent);
+}
+.cook-foot {
+  margin-top: auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.cook-stores {
+  min-width: 0;
+  font: 600 12px var(--riso-font-display);
+  color: var(--riso-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cook-plan {
+  flex: none;
+}
+.cook-week {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  /* Above the shared Toast (24 px from the bottom), which says what Plan it did. */
+  bottom: 88px;
+  width: min(1100px, calc(100% - 32px));
+  box-sizing: border-box;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 18px;
+  border-radius: 20px;
+  background: var(--riso-ink);
+  color: var(--riso-surface);
+}
+.cook-week strong {
+  font: 800 20px var(--riso-font-display);
+}
+.cook-week-text {
+  flex: 1;
+  min-width: 0;
+  font: 500 14px var(--riso-font-display);
+}
+.cook-week-btn {
+  flex: none;
+  background: var(--riso-yellow);
+  color: #16181f;
+}
+@media (max-width: 767px) {
+  .cook-deals {
+    display: flex;
+    overflow-x: auto;
+    margin-right: -16px;
+    padding: 0 16px 6px 0;
+  }
+  .cook-deal {
+    flex: none;
+    width: 138px;
+  }
+  .cook-recipes {
+    grid-template-columns: 1fr;
+  }
+  .cook-picked {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .cook-week {
+    /* Above the Toast, which sits 96 px up on a phone. */
+    bottom: 160px;
+    padding: 10px 14px;
+    gap: 10px;
+  }
+  .cook-week strong {
+    display: none;
+  }
+  .cook-week-text {
+    font-size: 12px;
+  }
+}
+
+/* Cook from the deals: what a deal, a meal and the week save (Dec 20 2026). */
+.cook-save {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 700 12px var(--riso-font-body);
+  color: var(--riso-green-text, #0a7a37);
+}
+
+.cook-card-save {
+  font-size: 13px;
+}
+
+.cook-card-save::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--riso-green);
+  border: 1px solid var(--riso-ink);
+}
+
+.cook-week-save {
+  color: var(--riso-green);
+}
+
 /* ---------- Family vote (components/Family.jsx; design: "Cookbook | Family Meal Voting",
    page "Updated design (Dec 20)"). Members wear neutral colours on purpose: blue, green,
    yellow and pink already mean Inventory, grocery list, deals and hurry. Black with the hard
@@ -33720,4 +34011,323 @@ button.bn-pill {
   .kid-title { font-size: 32px; }
   .kid-cards { grid-template-columns: 1fr 1fr; }
   .kid-faces { grid-template-columns: 1fr 1fr; }
+}
+/* The Friends page, nicer (Dec 20): faces with their own colour, friend cards, From your friends,
+   You shared, two columns on a computer. */
+.fp-face {
+  background: var(--group-colour, var(--riso-yellow));
+}
+.fp-face.c-teal { --group-colour: #33d9c0; }
+.fp-face-sm { width: 32px; height: 32px; font-size: 13px; }
+.fp-face-lg { width: 60px; height: 60px; font-size: 26px; }
+.fp-face-xl { width: 76px; height: 76px; font-size: 32px; }
+.fp-face-add {
+  background: transparent;
+  border-style: dashed;
+  color: var(--riso-ink);
+}
+.fp-ring {
+  box-shadow: 0 0 0 3px var(--riso-canvas), 0 0 0 5px var(--riso-green);
+}
+.fp-top {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.fp-top .fp-head { margin-top: 0; flex: 1 1 auto; }
+.fp-top .fp-back { margin-bottom: 4px; }
+.fp-invite-top {
+  background: var(--riso-accent);
+  color: var(--riso-on-accent);
+  box-shadow: 3px 3px 0 var(--riso-ink);
+}
+.fp-friend-cards {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 18px;
+}
+.fp-friend-card {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.fp-friend-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.fp-friend-name {
+  font: 800 24px var(--riso-font-display);
+}
+.fp-swapped {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.fp-dish {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  min-height: 76px;
+  padding: 8px;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 2px solid var(--riso-ink);
+  border-radius: 14px;
+  background: var(--group-colour, var(--riso-track));
+  color: var(--riso-ink-fixed);
+}
+.fp-dish.c-teal { --group-colour: #33d9c0; }
+.fp-dish img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.fp-dish img + .fp-dish-title {
+  position: relative;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(255, 253, 248, 0.9);
+}
+.fp-dish-title {
+  font: 700 12px/1.15 var(--riso-font-display);
+  overflow-wrap: anywhere;
+}
+.fp-dish-more {
+  align-items: center;
+  justify-content: center;
+  background: var(--riso-track);
+  border-style: dashed;
+  color: var(--riso-muted);
+  font: 600 12px var(--riso-font-body);
+}
+.fp-dish-big { min-height: 160px; width: 100%; }
+.fp-dish-big .fp-dish-title { font-size: 16px; }
+.fp-dish-sm { flex: none; width: 52px; min-height: 52px; padding: 0; }
+.fp-dish-sm .fp-dish-title, .fp-dish-xs .fp-dish-title { display: none; }
+.fp-dish-xs { flex: none; width: 40px; min-height: 40px; padding: 0; border-radius: 10px; }
+.fp-tag.plain {
+  border: 2px solid var(--riso-ink);
+  background: var(--riso-surface);
+  color: var(--riso-ink);
+}
+.fp-tag.dashed { border-style: dashed; }
+.fp-tag.kept { border: 2px solid var(--riso-ink); }
+.fp-friend-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.fp-grow { flex: 1; }
+.fp-add-card {
+  padding: 18px;
+  border: 2px dashed var(--riso-chip-dash);
+  border-radius: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-align: center;
+}
+.fp-add-card .share-note { margin: 0; max-width: 280px; }
+.fp-faces-row {
+  display: flex;
+  margin: 0;
+  padding: 0 0 4px;
+  list-style: none;
+  gap: 14px;
+  overflow-x: auto;
+}
+.fp-face-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 72px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--riso-ink);
+  font: 600 13px var(--riso-font-body);
+  cursor: pointer;
+}
+.fp-cols {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 28px;
+  align-items: flex-start;
+}
+.fp-col-main {
+  flex: 999 1 560px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+.fp-col-side {
+  flex: 1 1 320px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.fp-side-card {
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.fp-h2-row {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.fp-h2 {
+  margin: 0;
+  font: 800 28px var(--riso-font-display);
+}
+.fp-from {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 14px;
+}
+.fp-from-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+}
+.fp-dish-btn {
+  position: relative;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  border-radius: 14px;
+}
+.fp-new {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 2px 8px;
+  border: 2px solid var(--riso-ink);
+  border-radius: 999px;
+  background: var(--riso-hot);
+  color: var(--riso-ink-fixed);
+  font: 600 11px var(--riso-font-body);
+}
+.fp-lately {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.fp-lately li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.fp-lately .fp-ev { font-size: 14px; }
+.fp-name-sm { font-size: 14px; font-weight: 600; }
+.fp-shared-row { flex-wrap: wrap; }
+.fp-shared-row .fp-tag { align-self: center; }
+.fp-empty { margin: 0; }
+.fp-search {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 2px solid var(--riso-ink);
+  border-radius: 999px;
+  background: var(--riso-surface);
+  color: var(--riso-ink);
+  font: 500 15px var(--riso-font-body);
+}
+.fp-toggle {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  position: relative;
+  width: 48px !important;
+  height: 28px !important;
+  margin: 0;
+  border: 2px solid var(--riso-ink);
+  border-radius: 999px;
+  background: var(--riso-track);
+  cursor: pointer;
+}
+.fp-toggle::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--riso-surface);
+  border: 1.5px solid var(--riso-ink);
+  box-sizing: border-box;
+  transition: left 0.15s;
+}
+.fp-toggle:checked { background: var(--riso-accent); }
+.fp-toggle:checked::after { left: 22px; }
+.fp-toggle:focus-visible { outline: 3px solid var(--riso-accent); outline-offset: 2px; }
+.group-ideas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.group-idea {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 2px solid var(--riso-ink);
+  border-radius: 999px;
+  background: var(--riso-surface);
+  color: var(--riso-ink);
+  font: 600 14px var(--riso-font-body);
+  cursor: pointer;
+}
+.group-idea .group-chip-dot { background: var(--group-colour); }
+.fp-side-card.fp-switch {
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+}
+.fp-add-card .share-links {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+.fp-side-card .group-row .share-friend { flex-wrap: wrap; }
+.fp-side-card .group-row .share-friend-text { flex: 1 1 140px; min-width: 0; }
+.fp-side-card .group-row .share-friend-name { overflow-wrap: normal; word-break: normal; }
+@media (max-width: 767px) {
+  .fp-title { font-size: 44px; }
+  .fp-invite-top { display: none; }
+  .fp-from {
+    display: flex;
+    overflow-x: auto;
+    margin-right: -16px;
+    padding-bottom: 4px;
+  }
+  .fp-from-card { flex: none; width: 176px; }
+  .fp-dish-big { min-height: 190px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fp-toggle::after { transition: none; }
 }

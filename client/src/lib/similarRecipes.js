@@ -1,6 +1,7 @@
 import { canonicalize, capitalize } from "./groceryList.js";
 import { familyKey } from "./ingredientFamilies.js";
 import { dealSavings, frenchProductName, splitBilingual } from "./flyerIngredients.js";
+import { foodProfile } from "./inventoryMatch.js";
 
 // Perishable ingredients that typically go bad within a week if bought fresh.
 // Used to flag "use it up" nudges on the planner and grocery list.
@@ -301,13 +302,34 @@ export function findDealsFor(ingredientName, deals) {
   const wantFr = foldFr(want);
   const matches = deals.filter((d) => {
     const key = dealKey(d);
-    return key === want || (key.endsWith(` ${want}`) && !joinedDish(d, want)) || matchesFrench(wantFr, dealKeyFr(d));
+    return key === want || (key.endsWith(` ${want}`) && !joinedDish(d, want)) || matchesFrench(wantFr, dealKeyFr(d)) || coversAsInventory(d, ingredientName);
   });
   const price = (d) => d.comparePrice ?? d.unitPrice ?? Infinity;
   const basis = (d) => d.compareBasis || d.unitBasis || "each";
   // Weight/volume prices compare fairly; a per-item price only among its own.
   const rank = (d) => (basis(d) === "each" ? 1 : 0);
   return [...matches].sort((a, b) => rank(a) - rank(b) || (basis(a) === basis(b) ? price(a) - price(b) : 0));
+}
+
+// The flyer product is the very food of this ingredient as the one Inventory matcher
+// reads them (lib/inventoryMatch.js foodProfile): the same food, form, part, cut and
+// state, and the same variety when both name one. Shrimp for "jumbo shrimp", green onions
+// for "scallion", cabbage for "small green cabbage", picnic pork shoulder for "pork
+// shoulder"; never lemons for "lemon juice", butter for "peanut butter" or chicken thighs
+// for "chicken breast". A meat with no cut ("chicken", "breaded chicken") is too vague to
+// be a recipe's cut here, so it is left to the word rules above. The product's cleaned
+// English name (server lib/dealNames.js), else its match name or the flyer's English half.
+const CUT_MEATS = new Set(["chicken", "pork", "beef", "turkey", "veal", "lamb"]);
+const sameSet = (a, b) => a.size === b.size && [...a].every((x) => b.has(x));
+function coversAsInventory(deal, ingredientName) {
+  const name = deal.label?.en || deal.matchName || splitBilingual(deal.item || "").en || "";
+  if (!name) return false;
+  const a = foodProfile(name);
+  const b = foodProfile(ingredientName);
+  if (!a.food || a.food !== b.food) return false;
+  if ((a.derived || "") !== (b.derived || "") || (a.part || "") !== (b.part || "") || (a.state || "") !== (b.state || "")) return false;
+  if (!sameSet(a.cuts, b.cuts) || (CUT_MEATS.has(a.food) && a.cuts.size === 0)) return false;
+  return !a.kinds.size || !b.kinds.size || sameSet(a.kinds, b.kinds);
 }
 
 export function findBestDeal(ingredientName, deals) {

@@ -73,3 +73,21 @@ describe("French ingredient names", () => {
     expect(ids("Beurre")).toEqual([]); // not peanut butter
   });
 });
+
+describe("a recipe that writes the food its own way (Cook from the deals, Dec 2026)", () => {
+  const d = (id, item) => ({ id, item, matchName: item.toLowerCase(), unitPrice: 1, unitBasis: "each", store: "Super C" });
+  const deals = [d(1, "Shrimp"), d(2, "Green onions"), d(3, "Cabbage"), d(4, "Picnic pork shoulder"), d(5, "Lemons"), d(6, "Chicken thighs"), d(7, "Breaded chicken")];
+  const ids = (name) => findDealsFor(name, deals).map((x) => x.id);
+
+  it("finds the same food under a size, a variety or another name", () => {
+    expect(ids("Jumbo shrimp")).toEqual([1]);
+    expect(ids("Scallion")).toEqual([2]);
+    expect(ids("Small green cabbage")).toEqual([3]);
+    expect(ids("Pork shoulder")).toEqual([4]);
+  });
+
+  it("but never a food made from it, or another cut", () => {
+    expect(ids("Lemon juice")).toEqual([]);
+    expect(ids("Chicken breast")).toEqual([]);
+  });
+});

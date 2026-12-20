@@ -146,7 +146,7 @@ export const HELP_COPIES = {
     cls: "riso-segmented",
     items: [{ label: "flyers.viewDeals", active: true }, { label: "flyers.viewCompare" }],
   },
-  everyTrip: { kind: "pill", cls: "riso-flyers-strip-pill", label: "savings.everyTrip" },
+  everyTrip: { kind: "pill", cls: "riso-btn riso-savings-board-btn", label: "savings.everyTrip" },
   flyerSettings: { kind: "pill", cls: "riso-btn", label: "flyers.my.button" },
   kindChips: {
     kind: "group",

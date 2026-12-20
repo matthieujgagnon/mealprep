@@ -99,6 +99,20 @@ describe.skipIf(!dbUp)("Friends page (database)", () => {
     expect(JSON.stringify(page.data)).not.toContain("example.com");
   });
 
+  it("gives each friend's card, From your friends, You shared, and your sends in Lately", async () => {
+    as = matt.id;
+    const page = await call("/api/friends/page");
+    const samCard = page.data.friends.find((f) => f.id === sam.id);
+    expect(samCard).toMatchObject({ sentYou: 1, youSent: 1, lastCooked: { title: "Lemon chicken orzo" }, hasNew: true });
+    expect(samCard.swapped.map((r) => r.title).sort()).toEqual(["Lemon chicken orzo", "Spicy peanut noodles"]);
+    expect(page.data.friends.find((f) => f.id === julie.id)).toMatchObject({ youSent: 1, sentYou: 0, lastCooked: null });
+    expect(page.data.fromFriends).toEqual([expect.objectContaining({ title: "Spicy peanut noodles", from: "Sam", isNew: true, iCookedAt: expect.any(String) })]);
+    const orzoShared = page.data.youShared.find((r) => r.title === "Lemon chicken orzo");
+    expect(orzoShared.holders.map((h) => h.name).sort()).toEqual(["Julie", "Sam"]);
+    expect(orzoShared.cooks).toEqual([{ id: sam.id, name: "Sam", count: 2 }]);
+    expect(page.data.lately.filter((e) => e.kind === "youSent").map((e) => e.who.name).sort()).toEqual(["Julie", "Sam"]);
+  });
+
   it("gives one friend's screen, and hides a private friend's cooking", async () => {
     as = matt.id;
     const samScreen = await call(`/api/friends/${sam.id}`);
