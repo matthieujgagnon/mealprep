@@ -34358,3 +34358,8 @@ button.bn-pill {
 @media (prefers-reduced-motion: reduce) {
   .fp-toggle::after { transition: none; }
 }
+
+/* Home's monthly report sits under the bottom row (Dec 20 2026). */
+.home-screen .riso-month-report {
+  margin-top: 24px;
+}

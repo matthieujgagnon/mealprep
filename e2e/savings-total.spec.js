@@ -111,6 +111,7 @@ for (const [label, viewport] of [
     await expect(tiles.nth(2)).toContainText("foods used up");
     await report.scrollIntoViewIfNeeded();
     await report.screenshot({ path: `test-results/savings-home-${viewport.width}.png` });
+    await page.screenshot({ path: `test-results/savings-home-page-${viewport.width}.png`, fullPage: true });
     await tiles.nth(0).click();
     await expect(page.getByRole("dialog", { name: "Saved with the app, every trip" })).toBeVisible();
   });
