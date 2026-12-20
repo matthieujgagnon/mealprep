@@ -30,6 +30,7 @@ import { coresOnGroceryList, groceryCore, newGroceryItemCount, removedRecipeRows
 import { Help } from "./components/Help.jsx";
 import { Admin } from "./components/Admin.jsx";
 import { Stats } from "./components/Stats.jsx";
+import { Family } from "./components/Family.jsx";
 import { FeedbackInbox } from "./components/FeedbackInbox.jsx";
 import { FeedbackContext, FeedbackForm, ReportProblemLink } from "./components/Feedback.jsx";
 import { ADMIN_TABS, adminTabFor, pathForTab } from "./lib/admin.js";
@@ -985,6 +986,8 @@ export default function App({ user, onLogout }) {
     { id: "fillKitchen", group: "kitchen", icon: "fridge", label: t("firstOpen.menu"), onSelect: () => setFirstOpen("pick") },
     { id: "pickupDays", group: "kitchen", icon: "calendar", label: t("pickup.menu"), onSelect: () => setPickupOpen(true) },
     { id: "friends", group: "kitchen", icon: "person", label: t("sharing.friends.menu"), current: tab === "friends", onSelect: () => goToTab("friends") },
+    // Family vote (components/Family.jsx), step 1: admin only until it is ready for testers.
+    ...(user.isAdmin ? [{ id: "family", group: "kitchen", icon: "family", label: t("family.menu"), current: tab === "family", onSelect: () => goToTab("family") }] : []),
     ...(examplesAction ? [{ ...examplesAction, group: "kitchen", icon: "sparkle" }] : []),
     { id: "help", group: "help", icon: "help", label: t("app.help"), current: tab === "help", onSelect: () => goToTab("help") },
     { id: "feedback", group: "help", icon: "message", label: t("feedback.menu"), onSelect: () => openFeedback() },
@@ -1940,6 +1943,17 @@ export default function App({ user, onLogout }) {
           <Admin user={user} onHome={() => goToTab("home")} onOpenStats={() => goToTab("stats")} names={nameSaver} onToast={showToast} />
         )}
         {tab === "stats" && <Stats user={user} onHome={() => goToTab("home")} />}
+        {tab === "family" && user.isAdmin && (
+          <Family
+            user={user}
+            recipes={shownRecipes}
+            deals={deals}
+            isPhone={isPhone}
+            onToast={showToast}
+            onOpenRecipe={openRecipeCard}
+            onPlan={requestPlan}
+          />
+        )}
         {tab === "feedbackInbox" && <FeedbackInbox user={user} onHome={() => goToTab("home")} onToast={showToast} />}
 
         {inventoryAsk && (

@@ -43,6 +43,15 @@ const ICONS = {
     </>
   ),
   box: <path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10" />,
+  // Two people: the account menu's Family vote.
+  family: (
+    <>
+      <circle cx="8.5" cy="8" r="3" />
+      <circle cx="16.5" cy="9.5" r="2.4" />
+      <path d="M2.5 20c.6-3.6 3-5.6 6-5.6s5.4 2 6 5.6" />
+      <path d="M15.2 14.6c2.8-.4 5.4 1.3 6.3 4.6" />
+    </>
+  ),
   person: (
     <>
       <circle cx="12" cy="8" r="4" />
