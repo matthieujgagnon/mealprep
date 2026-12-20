@@ -46,8 +46,17 @@ export const realNow = (ms = 0) => new Date(Date.now() + ms);
 
 export const test = base.extend({
   timezoneId: ["America/Toronto", { option: true }],
-  page: async ({ page }, use) => {
+  // Flyers opens on Cook from the deals (Dec 2026). The tests written for its deal cards
+  // start on This week's deals, as Flyers did when they were written; a test of Cook
+  // from the deals sets `test.use({ flyersView: null })` to see what a person sees.
+  flyersView: ["deals", { option: true }],
+  page: async ({ page, flyersView }, use) => {
     if (asked) await page.clock.setSystemTime(asked);
+    if (flyersView) {
+      await page.addInitScript((view) => {
+        if (localStorage.getItem("flyers-view-2") == null) localStorage.setItem("flyers-view-2", JSON.stringify(view));
+      }, flyersView);
+    }
     await use(page);
   },
 });

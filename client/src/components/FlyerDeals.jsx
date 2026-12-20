@@ -35,6 +35,7 @@ import {
 import { daysUntil } from "../lib/pantryInventory.js";
 import { Popup, Segmented, Switch } from "./RisoControls.jsx";
 import { FlyerLink } from "./FlyerLink.jsx";
+import { CookFromDeals } from "./CookFromDeals.jsx";
 import { useIsPhone } from "../hooks/useIsPhone.js";
 import { colorOfStore, readStoreColors, textOn } from "../lib/storeColors.js";
 import { flyerUrl, merchantMatches } from "../lib/flyerLinks.js";
@@ -1127,10 +1128,13 @@ function IngredientCard({ g, open, onToggle, isListedAt, onList, onOpenDeal, kin
   );
 }
 
-// Flyers' two views: this week's deals, and the grocery list priced at every
-// store (the same StoreCompare as Grocery › Compare).
-const VIEW_KEY = "flyers-view";
+// Flyers' three views: Cook from the deals (the meals this week's deals make
+// cheap, see CookFromDeals; the first and the one Flyers opens on), this week's
+// deals, and the grocery list priced at every store (the same StoreCompare as
+// Grocery › Compare). The key changed when Cook arrived, so everyone sees it once.
+const VIEW_KEY = "flyers-view-2";
 const FLYER_VIEWS = [
+  { id: "cook", get label() { return t("flyers.viewCook"); } },
   { id: "deals", get label() { return t("flyers.viewDeals"); } },
   { id: "compare", get label() { return t("flyers.viewCompare"); } },
 ];
@@ -1559,13 +1563,16 @@ export function FlyerDeals({
   onDealOpened,
   onOpenGrocery,
   onToast,
+  upcomingEntries = [],
+  onPlan,
+  onOpenRecipe,
 }) {
   const [deals, setDeals] = useState(() => lastDeals);
   const [watchlist, setWatchlist] = useState(new Set());
   const [storeFilter, setStoreFilter] = useState(null);
   const [kind, setKind] = useState(() => readStored(KIND_KEY, "all"));
   const [rank, setRank] = useState(() => readStored(RANK_KEY, "best"));
-  const [view, setView] = useState(() => (openDealId != null ? "deals" : readStored(VIEW_KEY, "deals")));
+  const [view, setView] = useState(() => (openDealId != null ? "deals" : readStored(VIEW_KEY, "cook")));
   const [query, setQuery] = useState("");
   const [expanded, setExpanded] = useState(() => new Set());
   const [shown, setShown] = useState(PAGE);
@@ -1584,6 +1591,11 @@ export function FlyerDeals({
   const { deals: realDeals } = useDeals();
   const today = quebecDay();
   const runningDeals = useMemo(() => realDeals.filter((d) => !d.validUntil || d.validUntil >= today), [realDeals, today]);
+  // Cook from the deals marks the recipes already planned from today on.
+  const plannedIds = useMemo(
+    () => new Set(upcomingEntries.filter((e) => !e.isLeftover && !e.cookedAt).map((e) => e.recipe?.id || e.recipeId).filter(Boolean)),
+    [upcomingEntries]
+  );
 
   // The grocery list caches deals and stores between visits; anything
   // here can change them (an import, + List), so it reloads them next time.
@@ -1859,7 +1871,18 @@ export function FlyerDeals({
         )}
       </div>
 
-      {view === "compare" ? (
+      {view === "cook" ? (
+        <CookFromDeals
+          recipes={recipes}
+          kitchen={kitchen}
+          deals={runningDeals}
+          plannedIds={plannedIds}
+          onPlan={onPlan}
+          onOpenRecipe={onOpenRecipe}
+          onOpenDeal={(d) => setDetailId(d.id)}
+          onOpenGrocery={onOpenGrocery}
+        />
+      ) : view === "compare" ? (
         !grocery.loaded ? (
           <div className="riso-grocery-loading" aria-busy="true" aria-label={t("grocery.loading")}>
             {[0, 1, 2].map((i) => (

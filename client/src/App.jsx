@@ -1970,6 +1970,9 @@ export default function App({ user, onLogout }) {
             // Compare my list's "Use this split": the list, now sorted by store.
             onOpenGrocery={() => goToTab("grocery")}
             onToast={showToast}
+            upcomingEntries={upcomingEntries}
+            onPlan={requestPlan}
+            onOpenRecipe={openRecipeCard}
           />
         )}
 

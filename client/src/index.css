@@ -33511,3 +33511,264 @@ button.bn-pill {
   align-self: flex-start;
   margin: 4px 0 8px;
 }
+
+/* ---- Flyers: Cook from the deals (components/CookFromDeals.jsx) ---- */
+.cook {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.cook.has-week {
+  padding-bottom: 150px;
+}
+.cook-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.cook-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.cook-head h2 {
+  margin: 0;
+  font: 800 22px var(--riso-font-display);
+}
+.cook-hint {
+  font: 600 13px var(--riso-font-display);
+  color: var(--riso-muted);
+}
+.cook-clear {
+  all: unset;
+  cursor: pointer;
+  font: 700 14px var(--riso-font-display);
+  color: var(--riso-accent);
+}
+.cook-deals {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 12px;
+}
+.cook-deal {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 10px;
+  background: var(--riso-surface);
+  border: 2px solid var(--riso-ink);
+  border-radius: 16px;
+  box-shadow: 3px 3px 0 var(--riso-ink);
+  color: var(--riso-ink);
+}
+.cook-deal.is-picked {
+  border-color: var(--riso-accent);
+  box-shadow: 4px 4px 0 var(--riso-accent);
+}
+.cook-deal:focus-visible {
+  outline: 3px solid var(--riso-accent);
+  outline-offset: 2px;
+}
+.cook-deal-photo {
+  position: relative;
+  display: block;
+  height: 72px;
+  border-radius: 10px;
+  border: 1.5px solid var(--riso-ink);
+  overflow: hidden;
+  background: #fff;
+  margin-bottom: 4px;
+}
+.cook-deal-off {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+}
+.cook-deal-price {
+  font: 800 18px var(--riso-font-display);
+}
+.cook-deal-name {
+  font: 700 13px var(--riso-font-display);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cook-deal-meta {
+  font: 500 12px var(--riso-font-display);
+  color: var(--riso-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cook-uses {
+  color: var(--riso-ink);
+  background: var(--riso-yellow);
+  border-radius: 5px;
+  padding: 0 5px;
+}
+.cook-more {
+  align-self: flex-start;
+}
+.cook-picked {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 20px;
+  background: color-mix(in srgb, var(--riso-green) 14%, var(--riso-surface));
+  border: 2px solid var(--riso-ink);
+  border-radius: 20px;
+  box-shadow: 4px 4px 0 var(--riso-ink);
+}
+.cook-picked-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font: 500 14px var(--riso-font-display);
+}
+.cook-picked-text strong {
+  font: 800 24px var(--riso-font-display);
+}
+.cook-picked-cap {
+  font: 500 11px var(--riso-font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--riso-muted);
+}
+.cook-recipes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+.cook-recipes .rpc-panel .rpc-open {
+  height: 180px;
+}
+.cook-card.is-planned {
+  outline: 3px solid var(--riso-accent);
+  outline-offset: -1px;
+}
+.cook-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px 14px;
+  border-top: 2px solid var(--riso-ink);
+  flex: 1;
+}
+.cook-cap {
+  font: 500 10px var(--riso-font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--riso-muted);
+}
+.cook-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.cook-chip {
+  all: unset;
+  cursor: pointer;
+  box-sizing: border-box;
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  border: 1.5px solid var(--riso-ink);
+  border-radius: 999px;
+  padding: 3px 9px;
+  background: var(--riso-surface);
+  font: 600 12px var(--riso-font-display);
+  white-space: nowrap;
+}
+.cook-chip b {
+  font: 800 12px var(--riso-font-display);
+}
+.cook-chip:focus-visible {
+  outline: 2px solid var(--riso-accent);
+}
+.cook-foot {
+  margin-top: auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.cook-stores {
+  min-width: 0;
+  font: 600 12px var(--riso-font-display);
+  color: var(--riso-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cook-plan {
+  flex: none;
+}
+.cook-week {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  /* Above the shared Toast (24 px from the bottom), which says what Plan it did. */
+  bottom: 88px;
+  width: min(1100px, calc(100% - 32px));
+  box-sizing: border-box;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 18px;
+  border-radius: 20px;
+  background: var(--riso-ink);
+  color: var(--riso-surface);
+}
+.cook-week strong {
+  font: 800 20px var(--riso-font-display);
+}
+.cook-week-text {
+  flex: 1;
+  min-width: 0;
+  font: 500 14px var(--riso-font-display);
+}
+.cook-week-btn {
+  flex: none;
+  background: var(--riso-yellow);
+  color: #16181f;
+}
+@media (max-width: 767px) {
+  .cook-deals {
+    display: flex;
+    overflow-x: auto;
+    margin-right: -16px;
+    padding: 0 16px 6px 0;
+  }
+  .cook-deal {
+    flex: none;
+    width: 138px;
+  }
+  .cook-recipes {
+    grid-template-columns: 1fr;
+  }
+  .cook-picked {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .cook-week {
+    /* Above the Toast, which sits 96 px up on a phone. */
+    bottom: 160px;
+    padding: 10px 14px;
+    gap: 10px;
+  }
+  .cook-week strong {
+    display: none;
+  }
+  .cook-week-text {
+    font-size: 12px;
+  }
+}
