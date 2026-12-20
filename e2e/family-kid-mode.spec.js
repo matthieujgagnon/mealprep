@@ -1,4 +1,4 @@
-import { expect, test } from "./spec-clock.js";
+import { expect, test, thisMonday } from "./spec-clock.js";
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { accountButton } from "./account-menu.js";
@@ -49,7 +49,7 @@ test("kid mode: a kid ranks only the choices, suggests a meal, and a parent adds
     ids[r.title] = (await res.json()).id;
   }
   // The family and the ballot, through the API: Ava (kid, no shellfish), three parents' picks.
-  const week = (await (await page.request.get("/api/family?week=" + new Date().toISOString().slice(0, 10))).json()).weekStart;
+  const week = (await (await page.request.get("/api/family?week=" + thisMonday())).json()).weekStart;
   await page.request.post("/api/family/members", { data: { name: "Ava", role: "kid", diets: [{ tag: "noShellfish", days: [] }] } });
   for (const title of ["Lentil curry", "Shrimp tacos", "Sheet-pan chicken"]) {
     await page.request.post("/api/family/nominations", { data: { weekStart: week, recipeId: ids[title], parentsPick: true } });
