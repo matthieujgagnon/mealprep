@@ -75,6 +75,7 @@ export function reportForClaude(item, titles = {}) {
     for (const row of rows) lines.push(`- ${new Date(row.at).toISOString().slice(11, 19)} UTC ${row.problem ? "PROBLEM " : ""}${row.text}`);
   }
   if (item.trail?.open) lines.push(`Open when sent: ${openText(item.trail.open, titles)}`);
+  if (item.hasScreenshot) lines.push("A screenshot came with it (see the Feedback inbox).");
   if (!item.trail) lines.push("(No steps were sent with this one.)");
   return lines.join("\n");
 }

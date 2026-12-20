@@ -77,6 +77,7 @@ function include() {
   // The files themselves are read one at a time in personalReport.
   out.recipeImages = { select: { id: true, mimeType: true, createdAt: true } };
   out.flyerUploads = { select: { id: true, source: true, mimeType: true, createdAt: true } };
+  out.feedback = { include: { screenshot: { select: { type: true, createdAt: true } } } };
   return out;
 }
 
@@ -205,6 +206,11 @@ export async function personalReport(userId, { db = prisma, now = new Date() } =
   for (const upload of data.lists.flyerUploads) {
     const row = await db.flyerUpload.findUnique({ where: { id: upload.id }, select: { data: true } });
     if (row) files.push({ name: `flyers/${flyerFile(upload)}`, data: Buffer.from(row.data) });
+  }
+  for (const item of data.lists.feedback) {
+    if (!item.screenshot) continue;
+    const row = await db.feedbackScreenshot.findUnique({ where: { feedbackId: item.id }, select: { body: true } });
+    if (row) files.push({ name: `feedback/${item.id}.jpg`, data: Buffer.from(row.body) });
   }
   const json = { madeAt: now.toISOString(), account: data.account, ...data.lists };
   const zip = makeZip(

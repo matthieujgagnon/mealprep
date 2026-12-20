@@ -302,6 +302,14 @@ export function FeedbackInbox({ user, onHome, onToast }) {
                     )}
                     <Details item={item} />
                     <Trail item={item} titles={titles} />
+                    {item.hasScreenshot && (
+                      <div className="riso-fbi-shot">
+                        <h3 className="riso-fbi-trail-title">{t("admin.feedback.screenshot")}</h3>
+                        <a href={`/api/admin/feedback/${item.id}/screenshot`} target="_blank" rel="noopener noreferrer" aria-label={t("admin.feedback.screenshotOpen", { email: item.email ?? "?" })}>
+                          <img src={`/api/admin/feedback/${item.id}/screenshot`} alt="" loading="lazy" />
+                        </a>
+                      </div>
+                    )}
                     <div className="riso-fbi-actions">
                       <button
                         type="button"

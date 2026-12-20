@@ -50,6 +50,9 @@ app.set("trust proxy", 1);
 app.use(compression());
 app.use(cors());
 app.use(cookieParser());
+// A feedback can carry a small screenshot (lib/feedback.js cleanScreenshot), more than the
+// 100 kB every other route is allowed. Parsed here first, so the line after it skips it.
+app.use("/api/feedback", express.json({ limit: "1mb" }));
 app.use(express.json());
 
 app.get("/api/health", (req, res) => res.json({ ok: true }));

@@ -175,7 +175,7 @@ test.describe("on a computer, in English", () => {
     await expect(account).toContainText("Something wrong, or an idea?");
     // The sentence draws a small copy of the menu's button (never a real button).
     await expect(account.locator(".btn.subtle", { hasText: "Send feedback" }).first()).toBeVisible();
-    await expect(account).toContainText("Nothing leaves your device until you press Send. It sends no screenshots and nothing from your recipes or Inventory, except which recipe card you opened.");
+    await expect(account).toContainText("A screenshot goes only if you press “Add a screenshot”: you see it first, and Remove takes it off.");
 
     const card = page.locator("#help-feedback");
     await expect(card.getByRole("heading", { name: "Something wrong, or an idea?" })).toBeVisible();
@@ -249,6 +249,56 @@ test.describe("on a computer, in English", () => {
     // The next report starts fresh.
     await openFeedbackFromMenu(page);
     await expect(page.getByRole("dialog", { name: "Send feedback" })).toContainText("None this visit");
+  });
+
+  test("Add a screenshot shows the picture first, Remove takes it off, and the admin sees it full size", async ({ page, browser }) => {
+    await signUp(page, uniqueEmail("fb-shot"));
+    await page.getByRole("button", { name: "Planner", exact: true }).click();
+    const form = await openFeedbackFromMenu(page);
+    await form.getByRole("button", { name: "Add a screenshot" }).click();
+    const picture = form.getByRole("img", { name: "The screenshot that will be sent" });
+    await expect(picture).toBeVisible({ timeout: 20000 });
+    await expect(form).toContainText("Check that nothing private shows.");
+    // Remove, then add it again.
+    await form.getByRole("button", { name: "Remove" }).click();
+    await expect(picture).toBeHidden();
+    await form.getByRole("button", { name: "Add a screenshot" }).click();
+    await expect(picture).toBeVisible({ timeout: 20000 });
+    const src = await picture.getAttribute("src");
+    expect(src).toMatch(/^data:image\/jpeg;base64,/);
+
+    const text = `With a picture ${stamp()}`;
+    await form.getByLabel("Your message").fill(text);
+    await form.getByRole("button", { name: "Send", exact: true }).click();
+    await expect(page.locator(".riso-toast")).toHaveText("Thanks!");
+    const row = await prisma.feedback.findFirst({ where: { message: text }, include: { screenshot: true } });
+    expect(row.screenshot.type).toBe("image/jpeg");
+    expect(row.screenshot.body.length).toBeGreaterThan(1000);
+    expect(row.screenshot.body.length).toBeLessThanOrEqual(600000);
+
+    // The admin's inbox shows it, and the image opens for an admin only.
+    await adminAccount(ADMIN_INBOX, "en");
+    const admin = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    await admin.goto("/admin/feedback");
+    await logIn(admin, ADMIN_INBOX, PASSWORD);
+    const item = admin.locator(".riso-fbi-item", { hasText: text });
+    const link = item.getByRole("link", { name: /Open the screenshot from/ });
+    await expect(link).toHaveAttribute("href", `/api/admin/feedback/${row.id}/screenshot`);
+    await expect.poll(() => item.locator(".riso-fbi-shot img").evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
+    const asAdmin = await admin.request.get(`/api/admin/feedback/${row.id}/screenshot`);
+    expect(asAdmin.headers()["content-type"]).toContain("image/jpeg");
+    expect((await page.request.get(`/api/admin/feedback/${row.id}/screenshot`)).status()).toBe(403);
+    await admin.close();
+  });
+
+  test("a feedback without a screenshot sends none", async ({ page }) => {
+    await signUp(page, uniqueEmail("fb-noshot"));
+    const form = await openFeedbackFromMenu(page);
+    const text = `No picture ${stamp()}`;
+    await form.getByLabel("Your message").fill(text);
+    await form.getByRole("button", { name: "Send", exact: true }).click();
+    await expect(page.locator(".riso-toast")).toHaveText("Thanks!");
+    expect((await prisma.feedback.findFirst({ where: { message: text }, include: { screenshot: true } })).screenshot).toBeNull();
   });
 
   test("when the app breaks, a calm page with Reload and Report a problem; the report has the page and the error's name only", async ({ page }) => {

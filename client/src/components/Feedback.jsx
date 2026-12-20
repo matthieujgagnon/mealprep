@@ -6,6 +6,7 @@ import { useIsPhone } from "../hooks/useIsPhone.js";
 import { DEFAULT_KIND, ERROR_KIND, EXPECTED_MAX_LENGTH, FEEDBACK_KINDS, FEEDBACK_MAX_LENGTH, canSend, feedbackContext, showCounter } from "../lib/feedback.js";
 import { clearTrail, openNow, readTrail, trailForSend } from "../lib/feedbackTrail.js";
 import { openText, problemText, stepText, trailClock } from "../lib/feedbackTrailText.js";
+import { takeScreenshot } from "../lib/feedbackScreenshot.js";
 import { ConfirmDialog } from "./ConfirmDialog.jsx";
 import { Popup, Switch } from "./RisoControls.jsx";
 
@@ -23,7 +24,9 @@ import { Popup, Switch } from "./RisoControls.jsx";
 // `feedbackContext` lists, and the last few minutes of this visit
 // (lib/feedbackTrail.js: steps, problems, what was open), which the form lists under
 // "Sent with it", each with a switch to leave it out, and shows line by line on
-// "See exactly what's sent". A failed send keeps the text and says so. Closing with
+// "See exactly what's sent". "Add a screenshot" (lib/feedbackScreenshot.js) takes a
+// picture of the screen behind the form only when pressed, shows it, and Remove takes it
+// off; nothing is sent without it being seen. A failed send keeps the text and says so. Closing with
 // something typed asks first.
 
 export const FeedbackContext = createContext(null);
@@ -56,6 +59,16 @@ export function FeedbackForm({ preset = {}, page, onSent, onClose }) {
   const [trail] = useState(() => readTrail());
   const [sendParts, setSendParts] = useState({ steps: true, problems: true, open: true });
   const [showAll, setShowAll] = useState(false);
+  // The screenshot: null, "taking", "failed" or { url } (a JPEG data URL).
+  const [shot, setShot] = useState(null);
+  async function addScreenshot() {
+    setShot("taking");
+    try {
+      setShot({ url: await takeScreenshot() });
+    } catch {
+      setShot("failed");
+    }
+  }
   const flip = (part) => setSendParts((parts) => ({ ...parts, [part]: !parts[part] }));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -100,6 +113,7 @@ export function FeedbackForm({ preset = {}, page, onSent, onClose }) {
         ...(kind === ERROR_KIND && expected.trim() ? { expected } : {}),
         ...feedbackContext({ page, errorName: preset.errorName }),
         trail: trailForSend(sendParts, opened),
+        ...(shot?.url ? { screenshot: shot.url } : {}),
       });
       clearTrail();
       onSent();
@@ -168,6 +182,30 @@ export function FeedbackForm({ preset = {}, page, onSent, onClose }) {
               />
             </div>
           )}
+
+          <div className="riso-feedback-shot">
+            {shot?.url ? (
+              <>
+                <img className="riso-feedback-shot-img" src={shot.url} alt={t("feedback.shot.alt")} />
+                <div className="riso-feedback-part-text">
+                  <span className="riso-feedback-part-label">{t("feedback.shot.added")}</span>
+                  <span className="riso-feedback-part-note">{t("feedback.shot.check")}</span>
+                  <button type="button" className="riso-btn small riso-feedback-shot-remove" onClick={() => setShot(null)}>
+                    {t("feedback.shot.remove")}
+                  </button>
+                </div>
+              </>
+            ) : (
+              <div className="riso-feedback-part-text">
+                <button type="button" className="riso-btn small" disabled={shot === "taking"} onClick={addScreenshot}>
+                  {t(shot === "taking" ? "feedback.shot.taking" : "feedback.shot.add")}
+                </button>
+                <span className="riso-feedback-part-note" role={shot === "failed" ? "alert" : undefined}>
+                  {t(shot === "failed" ? "feedback.shot.failed" : "feedback.shot.note")}
+                </span>
+              </div>
+            )}
+          </div>
 
           <section className="riso-feedback-trail" aria-labelledby="feedback-trail-title">
             <h3 id="feedback-trail-title" className="riso-feedback-trail-title">
