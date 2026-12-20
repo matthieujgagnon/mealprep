@@ -101,6 +101,16 @@ test("Flyers has the same comparison under Compare my list, with the list's cost
   await expect(page.locator(".riso-compare-name")).toHaveText(["Maxi", "IGA"]);
   await expect(store(page, "Maxi").locator(".riso-compare-foot b")).toHaveText("$4.40");
 
+  // Tapping an item opens that store's deal card; the other store is one tap away.
+  if (process.env.COMPARE_SHOTS) await page.locator(".riso-compare-stores").screenshot({ path: `${process.env.COMPARE_SHOTS}/compare-rows.png` });
+  await store(page, "Maxi").getByRole("button", { name: /^Open the deal card for .* at Maxi$/ }).click();
+  const card = page.locator(".riso-deal-detail");
+  await expect(card).toBeVisible();
+  await expect(card).toContainText("Maxi");
+  if (process.env.COMPARE_SHOTS) await page.screenshot({ path: `${process.env.COMPARE_SHOTS}/compare-deal-card.png` });
+  await card.locator(".riso-deal-detail-close").click();
+  await expect(card).toHaveCount(0);
+
   // The view is remembered on this device.
   await page.reload();
   await page.getByRole("button", { name: "Flyers", exact: true }).click();

@@ -4,7 +4,10 @@
 // unit price), so an item lines up across stores. The prices come from
 // lib/storeCompare.js: a green dot is this week's sale, a dashed underline is
 // Quebec's average (an estimate), no mark is the last flyer price seen there;
-// tapping a price says which. The cheapest store for an item has its price in
+// tapping a price says which. Tapping an item (its photo and name) opens that
+// store's deal card, the shared one (DealDetailHost), with the same item at
+// the other stores one tap away; an item priced only by Quebec's average has
+// no deal behind it and isn't a button (Matt, Dec 20 2026). The cheapest store for an item has its price in
 // green; the cheapest store overall is outlined in green, first.
 // Design: the "Store compare" mockup Matt approved (Nov 30 2026).
 // Over the cards, StoreSplit: the stores you'll go to, the cheapest single
@@ -18,6 +21,7 @@ import { colorOfStore, readStoreColors, textOn } from "../lib/storeColors.js";
 import { displayQuantity } from "../lib/groceryQuantity.js";
 import { capitalize, formatAmount } from "../lib/groceryList.js";
 import { DealPhoto } from "./FlyerDeals.jsx";
+import { DealDetailHost } from "./SaleTag.jsx";
 import { t } from "../i18n/index.js";
 import { formatMoney, formatMonthDay } from "../i18n/format.js";
 
@@ -61,6 +65,26 @@ function sourceText(row) {
   if (row.kind === "est") return t("grocery.compare.sourceEst");
   const seen = row.product?.seenOn;
   return seen ? t("grocery.compare.sourceLast", { date: formatMonthDay(new Date(`${seen}T12:00:00`)) }) : "";
+}
+
+// An item's photo and name. A button that opens its deal card when this
+// store's price is a flyer deal (this week's sale or the last one seen).
+function ItemCell({ row, item, onOpen }) {
+  const body = (
+    <>
+      <DealPhoto deal={row.product || { item: item.name }} size={46} />
+      <span className="riso-compare-text">
+        <b>{item.label}</b>
+        {item.size && <span>{item.size}</span>}
+      </span>
+    </>
+  );
+  if (row.product?.id == null || row.kind === "est") return <div className="riso-compare-open">{body}</div>;
+  return (
+    <button type="button" className="riso-compare-open" onClick={onOpen} aria-label={t("grocery.compare.openDeal", { name: item.label, store: row.product.store })}>
+      {body}
+    </button>
+  );
 }
 
 function PriceCell({ row, low }) {
@@ -127,6 +151,7 @@ export function StoreCompare({ items, deals, onUseSplit }) {
   const colors = useMemo(readStoreColors, []);
   const [prefs, setPrefs] = useSplitPrefs();
   const [using, setUsing] = useState(false);
+  const [openDeal, setOpenDeal] = useState(null);
 
   const list = useMemo(() => compareItems(items), [items]);
   const result = useMemo(
@@ -204,11 +229,16 @@ export function StoreCompare({ items, deals, onUseSplit }) {
                   const item = list[i];
                   return (
                     <div key={row.key} className="riso-compare-row">
-                      <DealPhoto deal={row.product || { item: item.name }} size={46} />
-                      <div className="riso-compare-text">
-                        <b>{item.label}</b>
-                        {item.size && <span>{item.size}</span>}
-                      </div>
+                      <ItemCell
+                        row={row}
+                        item={item}
+                        onOpen={() =>
+                          setOpenDeal({
+                            deal: row.product,
+                            others: result.stores.map((o) => o.rows[i]?.product).filter((d) => d?.id != null && d.id !== row.product.id),
+                          })
+                        }
+                      />
                       <PriceCell row={row} low={row.cost != null && result.lows.get(row.key) === row.cost} />
                     </div>
                   );
@@ -227,6 +257,7 @@ export function StoreCompare({ items, deals, onUseSplit }) {
         </div>
       </div>
       <p className="riso-compare-note">{t("grocery.compare.note")}</p>
+      {openDeal && <DealDetailHost deal={openDeal.deal} others={openDeal.others} onClose={() => setOpenDeal(null)} />}
     </div>
   );
 }
