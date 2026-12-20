@@ -12,8 +12,9 @@ import { sendFeedbackEmail } from "./mailer.js";
 // happen?" and the trail: the last steps, problems and what was open in the visit,
 // as the person chose to send it (client lib/feedbackTrail.js), checked field by
 // field here (cleanTrail) so nothing but app words, routes, codes and ids is kept.
-// No screenshots, no recipe or Inventory content (a recipe is an id; only the
-// admin inbox turns it into a title). The trail is set to null after 90 days.
+// A screenshot only when the person added one and saw it (cleanScreenshot), kept in
+// FeedbackScreenshot. Nothing else from recipes or Inventory (a recipe is an id; only
+// the admin inbox turns it into a title). The trail and the screenshot go after 90 days.
 
 export const FEEDBACK_KINDS = ["wrong", "idea", "other"];
 export const FEEDBACK_MAX_LENGTH = 2000;
@@ -23,6 +24,9 @@ export const TRAIL_MAX_STEPS = 15;
 export const TRAIL_MAX_PROBLEMS = 5;
 // After this, a feedback's trail is set to null (cleanOldTrails); the words stay.
 export const TRAIL_KEEP_DAYS = 90;
+// The screenshot the form makes is a JPEG of at most 1280 px on its longer side (client
+// lib/feedbackScreenshot.js); anything bigger than this, or not a JPEG, is dropped.
+export const SCREENSHOT_MAX_BYTES = 600_000;
 
 // How much one account may send: 5 in any 10 minutes and 30 in a Quebec day.
 export const FEEDBACK_BURST = { count: 5, windowMs: 10 * 60 * 1000 };
@@ -83,8 +87,24 @@ export function cleanFeedbackInput(body, { userAgent = "", lang = "fr" } = {}) {
       errorName: typeof input.errorName === "string" && ERROR_NAME.test(input.errorName) ? input.errorName : null,
       expected: input.kind === "wrong" ? cleanExpected(input.expected) : null,
       trail: cleanTrail(input.trail),
+      screenshot: cleanScreenshot(input.screenshot),
     },
   };
+}
+
+const JPEG_DATA_URL = /^data:image\/jpeg;base64,([A-Za-z0-9+/]+={0,2})$/;
+
+// The screenshot as bytes: only a JPEG data URL ("data:image/jpeg;base64,…") whose bytes
+// really are a JPEG and fit SCREENSHOT_MAX_BYTES. null otherwise: a feedback is never
+// refused over its screenshot.
+export function cleanScreenshot(value) {
+  if (typeof value !== "string" || value.length > SCREENSHOT_MAX_BYTES * 1.4) return null;
+  const match = JPEG_DATA_URL.exec(value);
+  if (!match) return null;
+  const bytes = Buffer.from(match[1], "base64");
+  if (bytes.length < 100 || bytes.length > SCREENSHOT_MAX_BYTES) return null;
+  if (bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff) return null;
+  return { type: "image/jpeg", body: bytes };
 }
 
 // "What did you expect to happen?": cleaned like the message, cut at its maximum
@@ -159,12 +179,14 @@ export function trailRecipeIds(trail) {
   return [...new Set(ids)];
 }
 
-// Sets the trail of feedback older than TRAIL_KEEP_DAYS to null; the words and
-// details stay. Run at start and once a day (index.js), with the usage clean-up.
+// Sets the trail of feedback older than TRAIL_KEEP_DAYS to null and deletes its
+// screenshot; the words and details stay. Run at start and once a day (index.js).
+// Answers how many trails and screenshots went.
 export async function cleanOldTrails(now = new Date()) {
   const before = new Date(now.getTime() - TRAIL_KEEP_DAYS * DAY_MS);
   const { count } = await prisma.feedback.updateMany({ where: { createdAt: { lt: before }, trail: { not: Prisma.DbNull } }, data: { trail: Prisma.DbNull } });
-  return count;
+  const shots = await prisma.feedbackScreenshot.deleteMany({ where: { createdAt: { lt: before } } });
+  return count + shots.count;
 }
 
 // "Safari 17 on iOS": the browser's own name and main version, and the system,
@@ -299,6 +321,7 @@ export function feedbackRow(row) {
     errorName: row.errorName,
     expected: row.expected ?? null,
     trail: row.trail ?? null,
+    hasScreenshot: Boolean(row.screenshot),
     createdAt: row.createdAt,
     doneAt: row.doneAt,
     archivedAt: row.archivedAt,

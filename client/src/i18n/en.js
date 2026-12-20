@@ -48,6 +48,16 @@ export const en = {
     expectedLabel: "What did you expect to happen?",
     optional: "(optional)",
     expectedPlaceholder: "What should the app have done?",
+    shot: {
+      add: "Add a screenshot",
+      taking: "Taking the screenshot…",
+      note: "Optional. A picture of the screen behind this form; you'll see it before sending.",
+      added: "Screenshot added",
+      check: "Check that nothing private shows.",
+      remove: "Remove",
+      alt: "The screenshot that will be sent",
+      failed: "Couldn't take a screenshot. You can still send without one.",
+    },
     trail: {
       title: "Sent with it, so we can fix it faster",
       steps: "Your last steps",
@@ -226,6 +236,8 @@ export const en = {
       copyLabel: "Copy the feedback from {email} as text, for Claude",
       copied: "Copied. Paste it in a Claude thread.",
       copyFailed: "Couldn't copy. Select the text instead.",
+      screenshot: "Screenshot",
+      screenshotOpen: "Open the screenshot from {email} full size",
     },
     hq: {
       eyebrow: "PROJECT HQ",
@@ -631,7 +643,7 @@ export const en = {
         title: "What the app keeps",
         lines: [
           "**Your account:** your name and nickname, email, language and settings. Your password is stored scrambled, never in plain text.",
-          "**What you add:** recipes, planned meals, your grocery list (and what each shopping trip saved), your Inventory, the flyers you upload, and the messages you send with Report a problem (with your device type and browser, so problems can be fixed, and, unless you switch them off in the form, your last steps in the app, the problems it ran into and what was open: screen and button names, never what you typed). A receipt is read, then not kept.",
+          "**What you add:** recipes, planned meals, your grocery list (and what each shopping trip saved), your Inventory, the flyers you upload, and the messages you send with Report a problem (with your device type and browser, so problems can be fixed, and, unless you switch them off in the form, your last steps in the app, the problems it ran into and what was open: screen and button names, never what you typed; and a screenshot only if you add one). A receipt is read, then not kept.",
           "**A few counts:** when you last used the app, and how many flyers or receipts the AI read for you each day.",
           "**Only if you said yes:** if you ticked “Help improve the app” when you signed up, or turned on “Sharing usage” in the account menu, the app keeps a private log of which pages you open and which buttons you use, and when.",
           "**On your device only:** a few choices, like the tips you closed and the colours of your store stickers, stay in your browser.",
@@ -661,7 +673,7 @@ export const en = {
       },
       howLong: {
         title: "How long",
-        lines: ["The usage log is kept 90 days, then deleted automatically. The steps sent with a message are deleted after 90 days too; the message itself stays. Everything else stays as long as you have an account."],
+        lines: ["The usage log is kept 90 days, then deleted automatically. The steps and screenshot sent with a message are deleted after 90 days too; the message itself stays. Everything else stays as long as you have an account."],
       },
       choices: {
         title: "Your choices",
@@ -2977,7 +2989,7 @@ export const en = {
           "On a computer and on a phone, the FR and EN switch [[langSwitch]] is at the top right of the header, next to a round button with your initial [[avatar]]. Click or tap the button to see your name, [[helpButton]], [[feedbackButton]] and [[logOutButton]].",
           "The language you pick is saved to your account, so it follows you to other devices. The app's emails come in it too.",
           "The menu has [[fillKitchenButton]], which opens the tap-what-you-have screens any time (see Inventory), and [[pickupDaysButton]], where you pick the day your compost, your recycling and your garbage go out (tap the chosen day again to clear it, for a bin your town does not collect) and whether the app reminds you the evening before (see What goes where, under Inventory). It also has [[removeExamplesButton]] while the account has examples, and [[addExamplesButton]] when it has none (for a second look at the examples, or to try them again).",
-          "Something wrong, or an idea? Choose [[feedbackButton]] in that menu (the button at the end of this page does the same), write a few words, pick what kind it is and press Send. The app's team reads everything. The app always adds the page you were on, your language, whether you're on a phone or a computer and the size of your screen, your browser, the app's version and the time. Under “Sent with it” it also lists your last steps (the screens and buttons, never what you typed), any problems the app ran into and what was open, each with a switch to leave it out, and “See exactly what's sent” shows every line. Nothing leaves your device until you press Send. It sends no screenshots and nothing from your recipes or Inventory, except which recipe card you opened. If sending fails, your text stays in the box so you can try again.",
+          "Something wrong, or an idea? Choose [[feedbackButton]] in that menu (the button at the end of this page does the same), write a few words, pick what kind it is and press Send. The app's team reads everything. The app always adds the page you were on, your language, whether you're on a phone or a computer and the size of your screen, your browser, the app's version and the time. Under “Sent with it” it also lists your last steps (the screens and buttons, never what you typed), any problems the app ran into and what was open, each with a switch to leave it out, and “See exactly what's sent” shows every line. Nothing leaves your device until you press Send. A screenshot goes only if you press “Add a screenshot”: you see it first, and Remove takes it off. Nothing else from your recipes or Inventory is sent, except which recipe card you opened. If sending fails, your text stays in the box so you can try again.",
           "When the app shows an error, it can have a Report a problem link next to it, which opens the same form. If the app stops with a Something went wrong page, press Reload; Report a problem there tells the app's team which page it was and the error's name, and nothing about you.",
           "Forgot your password? During the beta the app can't send emails yet, so ask the app's team for a reset link. Open it, choose a new password and log in. The link works once and expires after 1 hour, and using it logs you out of your other devices.",
         ],

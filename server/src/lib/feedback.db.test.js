@@ -441,6 +441,30 @@ describe.skipIf(!dbUp)("/api/feedback and /api/admin/feedback", () => {
     expect((await prisma.feedback.findUnique({ where: { id: fresh.id } })).trail).toEqual({ steps: [] });
   });
 
+  it("keeps a screenshot the person added, shows it to an admin only, and deletes it after 90 days", async () => {
+    const sender = await account(`fb-shot-${stamp}@example.com`);
+    const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(4000, 9)]);
+    const res = await call("/api/feedback", { method: "POST", cookie: sender.cookie, body: { ...send, screenshot: `data:image/jpeg;base64,${jpeg.toString("base64")}` } });
+    expect(res.status).toBe(201);
+    const shot = await prisma.feedbackScreenshot.findUnique({ where: { feedbackId: res.data.id } });
+    expect(Buffer.from(shot.body).equals(jpeg)).toBe(true);
+
+    const list = await call("/api/admin/feedback", { cookie: admin.cookie });
+    const item = list.data.items.find((entry) => entry.id === res.data.id);
+    expect(item.hasScreenshot).toBe(true);
+    expect(item).not.toHaveProperty("screenshot");
+    const image = await fetch(`${base}/api/admin/feedback/${res.data.id}/screenshot`, { headers: { Cookie: admin.cookie } });
+    expect(image.headers.get("content-type")).toContain("image/jpeg");
+    expect(Buffer.from(await image.arrayBuffer()).equals(jpeg)).toBe(true);
+    expect((await fetch(`${base}/api/admin/feedback/${res.data.id}/screenshot`, { headers: { Cookie: sender.cookie } })).status).toBe(403);
+    expect((await fetch(`${base}/api/admin/feedback/nope/screenshot`, { headers: { Cookie: admin.cookie } })).status).toBe(404);
+
+    await prisma.feedbackScreenshot.update({ where: { feedbackId: res.data.id }, data: { createdAt: new Date(Date.now() - 91 * 86_400_000) } });
+    await cleanOldTrails();
+    expect(await prisma.feedbackScreenshot.findUnique({ where: { feedbackId: res.data.id } })).toBeNull();
+    expect(await prisma.feedback.findUnique({ where: { id: res.data.id } })).not.toBeNull();
+  });
+
   it("is deleted with its user", async () => {
     const gone = await account(`fb-gone-${stamp}@example.com`);
     await call("/api/feedback", { method: "POST", cookie: gone.cookie, body: send });

@@ -26365,6 +26365,33 @@ body.no-select {
   color: var(--riso-muted);
 }
 
+/* "Add a screenshot", and the picture once it is taken. */
+.riso-feedback-shot {
+  border: 2px dashed var(--riso-ink);
+  background: var(--riso-surface);
+  padding: 12px 14px;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.riso-feedback-shot .riso-btn {
+  align-self: flex-start;
+}
+
+.riso-feedback-shot-img {
+  flex: none;
+  width: 72px;
+  max-height: 140px;
+  object-fit: cover;
+  object-position: top;
+  border: 2px solid var(--riso-ink);
+}
+
+.riso-feedback-shot-remove {
+  margin-top: 4px;
+}
+
 /* "Sent with it": what the app attaches (lib/feedbackTrail.js), each part with a switch. */
 .riso-feedback-trail {
   border: 2px solid var(--riso-ink);
@@ -26686,6 +26713,27 @@ body.no-select {
 
 .riso-fbi-timeline li.problem time {
   color: var(--riso-danger);
+}
+
+/* The screenshot the person added: a thumbnail that opens full size. */
+.riso-fbi-shot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.riso-fbi-shot a {
+  align-self: flex-start;
+  display: block;
+  border: 2px solid var(--riso-ink);
+  cursor: zoom-in;
+}
+
+.riso-fbi-shot img {
+  display: block;
+  max-width: 220px;
+  max-height: 320px;
+  object-fit: contain;
 }
 
 .riso-fbi-open {

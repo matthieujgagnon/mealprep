@@ -618,12 +618,27 @@ model Feedback {
   errorName  String? // only from the crash screen or an error message: the error's name, never its text
   expected   String? // "What did you expect to happen?", only for "wrong", optional
   trail      Json? // the last minutes of the visit, as the person chose to send it (lib/feedback.js cleanTrail); set to null after 90 days
+  screenshot FeedbackScreenshot? // only when the person added one (lib/feedback.js cleanScreenshot)
   doneAt     DateTime? // Matt's Done tick; null until he ticks it
   archivedAt DateTime? // when Matt archived it out of the inbox; null = still in the inbox. Separate from Done
   createdAt  DateTime  @default(now())
 
   @@index([createdAt])
   @@index([userId, createdAt])
+}
+
+// The screenshot a person chose to add to a feedback: a small JPEG of the screen behind
+// the form, which they saw before sending. Kept apart so the inbox list never loads the
+// bytes (only admins open it: GET /api/admin/feedback/:id/screenshot), and deleted after
+// 90 days (lib/feedback.js cleanOldTrails) or with its feedback.
+model FeedbackScreenshot {
+  feedbackId String   @id
+  feedback   Feedback @relation(fields: [feedbackId], references: [id], onDelete: Cascade)
+  type       String // "image/jpeg"
+  body       Bytes
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
 }
 
 // A user-added storage place beyond the three built-in ones (Fridge,

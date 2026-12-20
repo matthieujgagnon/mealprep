@@ -49,6 +49,16 @@ export const fr = {
     expectedLabel: "Qu'est-ce qui aurait dû se passer?",
     optional: "(facultatif)",
     expectedPlaceholder: "Qu'est-ce que l'appli aurait dû faire?",
+    shot: {
+      add: "Ajouter une capture d'écran",
+      taking: "Capture en cours…",
+      note: "Facultatif. Une image de l'écran derrière ce formulaire; vous la verrez avant l'envoi.",
+      added: "Capture d'écran ajoutée",
+      check: "Vérifiez que rien de privé n'y paraît.",
+      remove: "Retirer",
+      alt: "La capture d'écran qui sera envoyée",
+      failed: "Impossible de faire une capture d'écran. Vous pouvez quand même envoyer sans.",
+    },
     trail: {
       title: "Joint au message, pour réparer plus vite",
       steps: "Vos dernières étapes",
@@ -227,6 +237,8 @@ export const fr = {
       copyLabel: "Copier le commentaire de {email} en texte, pour Claude",
       copied: "Copié. Collez-le dans un fil avec Claude.",
       copyFailed: "Impossible de copier. Sélectionnez le texte à la place.",
+      screenshot: "Capture d'écran",
+      screenshotOpen: "Ouvrir en grand la capture d'écran de {email}",
     },
     hq: {
       eyebrow: "QG DU PROJET",
@@ -629,7 +641,7 @@ export const fr = {
         title: "Ce que l'appli garde",
         lines: [
           "**Votre compte :** votre nom et votre surnom, votre courriel, votre langue et vos réglages. Votre mot de passe est stocké brouillé, jamais en clair.",
-          "**Ce que vous ajoutez :** vos recettes, vos repas planifiés, votre liste d'épicerie (et ce que chaque épicerie vous a fait économiser), votre inventaire, les circulaires que vous téléversez, et les messages envoyés avec Signaler un problème (avec votre type d'appareil et votre navigateur, pour pouvoir régler le problème, et, sauf si vous les désactivez dans le formulaire, vos dernières étapes dans l'appli, les problèmes qu'elle a eus et ce qui était ouvert : les noms d'écrans et de boutons, jamais ce que vous avez écrit). Un reçu est lu, puis n'est pas conservé.",
+          "**Ce que vous ajoutez :** vos recettes, vos repas planifiés, votre liste d'épicerie (et ce que chaque épicerie vous a fait économiser), votre inventaire, les circulaires que vous téléversez, et les messages envoyés avec Signaler un problème (avec votre type d'appareil et votre navigateur, pour pouvoir régler le problème, et, sauf si vous les désactivez dans le formulaire, vos dernières étapes dans l'appli, les problèmes qu'elle a eus et ce qui était ouvert : les noms d'écrans et de boutons, jamais ce que vous avez écrit; et une capture d'écran seulement si vous en ajoutez une). Un reçu est lu, puis n'est pas conservé.",
           "**Quelques compteurs :** la dernière fois que vous avez utilisé l'appli, et combien de circulaires ou de reçus l'IA a lus pour vous chaque jour.",
           "**Seulement si vous avez dit oui :** si vous avez coché « Aidez à améliorer l'appli » à l'inscription, ou activé « Partage de l'utilisation » dans le menu du compte, l'appli garde un journal privé des pages que vous ouvrez et des boutons que vous utilisez, et à quel moment.",
           "**Sur votre appareil seulement :** quelques choix, comme les conseils que vous avez fermés et les couleurs de vos autocollants de magasin, restent dans votre navigateur.",
@@ -659,7 +671,7 @@ export const fr = {
       },
       howLong: {
         title: "Combien de temps",
-        lines: ["Le journal d'utilisation est gardé 90 jours, puis effacé automatiquement. Les étapes jointes à un message sont aussi effacées après 90 jours; le message lui-même reste. Le reste est gardé tant que vous avez un compte."],
+        lines: ["Le journal d'utilisation est gardé 90 jours, puis effacé automatiquement. Les étapes et la capture d'écran jointes à un message sont aussi effacées après 90 jours; le message lui-même reste. Le reste est gardé tant que vous avez un compte."],
       },
       choices: {
         title: "Vos choix",
@@ -2975,7 +2987,7 @@ export const fr = {
           "Sur un ordinateur comme sur un téléphone, le commutateur FR et EN [[langSwitch]] est en haut à droite de l'en-tête, à côté d'un bouton rond avec votre initiale [[avatar]]. Cliquez ou touchez le bouton pour voir votre nom, [[helpButton]], [[feedbackButton]] et [[logOutButton]].",
           "La langue que vous choisissez est enregistrée dans votre compte et vous suit sur vos autres appareils. Les courriels de l'application arrivent aussi dans cette langue.",
           "Le menu a [[fillKitchenButton]], qui ouvre les écrans « touchez ce que vous avez » en tout temps (voir Inventaire), et [[pickupDaysButton]], où vous choisissez le jour où sortent votre compost, votre recyclage et vos ordures (touchez de nouveau le jour choisi pour l'effacer, pour un bac que votre ville ne ramasse pas) et si l'appli vous le rappelle la veille au soir (voir Qu'est-ce qui va où, sous Inventaire). Il a aussi [[removeExamplesButton]] tant que le compte a des exemples, et [[addExamplesButton]] quand il n'en a plus (pour revoir les exemples ou les essayer de nouveau).",
-          "Un problème, ou une idée? Choisissez [[feedbackButton]] dans ce menu (le bouton à la fin de cette page fait la même chose), écrivez quelques mots, choisissez le genre de message et appuyez sur Envoyer. L'équipe de l'appli lit tout. L'application ajoute toujours la page où vous étiez, votre langue, si vous êtes sur un téléphone ou un ordinateur et la taille de votre écran, votre navigateur, la version de l'application et l'heure. Sous « Joint au message », elle liste aussi vos dernières étapes (les écrans et les boutons, jamais ce que vous avez écrit), les problèmes que l'appli a eus et ce qui était ouvert, chacun avec un interrupteur pour le retirer, et « Voir exactement ce qui est envoyé » montre chaque ligne. Rien ne quitte votre appareil avant que vous appuyiez sur Envoyer. Elle n'envoie aucune capture d'écran ni rien de vos recettes ou de votre inventaire, sauf la fiche recette que vous avez ouverte. Si l'envoi échoue, votre texte reste dans la boîte pour que vous puissiez réessayer.",
+          "Un problème, ou une idée? Choisissez [[feedbackButton]] dans ce menu (le bouton à la fin de cette page fait la même chose), écrivez quelques mots, choisissez le genre de message et appuyez sur Envoyer. L'équipe de l'appli lit tout. L'application ajoute toujours la page où vous étiez, votre langue, si vous êtes sur un téléphone ou un ordinateur et la taille de votre écran, votre navigateur, la version de l'application et l'heure. Sous « Joint au message », elle liste aussi vos dernières étapes (les écrans et les boutons, jamais ce que vous avez écrit), les problèmes que l'appli a eus et ce qui était ouvert, chacun avec un interrupteur pour le retirer, et « Voir exactement ce qui est envoyé » montre chaque ligne. Rien ne quitte votre appareil avant que vous appuyiez sur Envoyer. Une capture d'écran n'est envoyée que si vous appuyez sur « Ajouter une capture d'écran » : vous la voyez d'abord, et Retirer l'enlève. Rien d'autre de vos recettes ou de votre inventaire n'est envoyé, sauf la fiche recette que vous avez ouverte. Si l'envoi échoue, votre texte reste dans la boîte pour que vous puissiez réessayer.",
           "Quand l'application affiche une erreur, elle peut avoir à côté un lien Signaler un problème, qui ouvre le même formulaire. Si l'application s'arrête sur une page Quelque chose s'est mal passé, appuyez sur Recharger; Signaler un problème, sur cette page, dit à l'équipe de l'appli de quelle page il s'agissait et le nom de l'erreur, sans rien sur vous.",
           "Mot de passe oublié? Pendant la bêta, l'appli ne peut pas encore envoyer de courriels : demandez un lien de réinitialisation à l'équipe de l'appli. Ouvrez-le, choisissez un nouveau mot de passe et connectez-vous. Le lien ne fonctionne qu'une fois, expire après 1 heure et vous déconnecte de vos autres appareils.",
         ],

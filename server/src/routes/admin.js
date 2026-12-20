@@ -154,7 +154,7 @@ adminRouter.get("/feedback", async (req, res) => {
       where: feedbackListWhere(query.box, query.cursor),
       orderBy: FEEDBACK_ORDER,
       take: FEEDBACK_LIST_LIMIT + 1, // one extra, only to know whether there is an older page
-      include: { user: { select: { email: true } } },
+      include: { user: { select: { email: true } }, screenshot: { select: { feedbackId: true } } },
     }),
     feedbackCounts(),
   ]);
@@ -169,6 +169,15 @@ adminRouter.get("/feedback", async (req, res) => {
     nextCursor: rows.length > page.length ? feedbackCursor(page[page.length - 1]) : null,
     counts,
   });
+});
+
+// GET /api/admin/feedback/:id/screenshot - the screenshot a person added to a feedback
+// (a JPEG), for the inbox's thumbnail and the big view; 404 when there is none.
+adminRouter.get("/feedback/:id/screenshot", async (req, res) => {
+  const shot = await prisma.feedbackScreenshot.findUnique({ where: { feedbackId: String(req.params.id) } });
+  if (!shot) return res.sendStatus(404);
+  res.set("Cache-Control", "private, max-age=3600");
+  res.type(shot.type).send(Buffer.from(shot.body));
 });
 
 // POST /api/admin/feedback/archive-done - moves every done feedback in the inbox to

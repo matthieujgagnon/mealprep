@@ -15,6 +15,8 @@ import {
   parseFeedbackCursor,
   cleanTrail,
   cleanExpected,
+  cleanScreenshot,
+  SCREENSHOT_MAX_BYTES,
   trailRecipeIds,
   EXPECTED_MAX_LENGTH,
   TRAIL_MAX_STEPS,
@@ -51,6 +53,7 @@ describe("cleanFeedbackInput", () => {
       errorName: null,
       expected: null,
       trail: null,
+      screenshot: null,
     });
   });
 
@@ -90,7 +93,7 @@ describe("cleanFeedbackInput", () => {
 
   it("ignores anything else in the body (an id, a user id, a done date)", () => {
     const { data } = cleanFeedbackInput({ ...good, id: "x", userId: "someone-else", doneAt: "2026-01-01", createdAt: "2020-01-01" });
-    expect(Object.keys(data).sort()).toEqual(["appVersion", "browser", "device", "errorName", "expected", "kind", "locale", "message", "page", "screen", "trail"]);
+    expect(Object.keys(data).sort()).toEqual(["appVersion", "browser", "device", "errorName", "expected", "kind", "locale", "message", "page", "screen", "screenshot", "trail"]);
   });
 });
 
@@ -149,7 +152,7 @@ describe("feedbackRow", () => {
     const row = feedbackRow({ id: "f1", userId: "u1", user: { email: "a@example.com" }, kind: "idea", message: "hi", page: "home", locale: "en", device: "computer", screen: "1280x800", browser: "Chrome 126 on Windows", appVersion: "dev", errorName: null, createdAt: new Date(0), doneAt: null, archivedAt: null });
     expect(row.email).toBe("a@example.com");
     expect(row).not.toHaveProperty("userId");
-    expect(Object.keys(row)).toEqual(["id", "email", "kind", "message", "page", "locale", "device", "screen", "browser", "appVersion", "errorName", "expected", "trail", "createdAt", "doneAt", "archivedAt"]);
+    expect(Object.keys(row)).toEqual(["id", "email", "kind", "message", "page", "locale", "device", "screen", "browser", "appVersion", "errorName", "expected", "trail", "hasScreenshot", "createdAt", "doneAt", "archivedAt"]);
   });
 });
 
@@ -299,5 +302,24 @@ describe("cleanTrail", () => {
   it("names the recipes it holds, once each", () => {
     expect(trailRecipeIds({ steps: [{ kind: "recipe", id: "a" }, { kind: "page" }, { kind: "recipe", id: "a" }], open: { recipeId: "b" } })).toEqual(["a", "b"]);
     expect(trailRecipeIds(null)).toEqual([]);
+  });
+});
+
+describe("cleanScreenshot", () => {
+  const jpeg = (size) => Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(size - 4, 7)]);
+  const url = (bytes, type = "jpeg") => `data:image/${type};base64,${bytes.toString("base64")}`;
+  it("keeps a real JPEG under the limit, as bytes", () => {
+    const shot = cleanScreenshot(url(jpeg(5000)));
+    expect(shot.type).toBe("image/jpeg");
+    expect(shot.body.length).toBe(5000);
+  });
+  it("drops anything else, never refusing the feedback", () => {
+    expect(cleanScreenshot(url(jpeg(SCREENSHOT_MAX_BYTES + 10)))).toBeNull();
+    expect(cleanScreenshot(url(jpeg(5000), "png"))).toBeNull();
+    expect(cleanScreenshot(url(Buffer.alloc(5000, 1)))).toBeNull(); // says JPEG, isn't
+    expect(cleanScreenshot("https://example.com/x.jpg")).toBeNull();
+    expect(cleanScreenshot(null)).toBeNull();
+    expect(cleanScreenshot(42)).toBeNull();
+    expect(cleanFeedbackInput({ ...good, screenshot: "data:image/jpeg;base64,!!!" }).data.screenshot).toBeNull();
   });
 });
