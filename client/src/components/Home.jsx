@@ -540,8 +540,6 @@ export function Home({
             </section>
           </div>
 
-          <MonthReport />
-
           <section className="riso-home-week">
             <div className="riso-home-week-header">
               <h3>
@@ -786,6 +784,8 @@ export function Home({
               )}
             </section>
           </div>
+          {/* The month with the app, at the very bottom (Matt, Dec 20 2026). */}
+          <MonthReport />
         </section>
       </div>
 
