@@ -266,9 +266,9 @@ function toggled(set, id) {
 }
 
 // + New group: a name, a colour and the friends to invite. Each of them says yes (Join).
-function NewGroupForm({ friends, onMade, onCancel, onToast }) {
-  const [name, setName] = useState("");
-  const [colour, setColour] = useState(COLOURS[0]);
+function NewGroupForm({ friends, onMade, onCancel, onToast, start = null }) {
+  const [name, setName] = useState(start?.name ?? "");
+  const [colour, setColour] = useState(start?.colour ?? COLOURS[0]);
   const [picked, setPicked] = useState(() => new Set());
   const [busy, setBusy] = useState(false);
 
@@ -410,8 +410,14 @@ export function GroupRow({ group, friends, onChanged, onOpen, onToast }) {
 
 // The Friends page's groups part: invites first, then your groups (tap a name to open it), then
 // + New group. `groups` is GET /api/groups; `onChanged` loads it again.
-export function GroupsSection({ friends, groups, onChanged, onOpenGroup, onToast }) {
-  const [making, setMaking] = useState(false);
+// `suggestions`: name ideas (Family, Roommates, Other…) that open + New group with the name filled
+// in, for someone with no group yet. `bare`: no section of its own (the Friends page's card has it).
+const GROUP_IDEAS = [
+  { key: "family", colour: "green" },
+  { key: "roommates", colour: "pink" },
+];
+export function GroupsSection({ friends, groups, onChanged, onOpenGroup, onToast, suggestions = false, bare = false }) {
+  const [making, setMaking] = useState(false); // false, or { name, colour } to start from
   const load = onChanged;
 
   async function answer(group, yes) {
@@ -429,9 +435,10 @@ export function GroupsSection({ friends, groups, onChanged, onOpenGroup, onToast
   const invites = groups.filter((g) => g.status === "invited");
   const mine = groups.filter((g) => g.status === "member");
 
+  const Wrap = bare ? "div" : "section";
   return (
-    <section className="share-section" aria-label={t("sharing.groups.heading")}>
-      <h3 className="share-kicker">{t("sharing.groups.heading")}</h3>
+    <Wrap className="share-section" {...(!bare && { "aria-label": t("sharing.groups.heading") })}>
+      {!bare && <h3 className="share-kicker">{t("sharing.groups.heading")}</h3>}
       {invites.map((g) => (
         <div key={g.id} className="group-invite-card">
           <GroupDot colour={g.colour} name={g.name} />
@@ -459,6 +466,7 @@ export function GroupsSection({ friends, groups, onChanged, onOpenGroup, onToast
       {making ? (
         <NewGroupForm
           friends={friends}
+          start={making === true ? null : making}
           onToast={onToast}
           onCancel={() => setMaking(false)}
           onMade={() => {
@@ -466,11 +474,23 @@ export function GroupsSection({ friends, groups, onChanged, onOpenGroup, onToast
             load();
           }}
         />
+      ) : suggestions ? (
+        <span className="group-ideas">
+          {GROUP_IDEAS.map((idea) => (
+            <button key={idea.key} type="button" className={`group-idea c-${idea.colour}`} onClick={() => setMaking({ name: t(`sharing.groups.ideas.${idea.key}`), colour: idea.colour })}>
+              <span className="group-chip-dot" aria-hidden="true" />
+              {t(`sharing.groups.ideas.${idea.key}`)}
+            </button>
+          ))}
+          <button type="button" className="group-idea" onClick={() => setMaking(true)}>
+            {t("sharing.groups.ideas.other")}
+          </button>
+        </span>
       ) : (
         <button type="button" className="group-new" onClick={() => setMaking(true)}>
           {t("sharing.groups.newGroup")}
         </button>
       )}
-    </section>
+    </Wrap>
   );
 }
