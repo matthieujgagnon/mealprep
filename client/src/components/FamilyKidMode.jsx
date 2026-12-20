@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { FaceInside, firstLetter, useMyPhoto } from "./ProfileFace.jsx";
 import { api } from "../api.js";
 import { t } from "../i18n/index.js";
 import { ideasLeft, onBallot, rankingOf, toggleRank } from "../lib/family.js";
@@ -54,6 +55,7 @@ function HoldToExit({ onExit }) {
 }
 
 export function FamilyKidMode({ data, weekStart, recipes, onData, onExit, onToast }) {
+  const myPhoto = useMyPhoto();
   const [kidId, setKidId] = useState(null);
   const [tab, setTab] = useState("vote");
   const [query, setQuery] = useState("");
@@ -110,7 +112,7 @@ export function FamilyKidMode({ data, weekStart, recipes, onData, onExit, onToas
               const done = needed(m) > 0 && picked(m) >= needed(m);
               return (
                 <button key={m.id} type="button" className={`kid-face${done ? " done" : ""}`} onClick={() => { setKidId(m.id); setTab("vote"); }}>
-                  <span className={`kid-face-big c-${m.colour}`}>{done ? "✓" : m.name.slice(0, 1).toUpperCase()}</span>
+                  <span className={`kid-face-big c-${m.colour}`}>{done ? "✓" : <FaceInside photoUrl={m.isSelf ? myPhoto : null} letter={firstLetter(m.name)} />}</span>
                   <strong>{m.name}</strong>
                   <small>{done ? t("family.kid.done") : t("family.kid.picksLeft", { count: needed(m) - picked(m) })}</small>
                 </button>

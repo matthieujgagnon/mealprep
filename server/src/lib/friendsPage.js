@@ -1,3 +1,4 @@
+import { PHOTO_STAMP, profilePhotoUrl } from "./profilePhoto.js";
 import { prisma } from "./prisma.js";
 import { friendName } from "./sharing.js";
 
@@ -47,7 +48,7 @@ export async function cookingFacts(me, db = prisma) {
     },
   });
   const peopleIds = [...new Set([...friends.map((f) => f.id), ...theirCopies.map((c) => c.userId), ...myCopies.map((c) => c.sharedById)])];
-  const users = await db.user.findMany({ where: { id: { in: peopleIds } }, select: { id: true, name: true, nickname: true, showCooking: true } });
+  const users = await db.user.findMany({ where: { id: { in: peopleIds } }, select: { id: true, name: true, nickname: true, showCooking: true, ...PHOTO_STAMP } });
   const sources = await db.recipe.findMany({
     where: { userId: me, id: { in: [...new Set(theirCopies.map((c) => c.sharedSourceId))] } },
     select: { id: true, title: true, photoUrl: true },
@@ -74,6 +75,7 @@ export function buildFriendsPage(facts, now = new Date()) {
   const { me, friends, users, theirCopies, myCopies, sources, cooks, groupShares } = facts;
   const userById = new Map(users.map((u) => [u.id, u]));
   const nameOf = (id) => friendName(userById.get(id)) || null;
+  const photoOf = (id) => profilePhotoUrl(id, userById.get(id)?.profilePhoto?.updatedAt);
   const shows = (id) => userById.get(id)?.showCooking === true;
   const sourceById = new Map(sources.map((s) => [s.id, s]));
   const theirCopyById = new Map(theirCopies.map((c) => [c.id, c]));
@@ -90,16 +92,16 @@ export function buildFriendsPage(facts, now = new Date()) {
     if (mine && cook.userId === me) iCooked.push({ copy: mine, at: cook.cookedAt });
   }
 
-  const person = (id) => ({ id, name: nameOf(id) });
+  const person = (id) => ({ id, name: nameOf(id), photoUrl: photoOf(id) });
   const lately = [
     ...theyCooked.map((c) => ({ kind: "theyCooked", who: person(c.who), recipe: { title: sourceById.get(c.sourceId).title }, at: c.at, kept: c.kept })),
-    ...iCooked.map((c) => ({ kind: "iCooked", who: { id: c.copy.sharedById, name: nameOf(c.copy.sharedById) || c.copy.sharedByName }, recipe: { id: c.copy.id, title: c.copy.title }, at: c.at })),
+    ...iCooked.map((c) => ({ kind: "iCooked", who: { id: c.copy.sharedById, name: nameOf(c.copy.sharedById) || c.copy.sharedByName, photoUrl: photoOf(c.copy.sharedById) }, recipe: { id: c.copy.id, title: c.copy.title }, at: c.at })),
     ...theirCopies
       .filter((c) => !c.sharedGroupId && sourceById.has(c.sharedSourceId))
       .map((c) => ({ kind: "youSent", who: person(c.userId), recipe: { title: sourceById.get(c.sharedSourceId).title }, at: c.sharedAt })),
     ...myCopies
       .filter((c) => !c.sharedGroupId)
-      .map((c) => ({ kind: "sentYou", who: { id: c.sharedById, name: nameOf(c.sharedById) || c.sharedByName }, recipe: { id: c.id, title: c.title }, at: c.sharedAt })),
+      .map((c) => ({ kind: "sentYou", who: { id: c.sharedById, name: nameOf(c.sharedById) || c.sharedByName, photoUrl: photoOf(c.sharedById) }, recipe: { id: c.id, title: c.title }, at: c.sharedAt })),
     ...groupShares.map((s) => ({ kind: "groupShare", who: person(s.senderId), recipe: { title: s.recipe.title }, group: s.group, at: s.createdAt })),
   ]
     .filter((e) => e.at)
@@ -147,6 +149,7 @@ export function buildFriendsPage(facts, now = new Date()) {
       return {
         id: f.id,
         name: nameOf(f.id),
+        photoUrl: photoOf(f.id),
         since: f.since,
         private: !shows(f.id),
         cookedMine: theyCooked.filter((c) => c.who === f.id).length,
@@ -168,6 +171,8 @@ export function buildFriendsPage(facts, now = new Date()) {
       title: c.title,
       photoUrl: webPhoto(c.photoUrl),
       from: nameOf(c.sharedById) || c.sharedByName,
+      fromId: c.sharedById,
+      fromPhotoUrl: photoOf(c.sharedById),
       sharedAt: c.sharedAt,
       minutes: (c.prepTimeMinutes || 0) + (c.cookTimeMinutes || 0) || null,
       inCookbook: c.inCookbook,
@@ -224,6 +229,7 @@ export function buildFriendDetail(facts, friendId, sharedGroups = []) {
   return {
     id: friendId,
     name: friendName(user),
+    photoUrl: profilePhotoUrl(friendId, user.profilePhoto?.updatedAt),
     since: friend.since,
     private: !visible,
     stats: { cookedMine: yours.reduce((n, r) => n + r.count, 0), iCooked: theirs.reduce((n, r) => n + r.count, 0), shared: copies.length + theirs.length },

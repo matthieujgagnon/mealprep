@@ -21,6 +21,8 @@ import { api } from "./api.js";
 import { dict, t } from "./i18n/index.js";
 import { formatList } from "./i18n/format.js";
 import { LanguageSwitch, Switch } from "./components/RisoControls.jsx";
+import { FaceInside, MyPhotoContext, firstLetter } from "./components/ProfileFace.jsx";
+import { ProfilePhotoSheet } from "./components/ProfilePhotoSheet.jsx";
 import { StatsIcon } from "./components/StatsIcons.jsx";
 import { currentWeekStart, isPastDay, shiftWeek, toDateKey } from "./lib/dates.js";
 import { preparedMatches } from "./lib/preparedRecipes.js";
@@ -977,6 +979,10 @@ export default function App({ user, onLogout }) {
   // The Friends page's "Friends can see when I cook their recipes" (null = never asked): asked once
   // in the finished view after cooking a friend's recipe, and switched on the Friends page.
   const [showCooking, setShowCooking] = useState(user.showCooking ?? null);
+  // The profile photo (account menu › Add a photo): its address, or null for the coloured letter.
+  // Every face that stands for "you" reads it through MyPhotoContext (components/ProfileFace.jsx).
+  const [photoUrl, setPhotoUrl] = useState(user.photoUrl ?? null);
+  const [photoSheetOpen, setPhotoSheetOpen] = useState(false);
   async function saveShowCooking(yes) {
     await api.saveShowCooking(yes);
     setShowCooking(yes);
@@ -1814,13 +1820,42 @@ export default function App({ user, onLogout }) {
                 aria-expanded={avatarMenuOpen}
                 onClick={() => setAvatarMenuOpen((open) => !open)}
               >
-                {(shownName || user.email).charAt(0).toUpperCase()}
+                <FaceInside photoUrl={photoUrl} letter={firstLetter(shownName || user.email)} />
               </button>
               {avatarMenuOpen && (
                 <div className="app-header-avatar-menu">
+                  {/* Who you are, with your photo: the big circle and the button both open the
+                      photo sheet (components/ProfilePhotoSheet.jsx). */}
                   <div className="account-menu-who">
-                    <span className="account-menu-avatar" aria-hidden="true">{(shownName || user.email).charAt(0).toUpperCase()}</span>
+                    <button
+                      type="button"
+                      className="account-menu-avatar"
+                      aria-label={photoUrl ? t("profilePhoto.change") : t("profilePhoto.add")}
+                      onClick={() => {
+                        setAvatarMenuOpen(false);
+                        setPhotoSheetOpen(true);
+                      }}
+                    >
+                      <FaceInside photoUrl={photoUrl} letter={firstLetter(shownName || user.email)} />
+                      <span className="account-menu-camera" aria-hidden="true">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
+                          <circle cx="12" cy="13" r="3.5" />
+                        </svg>
+                      </span>
+                    </button>
                     <span className="app-header-avatar-name">{names.name || user.email}</span>
+                    <button
+                      type="button"
+                      className="account-menu-photo-btn"
+                      onClick={() => {
+                        setAvatarMenuOpen(false);
+                        setPhotoSheetOpen(true);
+                      }}
+                    >
+                      {photoUrl ? t("profilePhoto.change") : t("profilePhoto.add")}
+                    </button>
+                    {!photoUrl && <span className="account-menu-photo-hint">{t("profilePhoto.hint")}</span>}
                   </div>
                   {["kitchen", "help"].map((group) => (
                     <div key={group} className="account-menu-group">
@@ -2322,7 +2357,19 @@ export default function App({ user, onLogout }) {
   // through the context.
   return (
     <FeedbackContext.Provider value={openFeedback}>
-      <InventoryLinksContext.Provider value={user.isAdmin ? linksApi : null}>{app}</InventoryLinksContext.Provider>
+      <MyPhotoContext.Provider value={photoUrl}>
+        <InventoryLinksContext.Provider value={user.isAdmin ? linksApi : null}>{app}</InventoryLinksContext.Provider>
+        {photoSheetOpen && (
+          <ProfilePhotoSheet
+            name={shownName || user.email}
+            photoUrl={photoUrl}
+            isPhone={isPhone}
+            onClose={() => setPhotoSheetOpen(false)}
+            onSaved={setPhotoUrl}
+            onToast={showToast}
+          />
+        )}
+      </MyPhotoContext.Provider>
     </FeedbackContext.Provider>
   );
 }

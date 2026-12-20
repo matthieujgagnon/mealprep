@@ -1,3 +1,4 @@
+import { PHOTO_STAMP, profilePhotoUrl } from "../lib/profilePhoto.js";
 import { Router } from "express";
 import { prisma } from "../lib/prisma.js";
 import { hashPassword, verifyPassword, createSession, destroySession, requireAuth } from "../lib/auth.js";
@@ -52,6 +53,8 @@ function serializeUser(user, isAdmin = false) {
     shareUsage: Boolean(user.shareUsage),
     friendsTab: user.friendsTab ?? true,
     showCooking: user.showCooking ?? null,
+    // The profile photo's address (lib/profilePhoto.js), or null: the coloured letter shows instead.
+    photoUrl: profilePhotoUrl(user.id, user.profilePhoto?.updatedAt),
     welcomePending: Boolean(user.welcomePending),
     pickup: pickupOf(user),
     binFixes: binFixesOf(user),
@@ -173,7 +176,7 @@ authRouter.post("/login", async (req, res) => {
   if (limitsOn() && (!loginEmailLimit.take(normalizedEmail) || !loginIpLimit.take(clientIp(req)))) {
     return res.status(429).json(fail(req, "tooManyTries"));
   }
-  const user = await prisma.user.findUnique({ where: { email: normalizedEmail } });
+  const user = await prisma.user.findUnique({ where: { email: normalizedEmail }, include: PHOTO_STAMP });
   if (!user || !(await verifyPassword(password, user.passwordHash))) {
     return res.status(401).json(fail(req, "wrongLogin"));
   }
@@ -201,7 +204,7 @@ authRouter.post("/welcome", requireAuth, async (req, res) => {
   if (!["kitchen", "examples", "empty"].includes(choice)) {
     return res.status(400).json(fail(req, "mustBeOneOf", { field: "choice", options: "kitchen, examples, empty" }));
   }
-  const user = await prisma.user.findUnique({ where: { id: req.userId } });
+  const user = await prisma.user.findUnique({ where: { id: req.userId }, include: PHOTO_STAMP });
   let examples = false;
   if (user.welcomePending && choice === "examples" && examplesEnabled()) {
     try {
@@ -210,7 +213,7 @@ authRouter.post("/welcome", requireAuth, async (req, res) => {
       console.error("The example content could not be made from the welcome screen; the account starts without it:", err);
     }
   }
-  const saved = user.welcomePending ? await prisma.user.update({ where: { id: user.id }, data: { welcomePending: false } }) : user;
+  const saved = user.welcomePending ? await prisma.user.update({ where: { id: user.id }, data: { welcomePending: false }, include: PHOTO_STAMP }) : user;
   if (user.welcomePending) recordUsage(user.id, "welcome", { detail: choice });
   res.json({ ...serializeUser(saved, await checkAdmin(saved)), examples });
 });
@@ -218,7 +221,7 @@ authRouter.post("/welcome", requireAuth, async (req, res) => {
 // GET /api/auth/me - the logged-in user, or 401 if not logged in. Used on
 // every app load to decide whether to show the login form or the app.
 authRouter.get("/me", requireAuth, async (req, res) => {
-  const user = await prisma.user.findUnique({ where: { id: req.userId } });
+  const user = await prisma.user.findUnique({ where: { id: req.userId }, include: PHOTO_STAMP });
   if (!user) return res.status(401).json(fail(req, "notLoggedIn"));
   res.json(serializeUser(user, await checkAdmin(user)));
 });
@@ -289,7 +292,7 @@ authRouter.patch("/me", requireAuth, async (req, res) => {
     data.binFixes = fixes;
   }
   if (Object.keys(data).length === 0) return res.status(400).json(fail(req, "badLocale"));
-  const user = await prisma.user.update({ where: { id: req.userId }, data });
+  const user = await prisma.user.update({ where: { id: req.userId }, data, include: PHOTO_STAMP });
   if (data.shareUsage !== undefined) rememberConsent(user.id, user.shareUsage);
   res.json(serializeUser(user, await checkAdmin(user)));
 });
