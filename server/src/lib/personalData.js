@@ -54,6 +54,10 @@ export const RELATIONS = {
   shareLinks: { group: "recipes", name: (r) => `${day(r.createdAt)} → ${day(r.expiresAt)}` },
   groupMemberships: { group: "account", name: (r) => `${day(r.createdAt)} · ${r.groupId} · ${r.status}` },
   groupShares: { group: "recipes", name: (r) => `${day(r.createdAt)} · ${r.groupId} · ${r.recipeId}` },
+  // Family vote (routes/family.js): the people the account keeps profiles for (names, roles, diets)
+  // and each week's ballot, votes and away days.
+  familyMembers: { group: "account", name: (r) => `${r.name} · ${r.role}` },
+  familyWeeks: { group: "planner", name: (r) => `${r.weekStart} · ${r.nominations?.length ?? 0}` },
   ingredientNameChanges: { group: "counts", name: (r) => `${r.enOne} / ${r.frOne}` },
 };
 
@@ -74,6 +78,7 @@ function include() {
   for (const key of Object.keys(RELATIONS)) out[key] = true;
   out.recipes = { include: { ingredients: true } };
   out.plannerEntries = { include: { recipe: { select: { title: true } } } };
+  out.familyWeeks = { include: { nominations: true, votes: true, away: true } };
   // The files themselves are read one at a time in personalReport.
   out.recipeImages = { select: { id: true, mimeType: true, createdAt: true } };
   out.flyerUploads = { select: { id: true, source: true, mimeType: true, createdAt: true } };

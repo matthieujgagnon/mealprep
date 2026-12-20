@@ -431,4 +431,19 @@ export const api = {
   shareToGroup: (groupId, recipeId) => request(`/groups/${encodeURIComponent(groupId)}/shelf`, { method: "POST", body: JSON.stringify({ recipeId }) }),
   takeFromShelf: (groupId, shareId, toCookbook = false) =>
     request(`/groups/${encodeURIComponent(groupId)}/shelf/${encodeURIComponent(shareId)}/copy`, { method: "POST", body: JSON.stringify({ toCookbook }) }),
+  // Family vote, step 1 (server routes/family.js, admin only for now). Every save answers with the
+  // whole screen for its week.
+  family: (week) => request(`/family?week=${encodeURIComponent(week)}`),
+  familyAddMember: (body) => request("/family/members", { method: "POST", body: JSON.stringify(body) }),
+  familyUpdateMember: (id, body) => request(`/family/members/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(body) }),
+  familyRemoveMember: (id) => request(`/family/members/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  familyWeek: (weekStart, picksEach) => request("/family/week", { method: "PATCH", body: JSON.stringify({ weekStart, picksEach }) }),
+  familyNominate: (weekStart, recipeId, { parentsPick = false, addedById = null } = {}) =>
+    request("/family/nominations", { method: "POST", body: JSON.stringify({ weekStart, recipeId, parentsPick, addedById }) }),
+  familyNomination: (id, body) => request(`/family/nominations/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(body) }),
+  familyRemoveNomination: (id) => request(`/family/nominations/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  familyVotes: (weekStart, memberId, ranking) => request("/family/votes", { method: "PUT", body: JSON.stringify({ weekStart, memberId, ranking }) }),
+  familyAway: (weekStart, memberId, days) => request("/family/away", { method: "PUT", body: JSON.stringify({ weekStart, memberId, days }) }),
+  familyApprove: (id, dayOfWeek) => request(`/family/nominations/${encodeURIComponent(id)}/approve`, { method: "POST", body: JSON.stringify({ dayOfWeek }) }),
+  familyUnapprove: (id) => request(`/family/nominations/${encodeURIComponent(id)}/approve`, { method: "DELETE" }),
 };
