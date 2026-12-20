@@ -280,6 +280,7 @@ export const api = {
   // a Done shopping trip's sale items [{ name, store, saved, paid, basis }].
   listSavingsTrips: () => request("/savings"),
   recordSavingsTrip: (items) => request("/savings", { method: "POST", body: JSON.stringify({ items }) }),
+  savingsMonth: (since) => request(`/savings/month?since=${encodeURIComponent(since)}`),
 
   listGrocerySections: () => request("/grocery-sections"),
   reorderGrocerySections: (orderedIds) =>

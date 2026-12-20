@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { itemSaving, savingsSummary, tripItems } from "./savings.js";
+import { biggestWins, itemSaving, savingsSummary, tripItems } from "./savings.js";
 
 const deal = (extra) => ({ store: "Maxi", item: "Chicken breast", unitBasis: "lb", ...extra });
 
@@ -75,5 +75,16 @@ describe("savingsSummary", () => {
 
   it("is all zero with no trips", () => {
     expect(savingsSummary([], now)).toMatchObject({ month: 0, monthTrips: [], lastTrip: null });
+  });
+});
+
+describe("biggestWins", () => {
+  it("lists the month's biggest single savings across trips, biggest first", () => {
+    const trips = [
+      { createdAt: "2026-12-12T15:00:00Z", items: [{ name: "Shrimp", store: "Super C", saved: 7 }, { name: "Honey", store: "Super C", saved: 3 }] },
+      { createdAt: "2026-12-05T15:00:00Z", items: [{ name: "Bacon", store: "Metro", saved: 11 }, { name: "Feta", store: "Metro", saved: 2.55 }] },
+    ];
+    expect(biggestWins(trips, 3).map((w) => [w.name, w.saved])).toEqual([["Bacon", 11], ["Shrimp", 7], ["Honey", 3]]);
+    expect(biggestWins([], 3)).toEqual([]);
   });
 });
