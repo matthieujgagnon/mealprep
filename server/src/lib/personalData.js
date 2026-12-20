@@ -57,6 +57,9 @@ export const RELATIONS = {
   // Family vote (routes/family.js): the people the account keeps profiles for (names, roles, diets)
   // and each week's ballot, votes and away days.
   familyMembers: { group: "account", name: (r) => `${r.name} · ${r.role}` },
+  // About you (routes/aboutYou.js): what the person told the app about themselves (data.json has
+  // every answer).
+  aboutYou: { group: "account", name: (r) => [r.city, r.postalCode, r.birthMonth ? `${r.birthYear ?? "—"}-${r.birthMonth}-${r.birthDay ?? "—"}` : null].filter(Boolean).join(" · ") || "—" },
   familyWeeks: { group: "planner", name: (r) => `${r.weekStart} · ${r.nominations?.length ?? 0}` },
   ingredientNameChanges: { group: "counts", name: (r) => `${r.enOne} / ${r.frOne}` },
 };

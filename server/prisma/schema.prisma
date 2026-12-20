@@ -85,6 +85,7 @@ model User {
   groupShares           GroupShare[]
   familyMembers         FamilyMember[]
   familyWeeks           FamilyWeek[]
+  aboutYou              AboutYou?
 
   @@index([inviteCodeId])
 }
@@ -1028,4 +1029,30 @@ model FamilyAway {
   dayOfWeek Int
 
   @@unique([weekId, memberId, dayOfWeek])
+}
+
+// "About you" (account menu › About you): what the person tells the app about themselves, shown to
+// nobody else. Every answer is optional; the rules and choices are client/src/lib/aboutYou.js.
+// Allergies are health information: kept only while allergiesOk is on. askedAt: when Home's
+// one-time "Tell us a bit about you" card was answered or skipped. In the Law 25 report, and it goes
+// with the account.
+model AboutYou {
+  userId          String    @id
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  birthMonth      Int?
+  birthDay        Int?
+  birthYear       Int?
+  city            String?
+  postalCode      String?
+  adults          Int?
+  kids            Int?
+  eats            String?
+  allergiesOk     Boolean   @default(false)
+  allergies       String[]  @default([])
+  allergiesOther  String?
+  cookingLevel    String?
+  favouriteStores String[]  @default([])
+  heardFrom       String?
+  askedAt         DateTime?
+  updatedAt       DateTime  @updatedAt
 }

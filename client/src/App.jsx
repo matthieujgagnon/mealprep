@@ -21,6 +21,7 @@ import { api } from "./api.js";
 import { dict, t } from "./i18n/index.js";
 import { formatList } from "./i18n/format.js";
 import { LanguageSwitch, Switch } from "./components/RisoControls.jsx";
+import { AboutYouAsk, AboutYouSheet } from "./components/AboutYou.jsx";
 import { StatsIcon } from "./components/StatsIcons.jsx";
 import { currentWeekStart, isPastDay, shiftWeek, toDateKey } from "./lib/dates.js";
 import { preparedMatches } from "./lib/preparedRecipes.js";
@@ -977,12 +978,15 @@ export default function App({ user, onLogout }) {
   // The Friends page's "Friends can see when I cook their recipes" (null = never asked): asked once
   // in the finished view after cooking a friend's recipe, and switched on the Friends page.
   const [showCooking, setShowCooking] = useState(user.showCooking ?? null);
+  // About you (components/AboutYou.jsx): the private answers sheet, from the account menu or Home's card.
+  const [aboutYouOpen, setAboutYouOpen] = useState(false);
   async function saveShowCooking(yes) {
     await api.saveShowCooking(yes);
     setShowCooking(yes);
   }
 
   const accountActions = [
+    { id: "aboutYou", group: "kitchen", icon: "pen", label: t("aboutYou.menu"), onSelect: () => setAboutYouOpen(true) },
     { id: "fillKitchen", group: "kitchen", icon: "fridge", label: t("firstOpen.menu"), onSelect: () => setFirstOpen("pick") },
     { id: "pickupDays", group: "kitchen", icon: "calendar", label: t("pickup.menu"), onSelect: () => setPickupOpen(true) },
     { id: "friends", group: "kitchen", icon: "person", label: t("sharing.friends.menu"), current: tab === "friends", onSelect: () => goToTab("friends") },
@@ -2323,6 +2327,8 @@ export default function App({ user, onLogout }) {
   return (
     <FeedbackContext.Provider value={openFeedback}>
       <InventoryLinksContext.Provider value={user.isAdmin ? linksApi : null}>{app}</InventoryLinksContext.Provider>
+      {tab === "home" && !aboutYouOpen && <AboutYouAsk onOpen={() => setAboutYouOpen(true)} />}
+      {aboutYouOpen && <AboutYouSheet isPhone={isPhone} onClose={() => setAboutYouOpen(false)} onToast={showToast} />}
     </FeedbackContext.Provider>
   );
 }
