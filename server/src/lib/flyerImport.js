@@ -8,6 +8,8 @@ import { prisma } from "./prisma.js";
 import { fillDealPhotosLater } from "./dealPhotoStore.js";
 import { fetchFlippDeals, isValidPostalCode, latestFlyerStart, normalizePostalCode, toMatchName } from "./flipp.js";
 import { assertFlippNotPaused, pauseFlipp } from "./flippPause.js";
+import { countingFetch, recordFlippRequests } from "./flippLog.js";
+import { checkFlippAlerts } from "./flippAlerts.js";
 import { refreshBaselinesIfDue } from "./baselines.js";
 import { keepProductMatches } from "./productMatches.js";
 import { keepProductLinks, linkAllProducts } from "./productLinks.js";
@@ -151,16 +153,33 @@ export async function importFlipp(userId, settings, { fetchImpl = fetch } = {}) 
   const stores = parseStores(settings.stores);
   await assertFlippNotPaused();
   const known = await savedFlyerIds();
+  const counted = countingFetch(fetchImpl);
   let result;
   try {
-    result = await fetchFlippDeals({ postalCode: settings.postalCode, stores, known, fetchImpl });
+    result = await fetchFlippDeals({ postalCode: settings.postalCode, stores, known, fetchImpl: counted.fetchImpl });
   } catch (err) {
     // Refused on the flyer list itself.
-    if (err.code === "blocked") await pauseFlipp(err.vars?.status);
+    const status = err.code === "blocked" ? err.vars?.status : null;
+    await recordFlippRequests({ kind: "import", postalCode: settings.postalCode, calls: counted.count(), ok: false, status });
+    if (err.code === "blocked") {
+      await pauseFlipp(status);
+      checkFlippAlerts(); // email Matt now, not at the next hourly check
+    }
     throw err;
   }
+  await recordFlippRequests({
+    kind: "import",
+    postalCode: settings.postalCode,
+    calls: counted.count(),
+    details: result.details,
+    ok: !result.blocked && result.failed.length === 0,
+    status: result.blocked?.status ?? null,
+  });
   console.log(`Flipp import for ${settings.postalCode}: ${result.calls} requests (${result.details.looked} item pages, ${result.details.reused} reused, ${result.details.skipped} not needed).`);
-  if (result.blocked) await pauseFlipp(result.blocked.status);
+  if (result.blocked) {
+    await pauseFlipp(result.blocked.status);
+    checkFlippAlerts(); // email Matt now, not at the next hourly check
+  }
   await saveSharedDeals(result.deals);
   const flyerIds = result.flyers.map((f) => f.id);
   const mine = flyerIds.length
@@ -376,7 +395,7 @@ export function startFlyerScheduler({ onRenamed, onImported } = {}) {
           console.error("Flyer auto-import failed:", err);
         }),
       refreshBaselinesIfDue(),
-    ]);
+    ]).then(() => checkFlippAlerts());
   setTimeout(tick, 60 * 1000).unref?.();
   setInterval(tick, 60 * 60 * 1000).unref?.();
 }

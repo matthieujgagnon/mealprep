@@ -125,6 +125,8 @@ export const api = {
   adminToSort: () => request("/admin/to-sort"),
   adminSortLine: (body) => request("/admin/to-sort", { method: "POST", body: JSON.stringify(body) }),
   adminSetAiLimit: (limit) => request("/admin/ai-limit", { method: "PUT", body: JSON.stringify({ limit }) }),
+  adminFlipp: () => request("/admin/flipp"),
+  adminFlippResume: () => request("/admin/flipp/resume", { method: "POST" }),
   // A signed-in tester's feedback: { message, kind, page, locale, device, screen, appVersion, errorName? }.
   sendFeedback: (payload) => request("/feedback", { method: "POST", body: JSON.stringify(payload) }),
   // Admin only: one page of what testers sent, newest first, from the inbox or the archive

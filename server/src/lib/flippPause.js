@@ -31,3 +31,8 @@ export async function assertFlippNotPaused(now = new Date(), db = prisma) {
   if (!pause) return;
   throw flippError("paused", { until: pause.until.toISOString().slice(0, 10) }, `Flipp is paused until ${pause.until.toISOString()}`);
 }
+
+// Lifts the pause (Admin's "Resume now").
+export async function resumeFlipp(db = prisma) {
+  await db.appSettings.updateMany({ where: { id: "app" }, data: { flippPausedUntil: null, flippPauseStatus: null } });
+}

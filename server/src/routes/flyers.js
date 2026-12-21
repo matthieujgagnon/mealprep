@@ -9,6 +9,7 @@ import { keepProductMatches } from "../lib/productMatches.js";
 import { keepProductLinks } from "../lib/productLinks.js";
 import { listFlippStores, isValidPostalCode } from "../lib/flipp.js";
 import { assertFlippNotPaused, pauseFlipp } from "../lib/flippPause.js";
+import { countingFetch, recordFlippRequests } from "../lib/flippLog.js";
 import {
   getOrCreateSettings,
   repairPastFlippRows,
@@ -258,11 +259,16 @@ flyersRouter.get("/stores", async (req, res) => {
   if (!isValidPostalCode(postalCode)) {
     return res.status(400).json(fail(req, "postalCode"));
   }
+  const counted = countingFetch();
   try {
     await assertFlippNotPaused();
-    res.json({ stores: await listFlippStores(postalCode) });
+    const stores = await listFlippStores(postalCode, { fetchImpl: counted.fetchImpl });
+    await recordFlippRequests({ kind: "stores", postalCode, calls: counted.count(), ok: true });
+    res.json({ stores });
   } catch (err) {
-    if (err.code === "blocked") await pauseFlipp(err.vars?.status).catch(() => {});
+    const status = err.code === "blocked" ? err.vars?.status : null;
+    await recordFlippRequests({ kind: "stores", postalCode, calls: counted.count(), ok: false, status });
+    if (err.code === "blocked") await pauseFlipp(status).catch(() => {});
     const detail = err.code ? msg(langOf(req), `flipp.${err.code}`, err.vars) : err.message;
     res.status(502).json(fail(req, "flippUnreachable", { detail }));
   }
