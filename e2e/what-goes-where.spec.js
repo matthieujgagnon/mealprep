@@ -1,5 +1,6 @@
 import { expect, realNow, specNow, test, todayAt, todayIndex } from "./spec-clock.js";
 import { quebecDayIn } from "./quebec-day.js";
+import { skipTour } from "./tour.js";
 
 // "What goes where" (client/src/components/BinNight.jsx): what the app opens with the evening before
 // a pickup day. Runs on the second server, like e2e/still-good.spec.js (the main one turns the
@@ -17,6 +18,7 @@ async function signUpWith(page, foods, pickup) {
   await page.fill('input[type="email"]', `bins+${realNow().getTime()}-${Math.floor(Math.random() * 100000)}@example.com`);
   await page.fill('input[type="password"]', "testpass123");
   await page.getByRole("button", { name: /^(Create account|Créer le compte|Créer un compte)$/ }).click();
+  await skipTour(page);
   await page.getByRole("button", { name: "Start empty" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   for (const [name, days] of foods) {

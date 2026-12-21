@@ -1,5 +1,6 @@
 import { expect, realNow, test } from "./spec-clock.js";
 import { accountButton } from "./account-menu.js";
+import { skipTour } from "./tour.js";
 
 // The first open, and "Fill my kitchen" (client/src/components/FirstOpen.jsx). A new account is
 // asked once how it wants to start; "Fill my kitchen" is the tap-what-you-have picker, whose
@@ -12,13 +13,14 @@ function uniqueEmail(prefix) {
   return `${prefix}+${realNow().getTime()}-${Math.floor(Math.random() * 100000)}@example.com`;
 }
 
-async function signUp(page, email) {
+async function signUp(page, email, { tour = true } = {}) {
   await page.goto("/");
   await page.getByRole("button", { name: /^(Sign up|Créer un compte|S'inscrire)$/ }).click();
   await page.fill('input[type="email"]', email);
   await page.fill('input[type="password"]', "testpass123");
   await page.getByRole("button", { name: /^(Create account|Créer le compte|Créer un compte)$/ }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
+  if (tour) await skipTour(page);
 }
 
 const json = async (page, path) => (await page.request.get(path)).json();
@@ -87,4 +89,38 @@ test("Do this later adds nothing; the account menu's Fill my kitchen opens the p
   await flow(page).getByRole("button", { name: "Ajouter 1 à ma cuisine" }).click();
   await expect(flow(page)).toHaveCount(0);
   expect((await json(page, "/api/pantry-inventory")).map((i) => i.name)).toEqual(["Lait"]);
+});
+
+test("the first open starts with the startup video: Skip goes to the welcome, which plays it again, and Continue follows its end", async ({ page }) => {
+  await signUp(page, uniqueEmail("fo-tour"), { tour: false });
+  const video = flow(page).getByLabel("A 45-second tour of the app");
+  await expect(video).toBeVisible();
+  // It plays by itself, muted, in the language shown.
+  await expect.poll(() => video.evaluate((v) => v.currentTime)).toBeGreaterThan(0);
+  expect(await video.evaluate((v) => [v.muted, v.currentSrc.split("/").pop()])).toEqual([true, "startup-en.webm"]);
+  await flow(page).getByRole("button", { name: "Skip", exact: true }).click();
+  await expect(flow(page).getByRole("heading", { name: "What's in your kitchen?" })).toBeVisible();
+
+  // Played again from the welcome, to the end: Continue, and Watch again.
+  await flow(page).getByRole("button", { name: "▶ Watch the 45-second tour" }).click();
+  await expect(video).toBeVisible();
+  await video.evaluate((v) => { v.currentTime = v.duration - 0.3; });
+  await expect(flow(page).getByRole("button", { name: "Watch again" })).toBeVisible();
+  await flow(page).getByRole("button", { name: "Continue", exact: true }).click();
+  await expect(flow(page).getByRole("heading", { name: "What's in your kitchen?" })).toBeVisible();
+  expect(await (await page.request.get("/api/pantry-inventory")).json()).toEqual([]);
+});
+
+test("in French, the video is the French one and Passer goes on", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => localStorage.setItem("mealprep-lang", "fr"));
+  await page.goto("/");
+  await page.getByRole("button", { name: "S'inscrire" }).click();
+  await page.fill('input[type="email"]', uniqueEmail("fo-tour-fr"));
+  await page.fill('input[type="password"]', "testpass123");
+  await page.getByRole("button", { name: "Créer un compte" }).click();
+  const video = flow(page).getByLabel("Une visite de l'application en 45 secondes");
+  await expect.poll(() => video.evaluate((v) => v.currentSrc.split("/").pop())).toBe("startup-fr.webm");
+  await flow(page).getByRole("button", { name: "Passer" }).click();
+  await expect(flow(page).getByRole("button", { name: /Remplir ma cuisine/ })).toBeVisible();
 });
