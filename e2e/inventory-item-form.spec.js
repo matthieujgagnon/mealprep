@@ -94,14 +94,14 @@ test("Recent chips offer what you added before, and tapping one fills the form",
   await expect(form.locator(".riso-itemform-recent")).toHaveCount(0);
 });
 
-test("USDA shelf life shows on each shelf card, and the use-by date follows the shelf", async ({ page }) => {
+test("how long it keeps shows on each shelf card, and the use-by date follows the shelf", async ({ page }) => {
   await setup(page);
   await page.getByRole("button", { name: "+ Add item" }).click();
   const form = itemForm(page);
   await fillAddForm(page, "chicken breast");
   await expect(shelfCard(page, "fridge").locator(".riso-itemform-loc-range")).not.toHaveText(/^\s*$/);
   await expect(shelfCard(page, "freezer").locator(".riso-itemform-loc-range")).not.toHaveText(/^\s*$/);
-  await expect(note(page)).toContainText("USDA estimate for chicken breast in the fridge");
+  await expect(note(page)).toContainText("Usual time for chicken breast in the fridge: 2–3 days.");
 
   // Moving it to the freezer moves the date, until you pick your own.
   const dateInput = form.getByLabel("Use-by date");
@@ -116,16 +116,18 @@ test("USDA shelf life shows on each shelf card, and the use-by date follows the 
   expect(await dateInput.inputValue()).toBe(mine); // your date stays
 });
 
-test("a food USDA doesn't know gets a rough guess, and says so", async ({ page }) => {
+test("a food the lists don't know gets a rough guess, and says so", async ({ page }) => {
   await setup(page);
   await page.getByRole("button", { name: "+ Add item" }).click();
   const form = itemForm(page);
   await expect(note(page)).toHaveText(/^Use by [A-Z][a-z]{2} \d+\.$/); // nothing typed: just the date
   await fillAddForm(page, "Xylo widget");
-  await expect(note(page)).toContainText("A rough guess for the fridge: USDA has no data on Xylo widget.");
+  await expect(note(page)).toContainText("A rough guess for the fridge: our lists have no time for Xylo widget.");
   await expect(form.getByLabel("Use-by date")).not.toHaveValue("");
+  // The pantry has no guess: a package has its own date.
   await shelfCard(page, "pantry").click();
-  await expect(note(page)).toContainText("for the pantry");
+  await expect(form.getByLabel("Use-by date")).toHaveValue("");
+  await shelfCard(page, "fridge").click();
 
   await form.getByRole("button", { name: "No date" }).click();
   await expect(note(page)).toHaveText("No date. It will sit at the end of the shelf.");
@@ -240,7 +242,7 @@ test("Edit: shelf, use-by date and amount save together with Save changes, and C
   await page.getByRole("button", { name: "Inventory", exact: true }).click();
   await card(page, "chicken breast").click();
   const form = itemForm(page);
-  // It can be kept in any of the three, even where the USDA gives it no time.
+  // It can be kept in any of the three, even where the lists give it no time.
   await expect(keptInNames(page)).toHaveText(["Fridge", "Freezer", "Pantry"]);
 
   await shelfCard(page, "freezer").click();

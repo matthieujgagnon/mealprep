@@ -39,7 +39,7 @@ test("the welcome asks once; Start empty adds nothing and never asks again", asy
   await expect(flow(page)).toHaveCount(0);
 });
 
-test("Fill my kitchen: nothing is added until the button, then every ticked food is, where it is kept, with a guessed use-by", async ({ page }) => {
+test("Fill my kitchen: nothing is added until the button, then every ticked food is, where it is kept, with a guessed use-by when it has one", async ({ page }) => {
   await signUp(page, uniqueEmail("fo-kitchen"));
   await flow(page).getByRole("button", { name: /Fill my kitchen/ }).click();
   await expect(flow(page).getByRole("heading", { name: "Tap what you have." })).toBeVisible();
@@ -68,7 +68,9 @@ test("Fill my kitchen: nothing is added until the button, then every ticked food
     ["Milk", "fridge"],
     ["Rice", "pantry"],
   ]);
-  expect(items.every((i) => i.isExample === false && i.expiresAt)).toBe(true);
+  expect(items.every((i) => i.isExample === false)).toBe(true);
+  // Milk and pantry foods have their own date on the package: no guess for them.
+  expect(items.filter((i) => i.expiresAt).map((i) => i.name)).toEqual(["Eggs"]);
   expect((await json(page, "/api/examples")).counts.total).toBe(0);
 });
 

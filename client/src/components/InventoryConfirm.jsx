@@ -24,8 +24,9 @@ import { t } from "../i18n/index.js";
 // shelf is not Fridge, Freezer or Pantry (Prepared meals, a section of their own), so both are
 // said before anything is added. A shelf that was deleted is not offered: a row whose own shelf is
 // deleted shows on the shelf its items moved to (`shelfIds`, lib/shelves.js) and says where it is
-// kept in that second choice. A missing storage or use-by date is filled in from the USDA
-// FoodKeeper suggestion, and stays editable. A draft with `on: false` starts switched off (Done shopping: the
+// kept in that second choice. A missing storage or use-by date is filled in from the
+// server's suggestion (Canadian storage lists first), and stays editable; a short tip shows under the
+// date when it helps ("Once ripe..."), never the source, which is in Help. A draft with `on: false` starts switched off (Done shopping: the
 // items bought ✓ but not queued for Inventory), and can be switched on.
 // `confirmNone`: the button's words when every row is off, for a caller that
 // can be confirmed with nothing added (Done shopping, which still clears the
@@ -56,20 +57,25 @@ function toRow(draft) {
 
 function ConfirmRow({ row, sections, shelfIds, onChange }) {
   const [suggesting, setSuggesting] = useState(false);
+  const [tips, setTips] = useState({});
   const latest = useRef(row);
   latest.current = row;
 
   // Suggest the shelf, use-by date and category once the name (and shelf)
   // settle, without overwriting anything the person set.
   useEffect(() => {
-    if (!row.name.trim()) return undefined;
+    if (!row.name.trim()) {
+      setTips({});
+      return undefined;
+    }
     let cancelled = false;
     setSuggesting(true);
     const timer = setTimeout(() => {
       api
         .suggestPantryExpiration(row.name.trim(), row.location || undefined)
-        .then(({ expiresAt, category, location }) => {
+        .then(({ expiresAt, category, location, tips: found }) => {
           if (cancelled) return;
+          setTips(found || {});
           const now = latest.current;
           const patch = {};
           if (!now.location && location) patch.location = location;
@@ -91,6 +97,8 @@ function ConfirmRow({ row, sections, shelfIds, onChange }) {
   // shelf, or its own shelf is deleted): then where it is kept is said too.
   const own = row.shelf || row.location;
   const shown = own ? followHidden(own, shelfIds) : "";
+  // A date the person set needs no tip about ours.
+  const tip = row.on && !row.dateTouched && !row.prepared ? tips[row.location] : null;
   const showKept = !!row.shelf || (isStorage(row.location) && shown !== row.location);
 
   function pickShelf(id) {
@@ -195,6 +203,7 @@ function ConfirmRow({ row, sections, shelfIds, onChange }) {
         disabled={!row.on}
         onChange={(e) => onChange({ expiresAt: e.target.value, dateTouched: true })}
       />
+      {tip && <span className="riso-confirm-tip">{t(`storageTip.${tip}`)}</span>}
       </span>
     </li>
   );

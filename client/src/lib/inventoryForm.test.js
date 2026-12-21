@@ -36,23 +36,28 @@ describe("dates and days", () => {
 });
 
 describe("how long a food lasts", () => {
-  it("uses USDA's middle figure when there is one, else a rough guess for the shelf", () => {
-    expect(startDays({ defaultDays: 10.5 }, "fridge")).toEqual({ days: 11, usda: true });
-    expect(startDays(null, "fridge")).toEqual({ days: 14, usda: false });
-    expect(startDays(null, "freezer")).toEqual({ days: 90, usda: false });
-    expect(startDays(null, "pantry")).toEqual({ days: 180, usda: false });
-    expect(fallbackDays("a-shelf-of-your-own")).toBe(180);
+  it("uses the lists' last day when there is one, else a rough guess for the fridge and freezer", () => {
+    expect(startDays({ defaultDays: 5 }, "fridge")).toEqual({ days: 5, known: true });
+    expect(startDays(null, "fridge")).toEqual({ days: 14, known: false });
+    expect(startDays(null, "freezer")).toEqual({ days: 90, known: false });
+  });
+
+  it("gives no date in the pantry, or where the tip says to read the package", () => {
+    expect(startDays(null, "pantry")).toEqual({ days: null, known: false });
+    expect(startDays(null, "fridge", "package")).toEqual({ days: null, known: false });
+    expect(fallbackDays("a-shelf-of-your-own")).toBeNull();
+    expect(dateFromDays(null, TODAY)).toBe("");
   });
 
   it("says which sentence goes under the chips", () => {
-    expect(useByKind({ days: null, custom: false, usda: true })).toBe("none");
-    expect(useByKind({ days: -1, custom: false, usda: true })).toBe("expired");
+    expect(useByKind({ days: null, custom: false, known: true })).toBe("none");
+    expect(useByKind({ days: -1, custom: false, known: true })).toBe("expired");
     // The use-by day itself is not expired yet.
-    expect(useByKind({ days: 0, custom: false, usda: true })).toBe("usda");
-    expect(useByKind({ days: 0, custom: true, usda: true })).toBe("custom");
-    expect(useByKind({ days: 5, custom: true, usda: true })).toBe("custom");
-    expect(useByKind({ days: 5, custom: false, usda: true })).toBe("usda");
-    expect(useByKind({ days: 5, custom: false, usda: false })).toBe("rough");
+    expect(useByKind({ days: 0, custom: false, known: true })).toBe("known");
+    expect(useByKind({ days: 0, custom: true, known: true })).toBe("custom");
+    expect(useByKind({ days: 5, custom: true, known: true })).toBe("custom");
+    expect(useByKind({ days: 5, custom: false, known: true })).toBe("known");
+    expect(useByKind({ days: 5, custom: false, known: false })).toBe("rough");
   });
 });
 

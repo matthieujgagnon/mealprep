@@ -1,9 +1,12 @@
 import { readFileSync } from "fs";
 import { fileURLToPath } from "url";
 import path from "path";
+import { canadianFood, isPlainWord, readFood } from "./canadaStorage.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
+// Storage times come from Canadian lists first (lib/canadaStorage.js). This file adds the USDA's
+// number for a fridge or freezer time the Canadian lists don't give, and the product categories.
 // Trimmed from the USDA FSIS FoodKeeper dataset (the same source data behind
 // the government's own FoodKeeper app) - see data/foodkeeper.json for the
 // generation notes. Real, science-backed shelf-life ranges rather than a
@@ -118,6 +121,8 @@ const ALIASES = {
   feta: 7,
   "feta cheese": 7,
   mango: 265,
+  blackberry: 253,
+  bread: 195,
   pea: 273,
   "green pea": 273,
   basil: 509,
@@ -235,14 +240,46 @@ function scoreEntries(name, queryWords, stemmedQuery) {
   return best;
 }
 
-// Suggests a category for an item from the same product match the
-// expiration date is drawn from, so the two stay consistent with each
-// other. Falls back to "Other" when nothing matched, or the matched
-// entry's category isn't one of the known 13 (shouldn't happen with the
-// bundled data, but never worth surfacing as a hard error to the user).
+// The USDA product used for a name's fridge and freezer times when the Canadian lists have none.
+// Every word that says which food it is must be one of the product's own words: "White shallots" is
+// not white flour, and no date is better than another food's date.
+const TIMES_CACHE = new Map();
+function usdaTimes(name) {
+  const saying = readFood(name).words.filter((w) => !isPlainWord(w));
+  const match = findBestMatch(saying.join(" "));
+  if (!match) return null;
+  const own = new Set([...match.keywords, match.name].flatMap((k) => tokenize(k)).map(stem));
+  return saying.every((w) => own.has(stem(w))) ? match : null;
+}
+
+// What is known about keeping a food in each place: { days: { fridge, freezer, pantry }, tips }.
+// `days` is { min, max } or null; a tip (or null) is a key the app words itself. The pantry never
+// uses the USDA's numbers: a package has its own date.
+export function storageTimes(name) {
+  const key = String(name ?? "");
+  if (TIMES_CACHE.has(key)) return TIMES_CACHE.get(key);
+  const food = canadianFood(key);
+  const usda = usdaTimes(key);
+  const days = {};
+  const tips = {};
+  for (const [location, field] of Object.entries(LOCATION_FIELD)) {
+    const said = food?.[location];
+    if (Array.isArray(said)) days[location] = { min: said[0], max: said[1] };
+    else days[location] = said || said === null || location === "pantry" ? null : usda?.[field] || null;
+    const instead = said === "package" ? "package" : said === "no" ? (location === "fridge" ? "notFridge" : "notFreezer") : null;
+    tips[location] = food?.tips?.[location] || instead;
+  }
+  const times = { days, tips };
+  TIMES_CACHE.set(key, times);
+  if (TIMES_CACHE.size > MATCH_CACHE_SIZE) TIMES_CACHE.delete(TIMES_CACHE.keys().next().value);
+  return times;
+}
+
+// Suggests a category for an item: the Canadian list's own, else the USDA
+// product's. The name is read in English first, so a French name has one too.
+// Falls back to "Other" when nothing matched.
 export function suggestCategory(name) {
-  const match = findBestMatch(name);
-  const category = match?.category;
+  const category = canadianFood(name)?.category || findBestMatch(readFood(name).words.join(" "))?.category;
   return category && CATEGORIES.includes(category) ? category : "Other";
 }
 
@@ -264,7 +301,12 @@ export function suggestLocation(name) {
   if (/\bfrozen\b/i.test(name)) return "freezer";
   if (/\b(sugar|salt|spices?)\b/i.test(name)) return "pantry";
   if (/vol-au-vent/i.test(name)) return "pantry";
-  const match = findBestMatch(name);
+  const english = readFood(name).words.join(" ");
+  if (/\b(canned|dried|sugar|salt|spice)\b/.test(english)) return "pantry";
+  if (/\bfrozen\b/.test(english)) return "freezer";
+  const food = canadianFood(name);
+  if (food) return food.home || "fridge";
+  const match = findBestMatch(english);
   if (!match) return "fridge";
   if (match.category === "Food Purchased Frozen") return "freezer";
   if (PANTRY_CATEGORIES.has(match.category) && match.pantryDays) return "pantry";
@@ -274,24 +316,16 @@ export function suggestLocation(name) {
 }
 
 // Suggests an expiration Date for an item purchased on `purchasedAt`, stored
-// in `location` ("pantry" | "fridge" | "freezer"), based on the midpoint of
-// the matched entry's day range. Returns null when no entry matched, or the
-// matched entry has no numeric range for that location (e.g. fresh milk,
-// whose real-world shelf life is printed on the carton, not a fixed range in
-// this dataset) - the caller should leave the date for the user to set by
-// hand in that case rather than guessing.
+// in `location` ("pantry" | "fridge" | "freezer"): the last day of the food's
+// range there. Returns null when the lists have no number (fresh milk keeps
+// until the date on its carton): the date is left for the person to set
+// rather than guessed.
 export function suggestExpiration(name, location, purchasedAt) {
-  const field = LOCATION_FIELD[location];
-  if (!field) return null;
-  const match = findBestMatch(name);
-  if (!match || !match[field]) return null;
-
-  const { min, max } = match[field];
-  const midDays = (min + max) / 2;
-  const purchased = purchasedAt instanceof Date ? purchasedAt : new Date(purchasedAt);
-  const expires = new Date(purchased.getTime() + midDays * 24 * 60 * 60 * 1000);
-  return expires;
+  const range = storageTimes(name).days[location];
+  return range ? lastDay(range, purchasedAt) : null;
 }
+
+const lastDay = ({ max }, purchasedAt) => new Date(new Date(purchasedAt).getTime() + max * 24 * 60 * 60 * 1000);
 
 // Human-readable version of a {min, max} day range, scaled to whichever
 // unit reads most naturally - days under a month, months under a year,
@@ -311,41 +345,29 @@ function formatDayRange(min, max) {
   return minYr === maxYr ? `${minYr} year${minYr === 1 ? "" : "s"}` : `${minYr}–${maxYr} years`;
 }
 
-// Same product match as suggestExpiration, but for every storage location at
-// once rather than one - used by the Inventory page to show "what would
-// this become in the Freezer?" for an item before the user moves it there,
-// without a separate lookup per location. Returns null for a location the
-// matched entry has no data for (see suggestExpiration's own note on why
-// that's left alone rather than guessed).
+// The same as suggestExpiration, but for every storage location at once - used
+// by the Inventory page to show "what would this become in the Freezer?" for an
+// item before the user moves it there. Null for a location with no number.
 export function suggestAllLocations(name, purchasedAt) {
-  const match = findBestMatch(name);
-  const purchased = purchasedAt instanceof Date ? purchasedAt : new Date(purchasedAt);
+  const { days } = storageTimes(name);
   const result = {};
   for (const location of Object.keys(LOCATION_FIELD)) {
-    const range = match?.[LOCATION_FIELD[location]];
-    if (!range) {
-      result[location] = null;
-      continue;
-    }
-    const { min, max } = range;
-    const midDays = (min + max) / 2;
-    result[location] = {
-      expiresAt: new Date(purchased.getTime() + midDays * 24 * 60 * 60 * 1000),
-      defaultDays: midDays,
-      rangeLabel: formatDayRange(min, max),
+    const range = days[location];
+    result[location] = range && {
+      expiresAt: lastDay(range, purchasedAt),
+      defaultDays: range.max,
+      rangeLabel: formatDayRange(range.min, range.max),
       // The raw range too, so the app can say it in its own language.
-      minDays: min,
-      maxDays: max,
+      minDays: range.min,
+      maxDays: range.max,
     };
   }
   return result;
 }
 
-// "Freezes N months." for a matched ingredient, using the same bundled
-// FoodKeeper freezer data as suggestAllLocations - the Riso Poster Flyers
-// redesign's freeze tip line. Null when nothing matched or the matched
-// entry has no freezer data (e.g. most produce, which FoodKeeper doesn't
-// recommend freezing at all), so the caller can simply omit the tip rather
+// "Freezes N months." for a matched ingredient, using the same
+// freezer times as suggestAllLocations - the Riso Poster Flyers redesign's
+// freeze tip line. Null when the lists have no freezer time, so the caller can simply omit the tip rather
 // than guessing.
 export function freezeTip(name) {
   const range = freezeRange(name);
@@ -355,7 +377,5 @@ export function freezeTip(name) {
 // The same freezer range as numbers ({ min, max } days), for the app to
 // word in its own language.
 export function freezeRange(name) {
-  const match = findBestMatch(name);
-  if (!match?.freezeDays) return null;
-  return { min: match.freezeDays.min, max: match.freezeDays.max };
+  return storageTimes(name).days.freezer;
 }

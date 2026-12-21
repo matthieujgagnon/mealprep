@@ -3,7 +3,7 @@ import { api } from "../api.js";
 import { t } from "../i18n/index.js";
 import { capitalize } from "../lib/ingredientNames.js";
 import { ingredientName } from "../lib/ingredientDisplay.js";
-import { dateFromDays, daysFromDate, fallbackDays } from "../lib/inventoryForm.js";
+import { dateFromDays, daysFromDate, startDays } from "../lib/inventoryForm.js";
 import { KITCHEN_FIRST, KITCHEN_FOODS, KITCHEN_PLACES, kitchenKey } from "../lib/kitchenStart.js";
 import { ItemPhoto } from "./ItemPhoto.jsx";
 import { TourVideo } from "./TourVideo.jsx";
@@ -90,7 +90,7 @@ export function FirstOpen({ start = "welcome", name, onChoose, addItem, onClose 
     for (const food of pickedList) {
       try {
         const guess = await api.suggestPantryExpiration(food.name, food.place).catch(() => null);
-        const days = daysFromDate(guess?.expiresAt) ?? fallbackDays(food.place);
+        const days = daysFromDate(guess?.expiresAt) ?? startDays(null, food.place, guess?.tips?.[food.place]).days;
         // Saved under the name shown (French in French), like anything typed into Inventory.
         await addItem({ name: shown(food.name), location: food.place, expiresAt: dateFromDays(days) });
         added += 1;
