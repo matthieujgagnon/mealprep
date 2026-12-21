@@ -11,9 +11,11 @@ import { formatUnitPrice, localizePrice } from "../i18n/format.js";
 // sale marks on a Makeable card. The list has each deal without its 6-month history; the card
 // opens straight away and fills in the chart when it arrives. `others` are the
 // same product at other stores (tapping one swaps the card in place). The
-// buttons show only when given a handler: `onList` (with `listed` for its
-// state) and `onOpenCirculaires`, which goes to that deal on the Flyers page.
-export function DealDetailHost({ deal, others = [], listed, onList, onOpenCirculaires, onClose }) {
+// buttons show only when given a handler: `onList` (called with the deal
+// shown; `listed` for its state, or `listedAt`, the store it's on the list
+// at, see DealDetailModal) and `onOpenCirculaires`, which goes to that deal
+// on the Flyers page.
+export function DealDetailHost({ deal, others = [], listed, listedAt, onList, onOpenCirculaires, onClose }) {
   const [open, setOpen] = useState(deal);
   function show(d) {
     setOpen(d);
@@ -32,7 +34,8 @@ export function DealDetailHost({ deal, others = [], listed, onList, onOpenCircul
         deal={listed === undefined ? open : { ...open, isListed: listed }}
         others={[deal, ...others].filter((d) => d.id !== open.id)}
         onOpenOther={show}
-        onList={onList}
+        onList={onList ? () => onList(open) : undefined}
+        listedAt={listedAt}
         onOpenCirculaires={onOpenCirculaires ? () => onOpenCirculaires(open) : undefined}
         onClose={onClose}
       />
@@ -45,7 +48,7 @@ export function DealDetailHost({ deal, others = [], listed, onList, onOpenCircul
 // wherever it's something to buy (Recipe card) - see findSaleDeal for what
 // counts as on sale. Tapping it opens the deal's own card, the same one Flyers
 // and the Grocery list open.
-export function SaleTag({ deal, others = [] }) {
+export function SaleTag({ deal, others = [], listed, onList }) {
   const [open, setOpen] = useState(false);
   if (!deal) return null;
   const perUnit =
@@ -80,7 +83,7 @@ export function SaleTag({ deal, others = [] }) {
         <span className="riso-sale-tag-store">{deal.store}</span>
         <span className="riso-sale-tag-price">{localizePrice(deal.price)}</span>
       </span>
-      {open && <DealDetailHost deal={deal} others={others} onClose={() => setOpen(false)} />}
+      {open && <DealDetailHost deal={deal} others={others} listed={listed} onList={onList} onClose={() => setOpen(false)} />}
     </>
   );
 }

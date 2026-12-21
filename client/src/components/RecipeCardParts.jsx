@@ -270,7 +270,7 @@ function BuyRow({ row, open, onOpen, onList, store, deal, dealOthers, pricesOn, 
           {meta.length > 0 && <span className="riso-rc-buy-meta">{meta.join(" · ")}</span>}
         </button>
         <span className="riso-rc-buy-side">
-          {pricesOn ? <RowPrice row={row} /> : <SaleTag deal={deal} others={dealOthers} />}
+          {pricesOn ? <RowPrice row={row} /> : <SaleTag deal={deal} others={dealOthers} listed={onList} onList={onToggleList} />}
         </span>
       </div>
       {open && drawer}

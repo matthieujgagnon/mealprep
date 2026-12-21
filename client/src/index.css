@@ -16078,6 +16078,59 @@ body.no-select {
   letter-spacing: 0.12em;
 }
 
+/* Which store the deal is at: a sticker in the store's own colour, first. */
+.riso-deal-detail-where {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
+.riso-deal-detail-store {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 13px;
+  border: 2px solid var(--riso-ink);
+  border-radius: 10px;
+  box-shadow: var(--riso-shadow);
+  font: 800 17px/1.1 var(--riso-font-display);
+  white-space: nowrap;
+}
+
+.riso-deal-detail-store.small {
+  gap: 0;
+  padding: 1px 7px;
+  border-width: 1.5px;
+  border-radius: 6px;
+  box-shadow: none;
+  font: 800 12px/1.3 var(--riso-font-display);
+}
+
+.riso-deal-detail .riso-deal-detail-price .riso-deal-detail-price-at {
+  font: 600 15px var(--riso-font-body);
+  color: var(--riso-soft);
+}
+
+/* On a phone the list button gets the whole row, Watch under it. */
+@media (max-width: 767px) {
+  .riso-deal-detail-list,
+  .riso-deal-detail-watch {
+    flex-basis: 100%;
+  }
+}
+
+.riso-deal-detail-listed-elsewhere {
+  flex-basis: 100%;
+  margin: 0;
+  padding: 7px 12px;
+  border: 1.5px dashed var(--riso-dash-strong);
+  border-radius: 10px;
+  background: var(--riso-surface);
+  font: 500 14px var(--riso-font-body);
+}
+
 .riso-deal-detail-name {
   margin: 0;
   font: 800 30px/1.05 var(--riso-font-display);
@@ -16246,21 +16299,28 @@ body.no-select {
 .riso-deal-detail-actions {
   display: flex;
   gap: 8px;
-  margin-top: auto;
   flex-wrap: wrap;
 }
 
 .riso-deal-detail-list {
   flex: 1;
-  height: 46px;
+  min-height: 46px;
+  padding: 6px 18px;
   border-radius: 23px;
   background: var(--riso-accent);
   color: var(--riso-on-accent);
   border: 2px solid var(--riso-ink);
   box-shadow: var(--riso-shadow);
   font: 800 15px var(--riso-font-display);
-  white-space: nowrap;
   cursor: pointer;
+}
+
+span.riso-deal-detail-list {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: none;
+  cursor: default;
 }
 
 .riso-deal-detail-list.on {

@@ -242,7 +242,7 @@ test("sale marks come only from real deals, open the shared deal card, and Show 
   // Its list button is the same grocery list as the tick.
   await detail.getByRole("button", { name: "+ Add to grocery list" }).click();
   await expect(dish.getByRole("button", { name: /^Take mangoes off/ })).toHaveAttribute("aria-pressed", "true");
-  await expect(detail.getByRole("button", { name: "✓ On your grocery list" })).toBeVisible();
+  await expect(detail.getByRole("button", { name: /^✓ On your list · / })).toBeVisible();
 
   await detail.getByRole("button", { name: "See in Flyers →" }).click();
   await expect(page.locator(".tab.active")).toHaveText("Flyers");
