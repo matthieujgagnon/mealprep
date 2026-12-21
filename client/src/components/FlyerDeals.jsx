@@ -311,6 +311,24 @@ function compareText(compare) {
 // 100 g first, 4 then "Show N more". Both stay quieter than the deal itself.
 // Tapping a line swaps the card to that deal.
 const ALSO_SHOWN = 4;
+
+// A store's name on a sticker in its own colour (the one from My stores and
+// Store mode), so you can tell at a glance which store a deal is at.
+function StoreSticker({ store, small = false }) {
+  const bg = colorOfStore(readStoreColors(), store);
+  return (
+    <span className={`riso-deal-detail-store${small ? " small" : ""}`} style={{ background: bg, color: textOn(bg) }}>
+      {!small && (
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+          <path d="M3 9l1.5-5h15L21 9" />
+          <path d="M4 9v11h16V9" />
+          <path d="M9 20v-6h6v6" />
+        </svg>
+      )}
+      {store}
+    </span>
+  );
+}
 function AlsoOnSale({ deal, others, onOpenOther }) {
   const [all, setAll] = useState(false);
   useEffect(() => setAll(false), [deal.id]);
@@ -332,7 +350,7 @@ function AlsoOnSale({ deal, others, onOpenOther }) {
         <span className="riso-deal-detail-other-text">
           <span className="riso-deal-detail-other-name">{name}</span>
           <span className="riso-deal-detail-other-meta">
-            <span className="riso-deal-detail-other-store">{o.store.toUpperCase()}</span>
+            <StoreSticker store={o.store} small />
             {brand && <span className="riso-deal-detail-other-brand">{brand}</span>}
           </span>
         </span>
@@ -345,7 +363,7 @@ function AlsoOnSale({ deal, others, onOpenOther }) {
       <>
         <span className="riso-deal-detail-other-text">
           <span className="riso-deal-detail-other-name">
-            {o.store}
+            <StoreSticker store={o.store} small />
             {isThis && <span className="riso-deal-detail-other-here">{t("flyers.alsoYoureHere")}</span>}
           </span>
           {tag && <span className="riso-deal-detail-other-meta">{tag}</span>}
@@ -415,7 +433,12 @@ function AlsoOnSale({ deal, others, onOpenOther }) {
 // tag and the sale marks on a Makeable card (DealDetailHost in SaleTag.jsx);
 // `others` lists the same product at other stores, and the list / watch /
 // "See in Flyers" buttons show only when given a handler.
-export function DealDetailModal({ deal, onClose, onList, onToggleWatch, onOpenCirculaires, others = [], postalCode, onOpenOther }) {
+// `listedAt` says where the item already is on the grocery list: null = not
+// on it, a store name = filed under that store, "" = on it with no store.
+// Left out, the card goes by `deal.isListed` alone. The list button always
+// names the deal's store: add it there, it's there (tap to take it off), or
+// it's on the list at another store (the button files it here instead).
+export function DealDetailModal({ deal, onClose, onList, listedAt, onToggleWatch, onOpenCirculaires, others = [], postalCode, onOpenOther }) {
   useEffect(() => {
     function onKey(e) {
       if (e.key === "Escape") onClose();
@@ -467,6 +490,16 @@ export function DealDetailModal({ deal, onClose, onList, onToggleWatch, onOpenCi
   // This month's bar is green for a good price: by its own history, or
   // - with none yet - against Quebec's average.
   const goodNow = isGoodPrice(deal);
+  const listPlace =
+    listedAt === undefined
+      ? deal.isListed
+        ? "here"
+        : "none"
+      : listedAt === null
+        ? "none"
+        : listedAt && listedAt.toLowerCase() === deal.store.toLowerCase()
+          ? "here"
+          : "elsewhere";
 
   return (
     <div className="riso-theme riso-deal-backdrop" onClick={onClose}>
@@ -510,8 +543,9 @@ export function DealDetailModal({ deal, onClose, onList, onToggleWatch, onOpenCi
             ×
           </button>
           <div className="riso-deal-detail-head">
-            <span className="riso-deal-detail-eyebrow">
-              {deal.store.toUpperCase()} · {aisleLabel(deal.aisle).toUpperCase()}
+            <span className="riso-deal-detail-where">
+              <StoreSticker store={deal.store} />
+              <span className="riso-deal-detail-eyebrow">{aisleLabel(deal.aisle).toUpperCase()}</span>
             </span>
             <h3 className="riso-deal-detail-name">{dealTitle(deal)}</h3>
             {brandOf(deal) && <span className="riso-deal-detail-brand">{t("grocery.brand", { brand: brandOf(deal) })}</span>}
@@ -520,8 +554,34 @@ export function DealDetailModal({ deal, onClose, onList, onToggleWatch, onOpenCi
           <div className="riso-deal-detail-price">
             <strong>{localizePrice(deal.price)}</strong>
             {unit && <span>{unit}</span>}
+            <span className="riso-deal-detail-price-at">{t("flyers.priceAt", { store: deal.store })}</span>
           </div>
           {regularLabel(deal) && <p className="riso-deal-detail-reg">{t("flyers.saysFlyer", { regular: regularLabel(deal) })}</p>}
+          {(onList || onToggleWatch || listPlace !== "none") && (
+            <div className="riso-deal-detail-actions">
+              {listPlace === "elsewhere" && (
+                <p className="riso-deal-detail-listed-elsewhere">
+                  {listedAt ? t("flyers.listedElsewhere", { store: listedAt }) : t("flyers.listedNoStore")}
+                </p>
+              )}
+              {onList ? (
+                <button type="button" className={`riso-deal-detail-list${listPlace === "here" ? " on" : ""}`} onClick={onList}>
+                  {listPlace === "here"
+                    ? t("flyers.onListAt", { store: deal.store })
+                    : listPlace === "elsewhere"
+                      ? t("flyers.buyHereInstead", { store: deal.store })
+                      : t("flyers.addToListAt", { store: deal.store })}
+                </button>
+              ) : (
+                listPlace === "here" && <span className="riso-deal-detail-list on">{t("flyers.onListAt", { store: deal.store })}</span>
+              )}
+              {onToggleWatch && (
+                <button type="button" className={`riso-deal-detail-watch${deal.isWatching ? " on" : ""}`} onClick={onToggleWatch}>
+                  {deal.isWatching ? t("flyers.watching") : t("flyers.watch")}
+                </button>
+              )}
+            </div>
+          )}
           <Verdict deal={deal} />
           {deal.baseline && (
             <div className={`riso-deal-detail-avg ${goodNow ? "stock-up" : deal.baseline.verdict === "high" ? "high" : "normal"}`}>
@@ -613,20 +673,6 @@ export function DealDetailModal({ deal, onClose, onList, onToggleWatch, onOpenCi
             <button type="button" className="riso-deal-detail-circulaires" onClick={onOpenCirculaires}>
               {t("flyers.seeInFlyers")}
             </button>
-          )}
-          {(onList || onToggleWatch) && (
-            <div className="riso-deal-detail-actions">
-              {onList && (
-                <button type="button" className={`riso-deal-detail-list${deal.isListed ? " on" : ""}`} onClick={onList}>
-                  {deal.isListed ? t("flyers.onList") : t("flyers.addToList")}
-                </button>
-              )}
-              {onToggleWatch && (
-                <button type="button" className={`riso-deal-detail-watch${deal.isWatching ? " on" : ""}`} onClick={onToggleWatch}>
-                  {deal.isWatching ? t("flyers.watching") : t("flyers.watch")}
-                </button>
-              )}
-            </div>
           )}
         </div>
       </div>
@@ -1725,6 +1771,7 @@ export function FlyerDeals({
     isWatching: watchlist.has((detailRaw.matchName || detailRaw.item).trim().toLowerCase()),
     endsInDays: endsInDays(detailRaw.validUntil),
   };
+  const detailGroup = detailDeal ? ingredients.find((g) => g.variants.some((d) => d.id === detailDeal.id)) : null;
 
   const words = foldText(query).split(/\s+/).filter(Boolean);
   const searched = ingredients.filter((g) => !words.length || words.every((w) => g.search.includes(w)));
@@ -1920,7 +1967,9 @@ export function FlyerDeals({
       {detailDeal && (
         <DealDetailModal
           deal={detailDeal}
-          others={(ingredients.find((g) => g.variants.some((d) => d.id === detailDeal.id))?.variants || []).filter((d) => d.id !== detailDeal.id)}
+          others={(detailGroup?.variants || []).filter((d) => d.id !== detailDeal.id)}
+          onList={detailGroup ? () => listAt(detailGroup, detailDeal) : undefined}
+          listedAt={detailGroup ? (listedName(detailGroup) ? (storeOfCore.get(groceryCore(listedName(detailGroup))) ?? "") : null) : undefined}
           onClose={() => setDetailId(null)}
           onToggleWatch={() => toggleWatch(detailDeal)}
           onOpenOther={(o) => setDetailId(o.id)}

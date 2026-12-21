@@ -202,7 +202,7 @@ test("a product's deal card goes to that deal in Flyers, and its list button tak
   const before = Number(await count.textContent());
   await deal.getByRole("button", { name: "+ Add to grocery list" }).click();
   await expect(count).toHaveText(String(before + 1));
-  await deal.getByRole("button", { name: "✓ On your grocery list" }).click();
+  await deal.getByRole("button", { name: /^✓ On your list · / }).click();
   await expect(deal.getByRole("button", { name: "+ Add to grocery list" })).toBeVisible();
   await expect(count).toHaveText(String(before));
 });

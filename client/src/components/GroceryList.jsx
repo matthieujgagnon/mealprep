@@ -360,8 +360,8 @@ export function GroceryList({
 
   // The list has each deal without its 6-month history; the detail view
   // opens straight away and fills in the chart when it arrives.
-  function openDealDetail(deal, name) {
-    setOpenDeal({ deal, name });
+  function openDealDetail(deal, name, item) {
+    setOpenDeal({ deal, name, item });
     api
       .getDeal(deal.id)
       .then((full) => setOpenDeal((cur) => (cur?.deal.id === deal.id ? { ...cur, deal: { ...cur.deal, ...full } } : cur)))
@@ -634,6 +634,19 @@ export function GroceryList({
       const { [core]: _dropped, ...rest } = storePrefs;
       persistStorePrefs(rest);
     }
+  }
+
+  // The deal card's list button. Everything here is already on the list, so
+  // it says which store the item is under ("" when none of your own) and
+  // "Buy it at Super C instead" files it under the deal's store.
+  function listedStoreOf(item) {
+    const store = storeForItem(item, bestDeal(item));
+    return store && store !== ANY_STORE ? store : "";
+  }
+
+  function buyAt(item, store) {
+    if (listedStoreOf(item).toLowerCase() === store.toLowerCase()) return;
+    moveToStore(item, store).catch(() => {});
   }
 
   async function addStore(name) {
@@ -1077,7 +1090,7 @@ export function GroceryList({
         deal={row.deal}
         dealStore={view !== "store"}
         flyerDeal={flyerDealFor(row.item)}
-        onOpenDeal={(d) => openDealDetail(d, row.item.name)}
+        onOpenDeal={(d) => openDealDetail(d, row.item.name, row.item)}
         onDelete={() => removeItem(row.item)}
         onSetQuantity={(quantity) => setOverride(row.item.key, { quantity })}
       />
@@ -1199,7 +1212,7 @@ export function GroceryList({
           ) : groups.length === 0 ? (
             <p className="riso-empty">{allBought ? t("grocery.groceriesDone") : t("grocery.nothingToBuy")}</p>
           ) : view === "compare" ? (
-            <StoreCompare items={leftToBuy} deals={deals} onUseSplit={takeSplit} />
+            <StoreCompare items={leftToBuy} deals={deals} onUseSplit={takeSplit} storeOf={listedStoreOf} onBuyAt={buyAt} />
           ) : view === "store" ? (
             <DndContext
               sensors={sensors}
@@ -1303,7 +1316,13 @@ export function GroceryList({
           others={findDealsFor(openDeal.name, deals).filter((d) => d.id !== openDeal.deal.id)}
           onClose={() => setOpenDeal(null)}
           onToggleWatch={() => toggleWatch(openDeal.deal)}
-          onOpenOther={(o) => openDealDetail(o, openDeal.name)}
+          onOpenOther={(o) => openDealDetail(o, openDeal.name, openDeal.item)}
+          listedAt={openDeal.item ? listedStoreOf(openDeal.item) : undefined}
+          onList={
+            openDeal.item && listedStoreOf(openDeal.item).toLowerCase() !== openDeal.deal.store.toLowerCase()
+              ? () => buyAt(openDeal.item, openDeal.deal.store)
+              : undefined
+          }
           onOpenCirculaires={onOpenFlyerDeal ? () => onOpenFlyerDeal(openDeal.deal) : undefined}
         />
       )}

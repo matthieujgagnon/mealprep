@@ -146,7 +146,9 @@ export function useStoreSplit(items, deals) {
 // items: the shopping list's items; deals: this week's deals still running
 // (the list's own, from useDeals). onUseSplit(split, list): "Use this split"
 // (a promise; no button without it).
-export function StoreCompare({ items, deals, onUseSplit }) {
+// `storeOf(item)` is the store an item is filed under on the list and
+// `onBuyAt(item, store)` moves it there, for the deal card's list button.
+export function StoreCompare({ items, deals, onUseSplit, storeOf, onBuyAt }) {
   const prices = useComparePrices();
   const colors = useMemo(readStoreColors, []);
   const [prefs, setPrefs] = useSplitPrefs();
@@ -234,6 +236,7 @@ export function StoreCompare({ items, deals, onUseSplit }) {
                         item={item}
                         onOpen={() =>
                           setOpenDeal({
+                            item,
                             deal: row.product,
                             others: result.stores.map((o) => o.rows[i]?.product).filter((d) => d?.id != null && d.id !== row.product.id),
                           })
@@ -257,7 +260,15 @@ export function StoreCompare({ items, deals, onUseSplit }) {
         </div>
       </div>
       <p className="riso-compare-note">{t("grocery.compare.note")}</p>
-      {openDeal && <DealDetailHost deal={openDeal.deal} others={openDeal.others} onClose={() => setOpenDeal(null)} />}
+      {openDeal && (
+        <DealDetailHost
+          deal={openDeal.deal}
+          others={openDeal.others}
+          listedAt={storeOf ? storeOf(openDeal.item) : undefined}
+          onList={onBuyAt ? (d) => onBuyAt(openDeal.item, d.store) : undefined}
+          onClose={() => setOpenDeal(null)}
+        />
+      )}
     </div>
   );
 }

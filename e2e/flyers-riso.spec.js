@@ -246,7 +246,10 @@ test("a deal's detail view keeps the 6-month history", async ({ page }) => {
   await opened.getByRole("button", { name: "Chicken breast details" }).click();
 
   const detail = page.getByRole("dialog", { name: "Chicken breast" });
-  await expect(detail).toContainText("METRO · MEAT & POULTRY");
+  await expect(detail.locator(".riso-deal-detail-where")).toHaveText("MetroMEAT & POULTRY");
+  // From Flyers too, its list button files it under that store.
+  await detail.getByRole("button", { name: "+ Add to grocery list · Metro" }).click();
+  await expect(detail.getByRole("button", { name: "✓ On your list · Metro" })).toBeVisible();
   await expect(detail.locator(".riso-deal-detail-price strong")).toHaveText("$4.49/lb");
   await expect(detail.locator(".riso-deal-detail-history-head span")).toHaveText("6-MO LOW");
   await expect(detail.locator(".riso-deal-bar-col")).toHaveCount(6);
@@ -431,17 +434,26 @@ test("on the grocery list, a sale item's price shows where it's cheapest, wherev
   await expect(dialog).toContainText("Brand: Maple Leaf");
   // "Also on sale" names the other deal and its size, and says how it compares per lb.
   // It's another product (not the same Maple Leaf bacon), so it's in the smaller list.
+  // The store comes first, on its sticker; bacon is already on the list there.
+  await expect(dialog.locator(".riso-deal-detail-where .riso-deal-detail-store")).toHaveText("Super C");
+  await expect(dialog.getByText("✓ On your list · Super C")).toBeVisible();
   const others = dialog.locator(".riso-deal-detail-others");
   await expect(others.locator(".riso-deal-detail-other-list.same")).toHaveCount(0);
   const rows = others.locator(".riso-deal-detail-other-list.other .riso-deal-detail-other");
   await expect(rows).toHaveCount(1);
   await expect(rows.nth(0).locator(".riso-deal-detail-other-name")).toHaveText("Bacon · 500 g");
-  await expect(rows.nth(0).locator(".riso-deal-detail-other-store")).toHaveText("METRO");
+  await expect(rows.nth(0).locator(".riso-deal-detail-store")).toHaveText("Metro");
   await expect(rows.nth(0).locator(".riso-deal-detail-other-tag")).toHaveText("12% more");
   await expect(rows.nth(0)).toContainText("$5.43/lb");
   // Tapping it swaps the card to that deal.
   await rows.nth(0).click();
   await expect(dialog.getByRole("heading", { level: 3 })).toHaveText("Bacon, 500 g");
+  // At Metro, the card says where it's on the list and moves it there instead of adding it twice.
+  await expect(dialog.locator(".riso-deal-detail-where .riso-deal-detail-store")).toHaveText("Metro");
+  await expect(dialog).toContainText("On your list at Super C");
+  await dialog.getByRole("button", { name: "Buy it at Metro instead" }).click();
+  await expect(dialog.getByText("✓ On your list · Metro")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Metro store" })).toContainText("Bacon");
   await page.keyboard.press("Escape");
   await bacon.locator(".riso-row-deal").click();
   // Opening it didn't check the item off.
@@ -589,6 +601,12 @@ test("a recipe's sale pill is only for a real sale and opens the deal; on hand n
   await row("Mangoes").locator(".riso-sale-tag").click();
   await expect(page.locator(".riso-deal-detail")).toBeVisible();
   await expect(page.locator(".riso-deal-detail-name")).toHaveText("Mangoes");
+  // Its list button puts it on the grocery list, like the row's own mark.
+  await page.locator(".riso-deal-detail").getByRole("button", { name: "+ Add to grocery list · Maxi" }).click();
+  await expect(page.locator(".riso-deal-detail").getByRole("button", { name: "✓ On your list · Maxi" })).toBeVisible();
+  await expect(row("Mangoes")).toContainText("ON YOUR LIST");
+  await page.locator(".riso-deal-detail").getByRole("button", { name: "✓ On your list · Maxi" }).click();
+  await expect(page.locator(".riso-deal-detail").getByRole("button", { name: "+ Add to grocery list · Maxi" })).toBeVisible();
   await page.locator(".riso-deal-detail-close").click();
   await expect(page.locator(".riso-deal-detail")).toHaveCount(0);
   await page.keyboard.press("Escape");
