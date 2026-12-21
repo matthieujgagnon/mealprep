@@ -6,20 +6,19 @@ import bcrypt from "bcryptjs";
 import { openHelp } from "./account-menu.js";
 import { itemForm } from "./inventory-form.js";
 
-// « Je l'ai comme… » / "I have it as…" and the matcher's better rules for names it used
-// to miss (lib/inventoryMatch.js, lib/inventoryLinks.js):
+// The names taught to the matcher and its better rules for names it used to miss
+// (lib/inventoryMatch.js, lib/inventoryLinks.js). The « Je l'ai comme… » / "I have it as…"
+// link that taught them was taken out (Matt, Dec 21 2026):
 //   - the recipe says "rice vinegar" and Inventory has "Rice wine vinegar": the line is
 //     blue and the Grocery list leaves it under Already at home;
-//   - a name the rules don't know ("tamari" and "Soy sauce") is taught from the recipe
-//     card's row drawer; it still counts after a reload, it adds nothing to Inventory,
-//     and its × (Also counts as, in the Inventory item pop-up) puts it back to To buy;
-//   - Undo of a teach and a remove, and the planned-meal card's ≈ button and the
-//     Grocery row's link;
-//   - at 390px in French the pop-up, the chip button and the Grocery link fit.
-//   - for now it is for admins only: a tester (an account not in ADMIN_EMAILS) sees none of
-//     those entry points, nor the Help about them, and the server answers 403 to teaching or
-//     removing a link and an empty list to reading them. The admin account here is made in
-//     the database (playwright.config.js lists it), the same way as e2e/admin.spec.js.
+//   - the recipe card's drawer and the Grocery rows have no "I have it as…", for the admin too;
+//   - a name taught before ("tamari" counts as "Soy sauce") still counts, adds nothing to
+//     Inventory, and its × (Also counts as, in the Inventory item pop-up) or Remove (in a blue
+//     row's drawer) takes it away, with an Undo that teaches it again;
+//   - they are for admins only: a tester (an account not in ADMIN_EMAILS) sees none of it, nor
+//     the Help about it, and the server answers 403 to teaching or removing a link and an empty
+//     list to reading them. The admin account here is made in the database (playwright.config.js
+//     lists it), the same way as e2e/admin.spec.js.
 // Set SHOTS_DIR to also save the screenshots of the four pieces there.
 
 const prisma = new PrismaClient();
@@ -88,7 +87,7 @@ const links = async (page) => (await (await page.request.get("/api/inventory-lin
 async function noSidewaysScroll(page, within) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
   const cramped = await within.evaluate((box, width) =>
-    [...box.querySelectorAll("button, h2, p, input, .riso-linkpop-name, .riso-linkpop-shelf")]
+    [...box.querySelectorAll("button, h2, p, input")]
       .filter((e) => e.offsetParent && (e.getBoundingClientRect().right > width + 1 || e.getBoundingClientRect().left < -1))
       .map((e) => `${e.className || e.tagName}: ${(e.textContent || "").trim().slice(0, 40)}`),
   page.viewportSize().width);
@@ -127,52 +126,38 @@ test.describe("on a computer, in English", () => {
     await expect(strip.locator(".riso-removed-name")).toContainText(["Boneless skinless chicken breast", "Low sodium soy sauce", "Rice vinegar", "Sesame oil"]);
   });
 
-  test("teach a name the rules don't know: it counts at once, after a reload, adds nothing to Inventory, and × undoes it", async ({ page }) => {
+  test("« I have it as… » is gone for the admin too: not in the recipe card's drawer, not on a Grocery row", async ({ page }) => {
     await setup(page);
-    const before = await inventoryCount(page);
     const card = await openCard(page);
-    await expect(buyRow(card, "Tamari")).toHaveCount(1);
-
-    // The drawer has "I have it" and "I have it as…" side by side.
     await buyRow(card, "Tamari").locator(".riso-rc-buy-main").click();
     const drawer = buyRow(card, "Tamari").locator(".riso-rc-drawer");
     await expect(drawer.getByRole("button", { name: "I have it", exact: true })).toBeVisible();
-    await save(page, buyRow(card, "Tamari"), "desktop-en-1-drawer-button");
-    await drawer.getByRole("button", { name: L.en.haveAs }).click();
-
-    // The shared pop-up: a search box and the Inventory items, no leftovers or prepared meals.
-    const pop = page.getByRole("dialog", { name: L.en.haveAs });
-    await expect(pop).toBeVisible();
-    await expect(pop.locator(".riso-linkpop-name")).toHaveText(["Chicken breast", "Rice wine vinegar", "Soy sauce", "Toasted sesame oil"]);
-    await save(page, null, "desktop-en-4-popup");
-    await pop.getByRole("searchbox").fill("soy");
-    await expect(pop.locator(".riso-linkpop-name")).toHaveText(["Soy sauce"]);
-    await pop.getByRole("searchbox").fill("zzz");
-    await expect(pop.locator(".riso-linkpop-empty")).toContainText("No item matches");
-    await pop.getByRole("searchbox").fill("soy");
-    await pop.getByRole("button", { name: /Soy sauce/ }).click();
-
-    // One pick saves at once, with a toast.
-    await expect(page.locator(".riso-toast")).toContainText("Soy sauce now counts as Tamari");
-    await expect(pop).toHaveCount(0);
-    await expect(buyRow(card, "Tamari")).toHaveCount(0);
-    await expect(card.locator(".riso-rc-have-head")).toContainText("In your Inventory · 5");
-    // Blue because you said so: the drawer says which link.
-    await haveRow(card, "Tamari").locator(".riso-rc-have-line").click();
-    await expect(haveRow(card, "Tamari").locator(".riso-rc-because")).toContainText("Counts because you said Soy sauce counts as Tamari.");
-    // It added nothing to Inventory.
-    expect(await inventoryCount(page)).toBe(before);
-    await expect.poll(async () => (await links(page)).length).toBe(1);
-    expect((await links(page))[0]).toMatchObject({ recipeName: "tamari", itemName: "soy sauce", recipeLabel: "Tamari", itemLabel: "Soy sauce" });
-
-    // Still counts after a reload (the list comes from the server).
-    await page.reload();
-    const again = await openCard(page);
-    await expect(haveRow(again, "Tamari")).toHaveCount(1);
-    await expect(buyRow(again, "Tamari")).toHaveCount(0);
+    await expect(drawer.getByRole("button", { name: L.en.haveAs })).toHaveCount(0);
+    await expect(card).not.toContainText(L.en.haveAs);
+    await save(page, card, "desktop-en-1-recipe-card");
     await page.keyboard.press("Escape");
 
-    // The Inventory item says it, with a ×.
+    await tab(page, L.en.grocery).click();
+    await page.getByRole("button", { name: L.en.gotIt }).click();
+    await expect(page.locator(".riso-row-name")).toHaveText(["Tamari", "Wonton wrapper"]);
+    await expect(page.getByRole("button", { name: /I have it as/ })).toHaveCount(0);
+    await expect(page.locator(".riso-grocery")).not.toContainText(L.en.haveAs);
+    await save(page, null, "desktop-en-2-grocery");
+  });
+
+  test("a name taught before still counts, adds nothing to Inventory, and × in the item pop-up removes it with Undo", async ({ page }) => {
+    await setup(page);
+    const before = await inventoryCount(page);
+    expect((await page.request.post("/api/inventory-links", { data: { recipeName: "Tamari", itemName: "Soy sauce" } })).ok()).toBe(true);
+    await page.reload();
+    const card = await openCard(page);
+    await expect(buyRow(card, "Tamari")).toHaveCount(0);
+    await expect(card.locator(".riso-rc-have-head")).toContainText("In your Inventory · 5");
+    await haveRow(card, "Tamari").locator(".riso-rc-have-line").click();
+    await expect(haveRow(card, "Tamari").locator(".riso-rc-because")).toContainText("Counts because you said Soy sauce counts as Tamari.");
+    expect(await inventoryCount(page)).toBe(before);
+    await page.keyboard.press("Escape");
+
     await tab(page, L.en.inventory).click();
     await page.getByText("Soy sauce", { exact: true }).first().click();
     const form = page.getByRole("dialog").filter({ hasText: L.en.alsoCounts });
@@ -181,31 +166,19 @@ test.describe("on a computer, in English", () => {
     await expect(page.locator(".riso-toast")).toContainText("Soy sauce no longer counts as Tamari");
     await expect(form.locator(".riso-itemform-also")).toHaveCount(0);
     await expect.poll(async () => (await links(page)).length).toBe(0);
+    // Undo teaches it again.
+    await page.locator(".riso-toast").getByRole("button", { name: "Undo" }).click();
+    await expect.poll(async () => (await links(page)).length).toBe(1);
     await page.keyboard.press("Escape");
-
-    // It is To buy again.
-    const last = await openCard(page);
-    await expect(buyRow(last, "Tamari")).toHaveCount(1);
-    expect(await inventoryCount(page)).toBe(before);
+    const again = await openCard(page);
+    await expect(haveRow(again, "Tamari")).toHaveCount(1);
   });
 
-  test("Undo of a teach takes the link away, and Undo of a remove puts it back", async ({ page }) => {
+  test("Remove in a blue row's drawer takes a taught name away, and Undo puts it back", async ({ page }) => {
     await setup(page);
+    await page.request.post("/api/inventory-links", { data: { recipeName: "Tamari", itemName: "Soy sauce" } });
+    await page.reload();
     const card = await openCard(page);
-    await buyRow(card, "Tamari").locator(".riso-rc-buy-main").click();
-    await buyRow(card, "Tamari").getByRole("button", { name: L.en.haveAs }).click();
-    await page.getByRole("dialog", { name: L.en.haveAs }).getByRole("button", { name: /Soy sauce/ }).click();
-    await expect(haveRow(card, "Tamari")).toHaveCount(1);
-
-    // Undo: To buy again (its drawer still open), and the server has none.
-    await page.locator(".riso-toast").getByRole("button", { name: "Undo" }).click();
-    await expect(buyRow(card, "Tamari")).toHaveCount(1);
-    await expect.poll(async () => (await links(page)).length).toBe(0);
-
-    // Teach again, remove from the blue row's drawer, then Undo that.
-    await buyRow(card, "Tamari").getByRole("button", { name: L.en.haveAs }).click();
-    await page.getByRole("dialog", { name: L.en.haveAs }).getByRole("button", { name: /Soy sauce/ }).click();
-    await expect.poll(async () => (await links(page)).length).toBe(1);
     await haveRow(card, "Tamari").locator(".riso-rc-have-line").click();
     await haveRow(card, "Tamari").getByRole("button", { name: "Remove", exact: true }).click();
     await expect(page.locator(".riso-toast")).toContainText("Soy sauce no longer counts as Tamari");
@@ -215,107 +188,41 @@ test.describe("on a computer, in English", () => {
     await expect(haveRow(card, "Tamari")).toHaveCount(1);
     await expect.poll(async () => (await links(page)).length).toBe(1);
   });
-
-  test("the Grocery row's link, and the planned-meal card's ≈ button, teach the same way", async ({ page }) => {
-    await setup(page);
-    await tab(page, L.en.grocery).click();
-    await page.getByRole("button", { name: L.en.gotIt }).click();
-    const row = page.locator(".riso-row", { has: page.locator(".riso-row-name", { hasText: "Tamari" }) });
-    await save(page, row, "desktop-en-3-grocery-link");
-    await row.getByRole("button", { name: /I have it as/ }).click();
-    await page.getByRole("dialog", { name: L.en.haveAs }).getByRole("button", { name: /Soy sauce/ }).click();
-    await expect(page.locator(".riso-toast")).toContainText("Soy sauce now counts as Tamari");
-    await expect(page.locator(".riso-row-name")).toHaveText(["Wonton wrapper"]);
-    // Store mode keeps its rows as they were: no link there.
-    await expect(page.locator(".riso-row-haveas")).toHaveCount(1);
-
-    // The planned meal's card: a small button beside the chip of what is still to buy.
-    // (Both the teach and its Undo show at once and are saved behind: wait for the teach to land, so
-    // the Undo's save is the last one, before looking at what the server has.)
-    await expect.poll(async () => (await links(page)).length).toBe(1);
-    await page.locator(".riso-toast").getByRole("button", { name: "Undo" }).click();
-    await expect(page.locator(".riso-row-name")).toHaveText(["Tamari", "Wonton wrapper"]);
-    // The Undo shows at once and the save follows: wait until the server has taken the link away before reloading.
-    await expect.poll(async () => (await links(page)).length).toBe(0);
-    await page.request.post("/api/planner", { data: { recipeId: (await (await page.request.get("/api/recipes")).json())[0].id, weekStart: thisMonday(), dayOfWeek: todayIndex(), mealType: "dinner" } });
-    await page.reload();
-    await tab(page, L.en.planner).click();
-    const day = todayIndex();
-    await page.locator(".riso-planner-cell").nth(2 * 7 + day).locator(".riso-planner-card").click();
-    const planned = page.getByRole("dialog", { name: TITLE });
-    // The ingredient pills are folded under the card's one line: unfold them.
-    await planned.locator(".riso-plannedcard-summary").click();
-    // The planned meal's pills have no ≈ button any more (Matt, Dec 13 2026): I have it as… is on
-    // the recipe card's rows only.
-    await expect(planned.locator(".ing-marks-buy", { hasText: "Tamari" })).toHaveCount(1);
-    await expect(planned.locator(".ing-marks-haveas")).toHaveCount(0);
-    await expect(planned.getByRole("button", { name: /I have it as/ })).toHaveCount(0);
-    await save(page, planned, "desktop-en-2-no-chip-button");
-  });
 });
 
 test.describe("the admin's Help", () => {
   test.use({ viewport: { width: 1280, height: 1000 } });
 
-  test("names « I have it as… » on the recipe card, the Planner, Grocery and Inventory", async ({ page }) => {
+  test("no longer names « I have it as… », and still explains the taught names", async ({ page }) => {
     await setup(page);
     await openHelp(page);
     const help = page.locator(".riso-help");
-    await expect(help).toContainText("press I have it as… on the row");
+    await expect(help).not.toContainText(L.en.haveAs);
     await expect(help.locator("#help-recipeCard")).toContainText("Remove takes the link away");
-    await expect(help.locator("#help-planner")).toContainText("I have it and I have it as… are on the recipe card's rows");
-    await expect(help.locator("#help-grocery")).toContainText("A row that comes from recipes has a small link");
     await expect(help.locator("#help-inventory")).toContainText("Also counts as lists the recipe names you taught it");
-    expect(await help.locator(".riso-help-copy-body", { hasText: "I have it as…" }).count()).toBeGreaterThanOrEqual(2);
+    await expect(help.locator(".riso-help-copy-body", { hasText: "I have it as…" })).toHaveCount(0);
   });
 });
 
 test.describe("on a phone, in French", () => {
   test.use({ locale: "fr-CA", viewport: { width: 390, height: 844 } });
 
-  test("the pop-up, the chip button and the Grocery link fit at 390px", async ({ page }) => {
+  test("the recipe card's drawer and the Grocery row have no « Je l'ai comme… », and fit at 390px", async ({ page }) => {
     await setup(page, { lang: "fr" });
-
-    // The recipe card's drawer button and the pop-up (a bottom sheet).
     const card = await openCard(page, "fr");
     await buyRow(card, "Tamari").locator(".riso-rc-buy-main").click();
     const drawer = buyRow(card, "Tamari").locator(".riso-rc-drawer");
-    await expect(drawer.getByRole("button", { name: L.fr.haveAs })).toBeVisible();
+    await expect(drawer.getByRole("button", { name: "J'en ai", exact: true })).toBeVisible();
+    await expect(drawer.getByRole("button", { name: L.fr.haveAs })).toHaveCount(0);
     await noSidewaysScroll(page, drawer);
-    await save(page, buyRow(card, "Tamari"), "phone-fr-1-drawer-button");
-    await drawer.getByRole("button", { name: L.fr.haveAs }).click();
-    const pop = page.getByRole("dialog", { name: L.fr.haveAs });
-    await expect(pop).toBeVisible();
-    await expect(pop.locator(".riso-linkpop-intro")).toContainText("Rien n'est ajouté à l'inventaire");
-    await noSidewaysScroll(page, pop);
-    await pop.getByRole("searchbox").fill("sauce");
-    await expect(pop.locator(".riso-linkpop-name")).toHaveText(["Soy sauce"]);
-    await pop.getByRole("searchbox").fill("");
-    await save(page, null, "phone-fr-4-popup");
-    await page.keyboard.press("Escape");
-    await expect(pop).toHaveCount(0);
-    // Escape closed only the pop-up: the card is still there.
-    await expect(card).toBeVisible();
+    await save(page, null, "phone-fr-1-recipe-card");
     await page.keyboard.press("Escape");
 
-    // The Grocery row's link.
     await tab(page, L.fr.grocery).click();
     await page.getByRole("button", { name: L.fr.gotIt }).click();
-    const row = page.locator(".riso-row", { has: page.locator(".riso-row-name", { hasText: "Tamari" }) });
-    await expect(row.getByRole("button", { name: /je l.ai comme/i })).toBeVisible();
+    await expect(page.getByRole("button", { name: /je l.ai comme/i })).toHaveCount(0);
     await noSidewaysScroll(page, page.locator(".riso-grocery"));
-    await save(page, row, "phone-fr-3-grocery-link");
-
-    // The phone's planned-meal card is the small inline one: it lists no To-buy chips (so
-    // there is no chip button on a phone; the recipe card's drawer has the button).
-    const recipe = (await (await page.request.get("/api/recipes")).json())[0];
-    const day = todayIndex();
-    await page.request.post("/api/planner", { data: { recipeId: recipe.id, weekStart: thisMonday(), dayOfWeek: day, mealType: "dinner" } });
-    await page.reload();
-    await tab(page, L.fr.planner).click();
-    await page.locator(".pmb-cell .riso-planner-card").first().click();
-    await expect(page.locator(".pmb-inline")).toBeVisible();
-    await expect(page.locator(".ing-marks-haveas")).toHaveCount(0);
+    await save(page, null, "phone-fr-2-grocery");
   });
 });
 
@@ -340,7 +247,7 @@ test.describe("on the narrowest screen that has the planned-meal card's chips, i
   });
 });
 
-// For now « Je l'ai comme… » is for admins only (HQ task jlc2). A tester is any account that is not
+// The taught names are for admins only. A tester is any account that is not
 // in ADMIN_EMAILS: signed up like anyone else.
 const TAMARI_LINK = { id: "link-1", recipeName: "tamari", itemName: "soy sauce", recipeLabel: "Tamari", itemLabel: "Soy sauce" };
 
@@ -353,7 +260,7 @@ async function serverHandsOverALink(page) {
 test.describe("a tester, on a computer, in English", () => {
   test.use({ viewport: { width: 1280, height: 1000 } });
 
-  test("sees none of the entry points: the recipe card, the Planner chip, the Grocery row and the item pop-up", async ({ page }) => {
+  test("sees none of it: the recipe card, the Planner chip, the Grocery row and the item pop-up", async ({ page }) => {
     await serverHandsOverALink(page);
     await setup(page, { admin: false });
 

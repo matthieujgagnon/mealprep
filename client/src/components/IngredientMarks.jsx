@@ -12,7 +12,7 @@ import { t } from "../i18n/index.js";
 // A pill moves to its new group when tapped. `have` and `buy` are [{ key, name }] from
 // lib/inventoryMatch.js recipeHave. `saleOf(name)` (optional) gives a real flyer deal's green
 // pill. `Section` is the wrapper each caller uses; `headingTag` the heading level.
-// "I have it" and "I have it as…" are not here: they are on the recipe card's rows.
+// "I have it" is not here: it is on the recipe card's rows.
 export function IngredientMarks({ have, buy, isOnList, onToggleList, onAddAll, saleOf, Section = "section", headingTag: H = "h3" }) {
   // What is drawn is in the language shown; the list and the sale lookup keep the recipe's own name.
   const shown = useIngredientNames().name;
