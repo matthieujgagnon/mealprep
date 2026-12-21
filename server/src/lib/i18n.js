@@ -128,6 +128,8 @@ const MESSAGES = {
       unreachable: "couldn't connect to Flipp",
       status: "Flipp answered {status} for {path}",
       unreadable: "Flipp's answer wasn't readable - it may have changed",
+      blocked: "Flipp refused the import ({status}), so the app stopped asking it until next week's flyers",
+      paused: "flyer imports from Flipp are paused until {until}",
     },
     scrape: {
       timeout: "This site took too long to respond (over 15 s). Try again, or add it by hand.",
@@ -361,6 +363,8 @@ const MESSAGES = {
       unreachable: "impossible de se connecter à Flipp",
       status: "Flipp a répondu {status} pour {path}",
       unreadable: "La réponse de Flipp était illisible - elle a peut-être changé",
+      blocked: "Flipp a refusé l'importation ({status}), alors l'appli a cessé de le solliciter jusqu'aux circulaires de la semaine prochaine",
+      paused: "l'importation des circulaires de Flipp est en pause jusqu'au {until}",
     },
     scrape: {
       timeout: "Ce site a mis trop de temps à répondre (plus de 15 s). Réessayez, ou ajoutez la recette à la main.",

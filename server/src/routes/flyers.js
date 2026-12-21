@@ -8,6 +8,7 @@ import { flyerScope, pastWhere } from "../lib/sharedFlyers.js";
 import { keepProductMatches } from "../lib/productMatches.js";
 import { keepProductLinks } from "../lib/productLinks.js";
 import { listFlippStores, isValidPostalCode } from "../lib/flipp.js";
+import { assertFlippNotPaused, pauseFlipp } from "../lib/flippPause.js";
 import {
   getOrCreateSettings,
   repairPastFlippRows,
@@ -258,8 +259,10 @@ flyersRouter.get("/stores", async (req, res) => {
     return res.status(400).json(fail(req, "postalCode"));
   }
   try {
+    await assertFlippNotPaused();
     res.json({ stores: await listFlippStores(postalCode) });
   } catch (err) {
+    if (err.code === "blocked") await pauseFlipp(err.vars?.status).catch(() => {});
     const detail = err.code ? msg(langOf(req), `flipp.${err.code}`, err.vars) : err.message;
     res.status(502).json(fail(req, "flippUnreachable", { detail }));
   }

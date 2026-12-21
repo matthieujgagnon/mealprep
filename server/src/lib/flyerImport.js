@@ -6,7 +6,8 @@
 // own each week (see runDueImports and startFlyerScheduler below).
 import { prisma } from "./prisma.js";
 import { fillDealPhotosLater } from "./dealPhotoStore.js";
-import { fetchFlippDeals, isValidPostalCode, normalizePostalCode, toMatchName } from "./flipp.js";
+import { fetchFlippDeals, isValidPostalCode, latestFlyerStart, normalizePostalCode, toMatchName } from "./flipp.js";
+import { assertFlippNotPaused, pauseFlipp } from "./flippPause.js";
 import { refreshBaselinesIfDue } from "./baselines.js";
 import { keepProductMatches } from "./productMatches.js";
 import { keepProductLinks, linkAllProducts } from "./productLinks.js";
@@ -18,7 +19,9 @@ export const FLIPP_SOURCE = "Flipp";
 const LEGACY_LE_RABAIS_SOURCE = "Le Rabais";
 const DEFAULT_STORES = ["Metro", "IGA", "Maxi", "Super C", "Provigo"];
 
-const RETRY_AFTER_MS = 3 * 60 * 60 * 1000;
+// A failed import is tried again 6 hours later at the soonest, so a bad
+// week asks Flipp a few times a day, not every hour.
+const RETRY_AFTER_MS = 6 * 60 * 60 * 1000;
 
 function parseStores(json) {
   try {
@@ -146,8 +149,18 @@ async function endPastFlyers(now = new Date()) {
 
 export async function importFlipp(userId, settings, { fetchImpl = fetch } = {}) {
   const stores = parseStores(settings.stores);
+  await assertFlippNotPaused();
   const known = await savedFlyerIds();
-  const result = await fetchFlippDeals({ postalCode: settings.postalCode, stores, known, fetchImpl });
+  let result;
+  try {
+    result = await fetchFlippDeals({ postalCode: settings.postalCode, stores, known, fetchImpl });
+  } catch (err) {
+    // Refused on the flyer list itself.
+    if (err.code === "blocked") await pauseFlipp(err.vars?.status);
+    throw err;
+  }
+  console.log(`Flipp import for ${settings.postalCode}: ${result.calls} requests (${result.details.looked} item pages, ${result.details.reused} reused, ${result.details.skipped} not needed).`);
+  if (result.blocked) await pauseFlipp(result.blocked.status);
   await saveSharedDeals(result.deals);
   const flyerIds = result.flyers.map((f) => f.id);
   const mine = flyerIds.length
@@ -161,7 +174,8 @@ export async function importFlipp(userId, settings, { fetchImpl = fetch } = {}) 
         : `no grocery flyers found near ${settings.postalCode}${stores.length ? ` for ${stores.join(", ")}` : ""}`;
     const err = new Error(`Flipp: ${why}`);
     // What went wrong as a code, so each screen can say it in its language.
-    if (result.failures?.length) Object.assign(err, { code: "storesFailed", vars: { failures: result.failures } });
+    if (result.blocked) Object.assign(err, { code: "blocked", vars: { status: result.blocked.status } });
+    else if (result.failures?.length) Object.assign(err, { code: "storesFailed", vars: { failures: result.failures } });
     else if (result.flyers.length) Object.assign(err, { code: "noPriced", vars: {} });
     else if (stores.length) Object.assign(err, { code: "noFlyersFor", vars: { postal: settings.postalCode, stores: stores.join(", ") } });
     else Object.assign(err, { code: "noFlyers", vars: { postal: settings.postalCode } });
@@ -177,6 +191,7 @@ export async function importFlipp(userId, settings, { fetchImpl = fetch } = {}) 
     photos: countPhotos(mine),
     stores: [...new Set(mine.map((d) => d.store))],
     flyerIds,
+    calls: result.calls,
     failed: result.failed,
     failures: result.failures || [],
     repaired,
@@ -294,15 +309,8 @@ export async function runImportForUser(userId, { fetchImpl = fetch } = {}) {
   }
 }
 
-// Quebec grocery flyers turn over on Thursdays. The most recent Thursday
-// 12:00 UTC (8 am in Montreal) at or before `now`.
-export function latestFlyerStart(now = new Date()) {
-  const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 12));
-  const back = (d.getUTCDay() - 4 + 7) % 7;
-  d.setUTCDate(d.getUTCDate() - back);
-  if (d > now) d.setUTCDate(d.getUTCDate() - 7);
-  return d;
-}
+// The start of the current flyer week (Thursday 8 am in Montreal), from lib/flipp.js.
+export { latestFlyerStart };
 
 // Due when auto-import is on, nothing has succeeded since this week's
 // flyers came out, and the last attempt wasn't in the past 3 hours.

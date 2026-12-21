@@ -1,8 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { comparablePrice } from "./priceCompare.js";
 import {
   categorize,
+  clearFlyerListCache,
+  clearItemDetailCache,
   fetchFlippDeals,
+  listFlippStores,
+  needsDetails,
+  nextFlyerStart,
   merchantMatches,
   normalizeFlippItem,
   parseFlippPrice,
@@ -11,6 +16,12 @@ import {
   regularPriceFor,
   toMatchName,
 } from "./flipp.js";
+
+// The flyer-list and item-page memories last a flyer week; each test starts clean.
+beforeEach(() => {
+  clearFlyerListCache();
+  clearItemDetailCache();
+});
 
 // Shaped like Flipp's own responses (flyer list, then a flyer's items),
 // including the banner and unpriced tiles a real flyer carries.
@@ -438,5 +449,91 @@ describe("amounts off", () => {
     expect(priced({ price: "4.97", dollars_off: 4.02, sale_story: "jusqu'à 4.02$ d'économie" }).regularPrice).toBe(null);
     // Per kg on the flyer: the regular price converts the same way.
     expect(priced({ price: "9.90", post_price_text: "/kg", original_price: "13.20" })).toMatchObject({ unitPrice: 4.49, regularPrice: 5.99 });
+  });
+});
+
+describe("asking Flipp as little as possible", () => {
+  const now = new Date("2026-12-18T15:00:00Z"); // a Friday: this flyer week began Thu Dec 17
+  const LIST = { flyers: [{ id: 9, merchant: "Metro", valid_from: "2026-12-17T00:00:00-05:00", categories: ["Groceries"] }] };
+  const ITEMS9 = {
+    items: [
+      { id: 91, name: "Chicken thighs", price: "2.99" },
+      { id: 92, name: "Chicken thighs", price: "2.99" }, // the same tile on another page
+      { id: 93, name: "Paper towels, 6 rolls", price: "7.99" },
+      { id: 94, name: "Greek yogurt", price: "5.00" },
+    ],
+  };
+  function counter(over = {}) {
+    const asked = [];
+    const fetchImpl = (url) => {
+      const u = new URL(url);
+      asked.push(u.pathname + u.search);
+      if (over[u.pathname]) return Promise.resolve(over[u.pathname]);
+      let body = { items: [] };
+      if (u.pathname.endsWith("/flipp/flyers")) body = LIST;
+      else if (u.pathname.endsWith("/flyers/9")) body = ITEMS9;
+      else if (u.pathname.includes("/items/")) body = { item: { description: "500 g" } };
+      return Promise.resolve({ ok: true, json: () => Promise.resolve(body) });
+    };
+    return { asked, fetchImpl };
+  }
+
+  it("looks up a repeated tile once, skips household items, and counts every request", async () => {
+    const { asked, fetchImpl } = counter();
+    const result = await fetchFlippDeals({ postalCode: "H2T2S3", stores: ["Metro"], fetchImpl, now });
+    const pages = asked.filter((p) => p.includes("/items/"));
+    expect(pages.map((p) => p.split("/").pop().split("?")[0])).toEqual(["91", "94"]);
+    expect(result.calls).toBe(asked.length); // list + flyer + 2 pages
+    expect(result.calls).toBe(4);
+    expect(result.details).toEqual({ looked: 2, reused: 1, skipped: 1 });
+    // The repeated tile still gets the page's details.
+    expect(result.deals.filter((d) => d.item.startsWith("Chicken thighs"))).toHaveLength(1);
+    expect(result.deals.find((d) => d.item.startsWith("Paper towels"))).toBeTruthy();
+  });
+
+  it("asks for a postal code's flyer list once a week, for every account and the store picker", async () => {
+    const { asked, fetchImpl } = counter();
+    await fetchFlippDeals({ postalCode: "H2T2S3", stores: ["Metro"], fetchImpl, now });
+    await fetchFlippDeals({ postalCode: "h2t 2s3", stores: ["Metro"], known: new Set(["9"]), fetchImpl, now });
+    expect(await listFlippStores("H2T2S3", { fetchImpl, now })).toEqual(["Metro"]);
+    expect(asked.filter((p) => p.startsWith("/flipp/flyers?"))).toHaveLength(1);
+    // Next week it asks again.
+    await listFlippStores("H2T2S3", { fetchImpl, now: new Date("2026-12-24T15:00:00Z") });
+    expect(asked.filter((p) => p.startsWith("/flipp/flyers?"))).toHaveLength(2);
+  });
+
+  it("doesn't keep a list from before this week's flyers went up", async () => {
+    const stale = { flyers: [{ id: 5, merchant: "Metro", valid_from: "2026-12-10T00:00:00-05:00", categories: ["Groceries"] }] };
+    const { asked, fetchImpl } = counter({ "/flipp/flyers": { ok: true, json: () => Promise.resolve(stale) } });
+    await listFlippStores("H2T2S3", { fetchImpl, now });
+    await listFlippStores("H2T2S3", { fetchImpl, now });
+    expect(asked.filter((p) => p.startsWith("/flipp/flyers?"))).toHaveLength(2);
+  });
+
+  it("doesn't look up an item page again when a flyer is read a second time that week", async () => {
+    const { asked, fetchImpl } = counter();
+    await fetchFlippDeals({ postalCode: "H2T2S3", stores: ["Metro"], fetchImpl, now });
+    const second = await fetchFlippDeals({ postalCode: "H2T2S3", stores: ["Metro"], fetchImpl, now });
+    expect(asked.filter((p) => p.includes("/items/"))).toHaveLength(2);
+    expect(second.calls).toBe(1); // only the flyer itself
+    expect(second.deals.find((d) => d.item.startsWith("Greek yogurt")).item).toMatch(/500 g/);
+  });
+
+  it("stops at once when Flipp refuses us", async () => {
+    const { asked, fetchImpl } = counter({ "/flipp/items/91": { ok: false, status: 403, json: () => Promise.resolve({}) } });
+    const result = await fetchFlippDeals({ postalCode: "H2T2S3", stores: ["Metro"], fetchImpl, now });
+    expect(result.blocked).toEqual({ status: 403 });
+    expect(result.deals).toEqual([]);
+    expect(asked.filter((p) => p.includes("/items/")).length).toBeLessThanOrEqual(2);
+  });
+
+  it("knows which items need their page", () => {
+    expect(needsDetails({ id: 1, name: "Apples", price: "1.99" })).toBe(true);
+    expect(needsDetails({ id: 1, name: "Dish soap", price: "1.99" })).toBe(false);
+    expect(needsDetails({ id: 1, name: "Banner", price: "" })).toBe(false);
+  });
+
+  it("pauses until the next Thursday's flyers", () => {
+    expect(nextFlyerStart(now).toISOString()).toBe("2026-12-24T12:00:00.000Z");
   });
 });
