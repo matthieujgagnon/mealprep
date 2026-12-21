@@ -2,6 +2,7 @@ import { clearDeals, useDeals } from "./lib/dealsStore.js";
 import { useFinder } from "./hooks/useFinder.js";
 import { useShowSales } from "./hooks/useShowSales.js";
 import { clearGroceryShared } from "./lib/groceryCache.js";
+import { markGroceryOpened } from "./lib/gettingStarted.js";
 import { scrollPageToTop } from "./lib/pageScroll.js";
 import { addRecipe, clearRecipes, hideRecipe, loadRecipes, saveRecipe, showRecipe, useLiveEntries, useRecipeStore } from "./lib/recipeStore.js";
 import { HELD_DRAG, useDragTouchGuard } from "./hooks/useHeldDrag.js";
@@ -268,6 +269,10 @@ export default function App({ user, onLogout }) {
       window.history.pushState(null, "", pathForTab(tab));
     }
   }, [tab]);
+  // Home's Getting started card ticks "Open your grocery list" once the Grocery tab has been opened.
+  useEffect(() => {
+    if (tab === "grocery") markGroceryOpened(user.id);
+  }, [tab, user.id]);
   // The crash screen (which draws when this component has stopped) reports this page.
   useEffect(() => {
     setCurrentPage(tab);

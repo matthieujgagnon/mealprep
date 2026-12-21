@@ -311,14 +311,14 @@ test.describe("on a computer", () => {
     await expect(hint.locator(".riso-hint-title")).toHaveText("Each checkbox has three steps.");
     const demo = hint.locator(".riso-row");
     await expect(demo).toHaveAttribute("data-step", "1", { timeout: 4000 });
-    await expect(hint.locator(".riso-ghint-step.on")).toContainText("Click once");
+    await expect(hint.locator(".riso-ghint-step.on")).toContainText("Tap once");
     await expect(demo).toHaveAttribute("data-step", "2", { timeout: 4000 });
     await expect(demo.locator(".riso-row-queued")).toHaveText("→ INVENTORY");
-    await expect(hint.locator(".riso-ghint-step.on")).toContainText("Click twice");
+    await expect(hint.locator(".riso-ghint-step.on")).toContainText("Tap twice");
 
     await demo.getByRole("checkbox").click();
     await expect(demo).toHaveAttribute("data-step", "0");
-    await expect(hint.locator(".riso-ghint-caption")).toHaveText("KEEP CLICKING");
+    await expect(hint.locator(".riso-ghint-caption")).toHaveText("KEEP TAPPING");
     await page.waitForTimeout(2200); // the timer stopped
     await expect(demo).toHaveAttribute("data-step", "0");
     await demo.getByRole("checkbox").click();

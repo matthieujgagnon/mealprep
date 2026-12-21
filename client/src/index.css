@@ -34640,3 +34640,170 @@ button.bn-pill {
 .fo-watch {
   margin-top: -6px;
 }
+
+/* Home's Getting started card (GettingStarted.jsx): four steps that tick themselves, a Go button
+   each, the tour link and Hide. Sits under the greeting until all four are done or it is hidden. */
+.riso-home-start {
+  background: var(--riso-surface);
+  border: 2.5px solid var(--riso-ink);
+  border-radius: 22px;
+  box-shadow: var(--riso-shadow-ready);
+  padding: 18px 20px 14px;
+  margin: 0 0 22px;
+}
+
+.riso-home-start-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.riso-home-start-head h2 {
+  margin: 0;
+  font-family: var(--riso-font-display);
+  font-weight: 800;
+  font-size: 22px;
+}
+
+.riso-home-start-count {
+  font-family: var(--riso-font-display);
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--riso-muted);
+}
+
+.riso-home-start-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.riso-home-start-steps li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  border-top: 1.5px dashed var(--riso-dash);
+  padding: 6px 0;
+}
+
+.riso-home-start-steps li:first-child {
+  border-top: none;
+}
+
+.riso-home-start-check {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--riso-ink);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.riso-home-start-steps li.done .riso-home-start-check {
+  background: var(--riso-green);
+}
+
+.riso-home-start-text {
+  flex: 1;
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.riso-home-start-steps li.done .riso-home-start-text {
+  color: var(--riso-muted);
+  text-decoration: line-through;
+}
+
+.riso-home-start-sub {
+  color: var(--riso-muted);
+  font-weight: 500;
+}
+
+.riso-home-start-go {
+  flex: none;
+  min-width: 56px;
+  min-height: 36px;
+  padding: 0 16px;
+  border: 2px solid var(--riso-ink);
+  border-radius: 999px;
+  background: var(--riso-ink);
+  color: var(--riso-surface);
+  font-family: var(--riso-font-display);
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.riso-home-start-go:hover {
+  box-shadow: var(--riso-shadow);
+}
+
+.riso-home-start-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 1.5px dashed var(--riso-dash);
+}
+
+.riso-home-start-hide {
+  background: none;
+  border: none;
+  padding: 6px 0;
+  color: var(--riso-muted);
+  font-family: var(--riso-font-display);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.riso-home-start-hide:hover {
+  color: var(--riso-ink);
+  text-decoration: underline;
+}
+
+/* The tour, watched again from the card: the shared player over a dimmed page. */
+.riso-home-tour {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: var(--riso-backdrop);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.riso-home-tour-box {
+  width: min(100%, 440px);
+  background: var(--riso-canvas);
+  border: 2.5px solid var(--riso-ink);
+  border-radius: 26px;
+  box-shadow: var(--riso-shadow-lg);
+  padding: 14px 14px 12px;
+}
+
+.riso-home-tour-box .tour-frame {
+  width: min(100%, calc((100dvh - 150px) * 9 / 16));
+}
+
+/* On a computer the four steps sit two by two, so each Go stays beside its words. */
+@media (min-width: 900px) {
+  .riso-home-start-steps {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 40px;
+  }
+
+  .riso-home-start-steps li:nth-child(2) {
+    border-top: none;
+  }
+}

@@ -382,6 +382,8 @@ test("a long press picks a planned card up and drops it on a slot (two swap); a 
   const week = mondayAfter(1);
   await plan(page, recipe, week, 0, "dinner");
   await openPlanner(page);
+  // The How it works tip pushes the board down; the drags below are measured without it.
+  await page.locator(".riso-hint-strip").getByRole("button", { name: "Got it" }).click();
   await page.getByRole("button", { name: "Next week", exact: true }).click();
   await page.waitForTimeout(400);
   const cells = page.locator(".pmb-cell");

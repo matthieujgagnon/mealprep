@@ -16,7 +16,6 @@ import { currentWeekStart, formatDayLabel, isCurrentWeek, shiftWeek } from "../l
 import { MEAL_LABEL, DAY_SHORT, isCustomNote, pageOfDay, slotLabel, todayIndex } from "../lib/plannerSlots.js";
 import { clampPage } from "../lib/plannerPhone.js";
 import { nextWeekNudge } from "../lib/homeWeek.js";
-import { weekendSummary } from "../lib/weekend.js";
 import { t } from "../i18n/index.js";
 
 // The Planner tab (design: docs/design/riso-v2-planner-desktop, and for the phone
@@ -376,14 +375,8 @@ export function Planner({
 
   // The empty slots wait for a tap: "copy" while Plan again is on, else true in leftover mode.
   const boardMode = copySource ? "copy" : leftoverMode;
-  const summary = weekendSummary(weekend);
-  const hintLines = [
-    t("planner.hint1"),
-    t("planner.hint2"),
-    t("planner.hint3"),
-    t("planner.hint4"),
-    summary ? t("planner.hint5", { summary }) : t("planner.hint5Off"),
-  ];
+  // The how-it-works tip: three short lines, on a phone too (the rest is in Help).
+  const hintLines = [t("planner.hint1"), t("planner.hint2"), t("planner.hint3")];
 
   return (
     <>
@@ -442,7 +435,7 @@ export function Planner({
           overlay={overlay?.type === "weekend" ? <WeekendMenu weekend={weekend} onChange={onWeekendChange} onClose={close} /> : null}
         />
       )}
-      {!phone && <HintStrip userId={user.id} screenKey="planner-v7" items={hintLines} />}
+      <HintStrip userId={user.id} screenKey="planner-v8" items={hintLines} />
       <section className="riso-planner-finder" aria-label={t("finder.panelAria")}>
         {finderNode}
       </section>

@@ -24,6 +24,9 @@ async function signUp(page) {
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.locator(".tab.active")).toHaveText("Home");
   await expect(page.locator(".home-scroller")).toBeVisible();
+  // These tests measure Home's two screens as an account in use sees them: without the
+  // Getting started card a new account has on top (e2e/getting-started.spec.js covers it).
+  await page.locator(".riso-home-start").getByRole("button", { name: /^(Hide|Masquer)$/ }).click();
 }
 
 async function inFrench(page) {

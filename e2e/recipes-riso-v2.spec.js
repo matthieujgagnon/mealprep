@@ -47,7 +47,7 @@ async function choose(page, label, option) {
 test.describe("on a desktop", () => {
   test.use({ viewport: { width: 1280, height: 900 } });
 
-  test("+ New recipe sits inside the search bar, a link swaps it for Import, and the strip is four bullets", async ({ page }) => {
+  test("+ New recipe sits inside the search bar, a link swaps it for Import, and the strip is three bullets", async ({ page }) => {
     await signUp(page);
     await seedRecipes(page);
     await goRecipes(page);
@@ -55,7 +55,7 @@ test.describe("on a desktop", () => {
     await expect(bar.getByRole("button", { name: "+ New recipe" })).toBeVisible();
     // The heading's only button is the Makeable setting, which changes the "N makeable" count (not the list).
     await expect(page.locator(".riso-recipes-heading").getByRole("button")).toHaveText(["Include sides, desserts and prepared"]);
-    await expect(page.locator(".riso-hint-list li")).toHaveCount(4);
+    await expect(page.locator(".riso-hint-list li")).toHaveCount(3);
 
     await bar.locator("input").fill("https://example.com/some-recipe");
     await expect(bar.getByRole("button", { name: "Import recipe" })).toBeVisible();
