@@ -22,7 +22,7 @@ This explains where the flyer deals come from and where their past prices come f
    - a failed import is tried again after 6 hours, not 3;
    - if Flipp answers 401, 403 or 429, the import stops at once and nothing is asked of Flipp (imports, the store picker, "Get this week's flyers now") until the next Thursday's flyers (`lib/flippPause.js`, `AppSettings.flippPausedUntil`).
 
-   Each import logs how many requests it made (`result.calls`).
+   Each import and each store-picker list that reached Flipp is saved as a `FlippRequest` row (the postal code's area only, kept 26 weeks). Admin's **Flipp requests** card shows them: requests per flyer week, the latest ten, and the pause with a Resume now button (`lib/flippLog.js`, `GET /api/admin/flipp`).
 4. **Turning it into a deal** (`normalizeFlippItem`):
    - **Price.** The printed price is rebuilt ("2/$5.00", "$4.99/lb") and reduced to one comparable number: per lb for weight, per L for volume, otherwise each. Per kg and per 100 g become per lb. "2 for $5" becomes $2.50 each. Loblaw stores (Maxi, Provigo) mark per-weight items with a `_KG` code; those prices are per lb.
    - **Amounts off.** "Rabais de 3$" / "save $3" is an amount off, not a price. The sale price is worked out when the regular price is given; otherwise the deal shows "$3.00 off".

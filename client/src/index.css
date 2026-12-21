@@ -34795,3 +34795,88 @@ button.bn-pill {
     border-top: none;
   }
 }
+
+/* Admin: the Flipp tracker card (components/Admin.jsx FlippTracker). */
+.riso-admin-flipp-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  align-items: baseline;
+}
+
+.riso-admin-flipp-totals > div {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.riso-admin-flipp-big {
+  font: 800 34px/1 var(--riso-font-display, inherit);
+  color: var(--riso-ink);
+}
+
+.riso-admin-flipp-big.soft {
+  font-size: 22px;
+  color: var(--riso-soft);
+}
+
+.riso-admin-flipp-label {
+  font-size: 14px;
+  color: var(--riso-soft);
+}
+
+.riso-admin-flipp-pause {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 12px 14px;
+  border: var(--riso-border) solid var(--riso-ink);
+  border-radius: 14px;
+  background: var(--riso-hot-tint);
+}
+
+.riso-admin-flipp-pause p {
+  margin: 0;
+  flex: 1 1 16em;
+  min-width: 0;
+}
+
+.riso-admin-flipp-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.riso-admin-flipp-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  padding: 10px 0;
+  font-size: 14px;
+}
+
+.riso-admin-flipp-list li + li {
+  border-top: 1.5px dashed var(--riso-dash-strong);
+}
+
+.riso-admin-flipp-when {
+  font-weight: 600;
+}
+
+.riso-admin-flipp-area,
+.riso-admin-flipp-calls {
+  font: 500 13px var(--riso-font-mono);
+  text-align: end;
+}
+
+.riso-admin-flipp-result {
+  color: var(--riso-soft);
+  overflow-wrap: anywhere;
+}
+
+.riso-admin-flipp-list li.refused .riso-admin-flipp-result {
+  color: var(--riso-ink);
+  font-weight: 600;
+}

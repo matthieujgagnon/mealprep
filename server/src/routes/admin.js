@@ -1,4 +1,6 @@
 import { Router } from "express";
+import { flippTracker } from "../lib/flippLog.js";
+import { resumeFlipp } from "../lib/flippPause.js";
 import { prisma } from "../lib/prisma.js";
 import { memberRows, normalizeEmail } from "../lib/admin.js";
 import { makeAdminResetLink } from "../lib/resetLink.js";
@@ -139,6 +141,19 @@ adminRouter.put("/ai-limit", async (req, res) => {
   if (limit === null) return res.status(400).json(fail(req, "aiLimitBad"));
   await setAiLimit(limit);
   res.json({ limit });
+});
+
+// GET /api/admin/flipp - the Flipp tracker: requests per flyer week (last 8),
+// the latest imports and store-picker lists, and the pause if Flipp refused
+// us (lib/flippLog.js, lib/flippPause.js).
+adminRouter.get("/flipp", async (req, res) => {
+  res.json(await flippTracker());
+});
+
+// POST /api/admin/flipp/resume - lift the pause before next Thursday.
+adminRouter.post("/flipp/resume", async (req, res) => {
+  await resumeFlipp();
+  res.json(await flippTracker());
 });
 
 // GET /api/admin/feedback?box=inbox|archive&before=<cursor> - what testers sent,

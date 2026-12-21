@@ -13,42 +13,42 @@ datasource db {
 // flyers themselves: each flyer is saved once (FlyerDeal.shared), since
 // it's the same flyer for everyone.
 model User {
-  id           String      @id @default(cuid())
-  email        String      @unique
-  name         String? // full name, asked at signup (or on Home when missing)
-  nickname     String? // what Home calls the person (« Bonjour, Max. »); null = the first word of name
-  passwordHash String
-  locale       String? // "fr" | "en": the app's language for this account (and its emails); null until first chosen
-  weekendDays  Int[]       @default([5, 6]) // the days the Planner groups as the weekend (0 = Monday ... 6 = Sunday)
-  weekendOn    Boolean     @default(true) // whether the Planner draws the weekend block at all
-  weekendEve   Boolean     @default(true) // whether the block also takes in the supper before its first day
+  id              String      @id @default(cuid())
+  email           String      @unique
+  name            String? // full name, asked at signup (or on Home when missing)
+  nickname        String? // what Home calls the person (« Bonjour, Max. »); null = the first word of name
+  passwordHash    String
+  locale          String? // "fr" | "en": the app's language for this account (and its emails); null until first chosen
+  weekendDays     Int[]       @default([5, 6]) // the days the Planner groups as the weekend (0 = Monday ... 6 = Sunday)
+  weekendOn       Boolean     @default(true) // whether the Planner draws the weekend block at all
+  weekendEve      Boolean     @default(true) // whether the block also takes in the supper before its first day
   // "member" | "admin": a record of what the server last worked out from the
   // ADMIN_EMAILS environment variable. It never makes anyone an admin on its
   // own: only ADMIN_EMAILS does, checked on every /api/admin call (lib/admin.js).
-  role         String      @default("member")
-  lastActiveAt DateTime? // when the account last used the app, written at most every 15 minutes (lib/auth.js)
+  role            String      @default("member")
+  lastActiveAt    DateTime? // when the account last used the app, written at most every 15 minutes (lib/auth.js)
   // Whether the person agreed to share how they use the app (lib/usage.js). Off
   // until they say yes: at signup, or later in the account menu. Nothing is
   // recorded in UsageEvent while it is off.
-  shareUsage   Boolean     @default(false)
-  friendsTab   Boolean     @default(true) // whether Recipes shows From friends while it is empty (account menu switch); it always shows once it holds something
-  showCooking  Boolean? // whether the friend who shared a recipe may see when this person cooks it (the Friends page): null until asked once (after "I cooked this" on a friend's recipe), and null counts as no
-  shareUsageAt DateTime? // when shareUsage was last switched on or off
+  shareUsage      Boolean     @default(false)
+  friendsTab      Boolean     @default(true) // whether Recipes shows From friends while it is empty (account menu switch); it always shows once it holds something
+  showCooking     Boolean? // whether the friend who shared a recipe may see when this person cooks it (the Friends page): null until asked once (after "I cooked this" on a friend's recipe), and null counts as no
+  shareUsageAt    DateTime? // when shareUsage was last switched on or off
   // On from signup until the person picks how to start on the welcome screen (fill my kitchen,
   // look around with examples, or start empty): POST /api/auth/welcome. Off for older accounts.
-  welcomePending Boolean  @default(false)
+  welcomePending  Boolean     @default(false)
   // Pickup days (server lib/pickupDays.js): the day of the week each bin goes out, 0 = Monday ...
   // 6 = Sunday, null = not set; and whether the app reminds the evening before.
   pickupCompost   Int?
   pickupRecycling Int?
   pickupGarbage   Int?
-  pickupRemind    Boolean @default(true)
-  binFixes         Json? // "What goes where": where a kind of food or packaging goes in this person's town when it is not where the app's table sends it ({ "food:meat": "garbage" }, lib/binFixes.js); null = no correction
+  pickupRemind    Boolean     @default(true)
+  binFixes        Json? // "What goes where": where a kind of food or packaging goes in this person's town when it is not where the app's table sends it ({ "food:meat": "garbage" }, lib/binFixes.js); null = no correction
   // The invite code the account signed up with, from when signup needed one
   // (until 2026-11). Kept for history; signup no longer asks for a code.
-  inviteCodeId String?
-  inviteCode   InviteCode? @relation(fields: [inviteCodeId], references: [id], onDelete: SetNull)
-  createdAt    DateTime    @default(now())
+  inviteCodeId    String?
+  inviteCode      InviteCode? @relation(fields: [inviteCodeId], references: [id], onDelete: SetNull)
+  createdAt       DateTime    @default(now())
 
   sessions              Session[]
   passwordResetTokens   PasswordResetToken[]
@@ -78,8 +78,8 @@ model User {
   exampleRemoval        ExampleRemoval?
   usageEvents           UsageEvent[]
   savingsTrips          SavingsTrip[]
-  friendshipsA          Friendship[] @relation("friendA")
-  friendshipsB          Friendship[] @relation("friendB")
+  friendshipsA          Friendship[]             @relation("friendA")
+  friendshipsB          Friendship[]             @relation("friendB")
   shareLinks            ShareLink[]
   groupMemberships      GroupMember[]
   groupShares           GroupShare[]
@@ -614,9 +614,9 @@ model IngredientNameOverride {
 // adds by itself and nothing else: no screenshots, no recipe or Inventory content.
 // A row goes with its account (ON DELETE CASCADE).
 model Feedback {
-  id         String    @id @default(cuid())
+  id         String              @id @default(cuid())
   userId     String
-  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user       User                @relation(fields: [userId], references: [id], onDelete: Cascade)
   kind       String // "wrong" | "idea" | "other"
   message    String
   page       String // the page they were on: "home", "planner", "help"...
@@ -631,7 +631,7 @@ model Feedback {
   screenshot FeedbackScreenshot? // only when the person added one (lib/feedback.js cleanScreenshot)
   doneAt     DateTime? // Matt's Done tick; null until he ticks it
   archivedAt DateTime? // when Matt archived it out of the inbox; null = still in the inbox. Separate from Done
-  createdAt  DateTime  @default(now())
+  createdAt  DateTime            @default(now())
 
   @@index([createdAt])
   @@index([userId, createdAt])
@@ -755,18 +755,18 @@ model PriceBaseline {
 // userId. Prices are only compared inside one group. Kept so each name is
 // sorted once, and so a person's fix ("admin") always wins over the rules.
 model ProductMatch {
-  id        String   @id @default(cuid())
-  name      String   @unique // the flyer item name, lowercase, no accents, spaces squeezed
+  id        String    @id @default(cuid())
+  name      String    @unique // the flyer item name, lowercase, no accents, spaces squeezed
   groupId   String // a PRODUCT_GROUPS id, or an aisle id when no finer group fits
-  source    String   @default("rule") // "rule" (the fixed rules, kept up to date) | "admin" (a person's fix, never overwritten)
+  source    String    @default("rule") // "rule" (the fixed rules, kept up to date) | "admin" (a person's fix, never overwritten)
   // To sort (lib/toSort.js): when Matt answered for this line, his reading of
   // it ({ en, fr, brand, size, form }, only what he changed) and, for a choice
   // tile, the products it holds ([{ en, fr, brand, size }]).
   sortedAt  DateTime?
   label     Json?
   parts     Json?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
 
   @@index([groupId])
 }
@@ -802,8 +802,8 @@ model AiUsage {
 // App-wide settings Matt can change in Admin. One row, id "app"; no row means
 // every setting has its default (lib/aiLimit.js).
 model AppSettings {
-  id           String @id @default("app")
-  aiDailyLimit Int // Gemini-backed actions per account per day; 0 pauses them
+  id               String    @id @default("app")
+  aiDailyLimit     Int // Gemini-backed actions per account per day; 0 pauses them
   flippPausedUntil DateTime? // Flipp refused an import (401/403/429): no request goes to Flipp before this (lib/flippPause.js)
   flippPauseStatus Int? // the status Flipp answered with
 }
@@ -890,16 +890,16 @@ model Friendship {
 // the recipe (recipeId; null = only a friend invite) and becomes the sender's friend. It stops
 // working at expiresAt (14 days). The token is random and long; nothing else in the link.
 model ShareLink {
-  id        String   @id @default(cuid())
-  token     String   @unique
+  id        String       @id @default(cuid())
+  token     String       @unique
   senderId  String
-  sender    User     @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  sender    User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
   recipeId  String?
   // A group invite instead (no recipe): saving it joins the group.
   groupId   String?
   group     RecipeGroup? @relation(fields: [groupId], references: [id], onDelete: Cascade)
   expiresAt DateTime
-  createdAt DateTime @default(now())
+  createdAt DateTime     @default(now())
 
   @@index([senderId])
 }
@@ -993,21 +993,21 @@ model FamilyWeek {
 // added by a member. Vetoed meals stay on the ballot, crossed out. approvedDay once a parent picks
 // its day (0 = Monday ... 6 = Sunday).
 model FamilyNomination {
-  id             String     @id @default(cuid())
-  weekId         String
-  week           FamilyWeek @relation(fields: [weekId], references: [id], onDelete: Cascade)
-  recipeId       String
-  recipe         Recipe     @relation(fields: [recipeId], references: [id], onDelete: Cascade)
-  parentsPick    Boolean    @default(false)
-  addedById      String? // the FamilyMember who added it (a plain id: the member may be removed)
+  id          String       @id @default(cuid())
+  weekId      String
+  week        FamilyWeek   @relation(fields: [weekId], references: [id], onDelete: Cascade)
+  recipeId    String
+  recipe      Recipe       @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  parentsPick Boolean      @default(false)
+  addedById   String? // the FamilyMember who added it (a plain id: the member may be removed)
   // "ballot" | "suggested" | "declined". A kid's idea from Kid mode's "Suggest a meal" waits as
   // "suggested" until a parent adds it to the ballot or says "Not this week" (declined). Only
   // "ballot" meals can be ranked. Each kid has KID_IDEAS_PER_WEEK ideas a week (lib/family.js).
-  status         String     @default("ballot")
-  vetoed         Boolean    @default(false)
-  approvedDay    Int?
-  createdAt      DateTime   @default(now())
-  votes          FamilyVote[]
+  status      String       @default("ballot")
+  vetoed      Boolean      @default(false)
+  approvedDay Int?
+  createdAt   DateTime     @default(now())
+  votes       FamilyVote[]
 
   @@unique([weekId, recipeId])
 }
@@ -1076,4 +1076,23 @@ model ProfilePhoto {
   mimeType  String   @default("image/jpeg")
   data      Bytes
   updatedAt DateTime @updatedAt
+}
+
+// One row per time the app asked Flipp for something: an import (one
+// account's weekly flyers) or the store picker's list. Only for the Admin
+// page's Flipp tracker (lib/flippLog.js); no account is stored, only the
+// postal code's area (first 3 characters). Rows older than 26 weeks are deleted.
+model FlippRequest {
+  id         String   @id @default(cuid())
+  at         DateTime @default(now())
+  kind       String // "import" | "stores"
+  postalCode String // the area only: "H2T"
+  calls      Int // requests sent to Flipp
+  itemPages  Int      @default(0) // of which item pages
+  reused     Int      @default(0) // item pages not asked for again (repeated tile, or kept from earlier this week)
+  skipped    Int      @default(0) // items that didn't need their page (household)
+  ok         Boolean
+  status     Int? // the status Flipp refused with (401, 403, 429), if it did
+
+  @@index([at])
 }

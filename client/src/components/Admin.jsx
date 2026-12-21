@@ -1,7 +1,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api.js";
 import { t, useLang } from "../i18n/index.js";
-import { formatDate } from "../i18n/format.js";
+import { formatDate, formatNumber } from "../i18n/format.js";
 import { dayKind, limitReached, parseAiLimit } from "../lib/admin.js";
 import { gapLines, ingredientGaps } from "../lib/ingredientGaps.js";
 import { getIngredientOverrides, ingredientRows, useIngredientOverridesVersion } from "../lib/ingredientDisplay.js";
@@ -578,6 +578,138 @@ function AiUsage({ me, onForbidden }) {
   );
 }
 
+// How many requests the app sends Flipp, week by week (Thursday to
+// Thursday), the latest imports and store-picker lists, and whether Flipp
+// is paused because it refused us (server/src/lib/flippLog.js, flippPause.js).
+function FlippTracker({ onForbidden }) {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState(false);
+  const [resuming, setResuming] = useState(false);
+
+  function load() {
+    setError(false);
+    api
+      .adminFlipp()
+      .then(setData)
+      .catch((err) => {
+        if (err.status === 403) onForbidden();
+        else setError(true);
+      });
+  }
+  useEffect(load, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function resume() {
+    setResuming(true);
+    try {
+      setData(await api.adminFlippResume());
+    } catch (err) {
+      if (err.status === 403) onForbidden();
+      else setError(true);
+    } finally {
+      setResuming(false);
+    }
+  }
+
+  const weeks = data?.weeks || [];
+  const thisWeek = weeks.at(-1);
+  const lastWeek = weeks.at(-2);
+  const top = Math.max(1, ...weeks.map((w) => w.calls));
+  const number = (n) => formatNumber(n);
+  const result = (r) => {
+    if (r.status) return t("admin.flipp.refused", { status: r.status });
+    if (!r.ok) return t("admin.flipp.someFailed");
+    if (r.kind === "stores") return t("admin.flipp.storeList");
+    if (!r.itemPages) return t("admin.flipp.alreadySaved");
+    return t("admin.flipp.pages", { pages: number(r.itemPages), reused: number(r.reused) });
+  };
+
+  return (
+    <section className="riso-admin-card riso-admin-flipp" aria-labelledby="admin-flipp-title">
+      <div className="riso-admin-card-head">
+        <h2 id="admin-flipp-title" className="riso-admin-card-title">
+          {t("admin.flipp.title")}
+        </h2>
+        {data &&
+          (data.pause ? (
+            <Pill size="tag" tone="pink">
+              {t("admin.flipp.paused")}
+            </Pill>
+          ) : (
+            <Pill size="tag" tone="green">
+              {t("admin.flipp.running")}
+            </Pill>
+          ))}
+      </div>
+      <p className="riso-admin-card-text">{t("admin.flipp.intro")}</p>
+      {error ? (
+        <p className="riso-admin-status">
+          {t("admin.flipp.error")}{" "}
+          <button type="button" className="riso-btn small" onClick={load}>
+            {t("app.tryAgain")}
+          </button>
+        </p>
+      ) : !data ? (
+        <p className="riso-admin-status">{t("admin.flipp.loading")}</p>
+      ) : (
+        <>
+          {data.pause && (
+            <div className="riso-admin-flipp-pause" role="status">
+              <p>
+                {t("admin.flipp.pausedText", {
+                  status: data.pause.status ?? "?",
+                  until: formatDate(data.pause.until, { weekday: "long", month: "long", day: "numeric" }),
+                })}
+              </p>
+              <button type="button" className="riso-btn small" onClick={resume} disabled={resuming}>
+                {t("admin.flipp.resume")}
+              </button>
+            </div>
+          )}
+          <div className="riso-admin-flipp-totals">
+            <div>
+              <span className="riso-admin-flipp-big">{number(thisWeek?.calls || 0)}</span>
+              <span className="riso-admin-flipp-label">{t("admin.flipp.thisWeek")}</span>
+            </div>
+            <div>
+              <span className="riso-admin-flipp-big soft">{number(lastWeek?.calls || 0)}</span>
+              <span className="riso-admin-flipp-label">{t("admin.flipp.lastWeek")}</span>
+            </div>
+          </div>
+          <h3 className="riso-admin-subtitle">{t("admin.flipp.weeksTitle")}</h3>
+          <ol className="riso-stats-bars">
+            {weeks.map((w) => (
+              <li key={w.start} className="riso-stats-bar-row">
+                <span className="riso-stats-bar-label">{formatDate(w.start, { month: "short", day: "numeric" })}</span>
+                <span className="riso-stats-bar" aria-hidden="true">
+                  <span className={`riso-stats-bar-fill${w.refused ? "" : " blue"}`} style={{ width: `${Math.round((w.calls / top) * 100)}%` }} />
+                </span>
+                <span className="riso-stats-bar-value">{number(w.calls)}</span>
+              </li>
+            ))}
+          </ol>
+          <h3 className="riso-admin-subtitle">{t("admin.flipp.recentTitle")}</h3>
+          {data.recent.length === 0 ? (
+            <p className="riso-admin-card-text">{t("admin.flipp.none")}</p>
+          ) : (
+            <ol className="riso-admin-flipp-list">
+              {data.recent.map((r) => (
+                <li key={`${r.at}-${r.kind}-${r.postalCode}`} className={r.status ? "refused" : undefined}>
+                  <span className="riso-admin-flipp-when">
+                    {formatDate(r.at, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
+                  </span>
+                  <span className="riso-admin-flipp-area">{r.postalCode}</span>
+                  <span className="riso-admin-flipp-result">{result(r)}</span>
+                  <span className="riso-admin-flipp-calls">{t("admin.flipp.calls", { count: r.calls, n: number(r.calls) })}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
 export function Admin({ user, onHome, onOpenStats, names, onToast }) {
   // Turns to "Not allowed" if the server refuses, whatever this page was told.
   const [forbidden, setForbidden] = useState(false);
@@ -596,6 +728,7 @@ export function Admin({ user, onHome, onOpenStats, names, onToast }) {
         </div>
         <div className="riso-admin-col">
           <ToSortCard onForbidden={forbid} />
+          <FlippTracker onForbidden={forbid} />
           <section className="riso-admin-card riso-admin-hq" aria-labelledby="admin-hq-title">
             <div className="riso-eyebrow on-accent">{t("admin.hq.eyebrow")}</div>
             <h2 id="admin-hq-title" className="riso-admin-card-title">
