@@ -73,11 +73,12 @@ The exceptions, which count as Matt confirming:
     `server/src/exampleMarkRule.test.js` lists every such write and fails until a new one is added to it
     with its reason. Examples are never written to Recently removed, and never count as the person's own
     activity (anything that counts a person's recipes, planned meals or Inventory items reads `isExample: false`).
-- « Je l'ai comme… » / "I have it as…" (`InventoryLinkPopup.jsx`, `lib/inventoryLinks.js`) is not a way of
-  adding: it adds nothing to Inventory, it only links a recipe's name to an item Matt already has
-  (the matcher reads the link, nowhere else), so it needs no sheet. « J'en ai » / "I have it" is the
-  one that adds, through the sheet. For now it is for the admin account only (`user.isAdmin` on the
-  client, `ADMIN_EMAILS` on the server, the `<admin>` Help text): do not show it to testers.
+- The taught names (`components/InventoryLinks.js`, `lib/inventoryLinks.js`) are not a way of
+  adding: a link adds nothing to Inventory, it only says a recipe's name counts as an item Matt already
+  has (the matcher reads the link, nowhere else), so it needs no sheet. The « Je l'ai comme… » / "I have
+  it as…" link that taught them was taken out (Matt, Dec 21 2026); the names already taught still count
+  and can be removed. They are for the admin account only (`user.isAdmin` on the client, `ADMIN_EMAILS`
+  on the server, the `<admin>` Help text): do not show them to testers.
 
 Do not call `api.addPantryInventoryItem` or `handleAddPantryItem` from anywhere else. A new
 way of adding must call `requestInventoryAdd(drafts)` and only act on the rows it resolves

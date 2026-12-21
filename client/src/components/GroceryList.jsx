@@ -37,7 +37,7 @@ import { StoreMode } from "./StoreMode.jsx";
 import { StoreCompare, useStoreSplit } from "./StoreCompare.jsx";
 import { applySplit } from "../lib/applySplit.js";
 import { GroceryItem } from "./GroceryItem.jsx";
-import { useInventoryLinks } from "./InventoryLinkPopup.jsx";
+import { useInventoryLinks } from "./InventoryLinks.js";
 import { GroceryCart, GroceryHowItWorks, GroupFooter } from "./GroceryParts.jsx";
 import { GroceryCost } from "./GroceryCost.jsx";
 import { itemSaving } from "../lib/savings.js";
@@ -1078,18 +1078,6 @@ export function GroceryList({
   };
   const cart = <GroceryCart bar={phone} cartRef={phone ? setBarEl : undefined} {...cartProps} />;
 
-  // "I have it as…" on a row that comes from recipes: the recipe names behind the row
-  // (garlic, garlic cloves) that Inventory does not hold yet are linked to the item
-  // picked. It adds nothing to Inventory. Rows with nothing left to link have no link.
-  const links = useInventoryLinks();
-  function haveAsFor(item) {
-    if (!links || item.isManual) return undefined;
-    const names = item.ingredientNames || [];
-    if (item.fromPrepared) return undefined; // a prepared recipe's row has no recipe names to teach: add the prepared meal instead
-    if (!names.some((name) => ingredientHave(name, kitchen) === "need")) return undefined;
-    return () => links.ask(names, { label: capitalize(item.label) });
-  }
-
   // One row of a group, the same in every view (only By store's rows drag).
   function renderRow(group, row, Row = GroceryRow) {
     return (
@@ -1103,7 +1091,6 @@ export function GroceryList({
         dealStore={view !== "store"}
         flyerDeal={flyerDealFor(row.item)}
         onOpenDeal={(d) => openDealDetail(d, row.item.name, row.item)}
-        onHaveAs={haveAsFor(row.item)}
         onDelete={() => removeItem(row.item)}
         onSetQuantity={(quantity) => setOverride(row.item.key, { quantity })}
       />

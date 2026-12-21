@@ -99,7 +99,7 @@ export function GroupDot({ colour, name }) {
   );
 }
 
-// Over the recipe card, so it lives in its own layer above it (like the "I have it as" pop-up).
+// Over the recipe card, so it lives in its own layer above it.
 function Layer({ children }) {
   return createPortal(
     <div className="riso-theme riso-link-layer" data-theme="light">

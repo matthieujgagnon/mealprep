@@ -178,7 +178,7 @@ function locationLabel(item) {
 // as…" (you keep it under another name: it links the two names and adds nothing).
 // Something in your Inventory: "I'm out of this" and "Open in Inventory", and when the
 // row is blue only because you said so, which link did it, with Remove (`because`).
-function RowDrawer({ row, kind, servings, onList, onToggleList, onHaveIt, onHaveAs, because, onOutOfIt, onOpenInventory }) {
+function RowDrawer({ row, kind, servings, onList, onToggleList, onHaveIt, because, onOutOfIt, onOpenInventory }) {
   const where = (row.item ? locationLabel(row.item) : t("recipeCard.inventory")).toLowerCase();
   let why;
   if (kind === "buy") {
@@ -201,11 +201,6 @@ function RowDrawer({ row, kind, servings, onList, onToggleList, onHaveIt, onHave
             <button type="button" className="riso-rc-drawer-btn" onClick={onHaveIt}>
               {t("recipeCard.haveIt")}
             </button>
-            {onHaveAs && !row.short && (
-              <button type="button" className="riso-rc-drawer-btn" onClick={onHaveAs}>
-                {t("links.haveAs")}
-              </button>
-            )}
           </>
         ) : (
           <>
@@ -318,7 +313,6 @@ export function Receipt({
   onAddAll,
   onViewList,
   onHaveIt,
-  onHaveAs,
   becauseOf,
   onOutOfIt,
   onOpenInventory,
@@ -333,7 +327,6 @@ export function Receipt({
       onList={grocery.isOnList(row.name)}
       onToggleList={() => onToggleRow(row)}
       onHaveIt={() => onHaveIt(row)}
-      onHaveAs={onHaveAs && (() => onHaveAs(row))}
       because={kind === "have" ? becauseOf?.(row) : null}
       onOutOfIt={() => onOutOfIt(row)}
       onOpenInventory={onOpenInventory}

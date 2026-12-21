@@ -8,8 +8,9 @@
 export const COPY_TOKEN = /\[\[(\w+)\]\]/g;
 
 // Help text for admins only. A line, or part of one, written between <admin> and
-// </admin> is shown to an admin (`user.isAdmin`) and left out for everyone else: « Je
-// l'ai comme… » is admin-only for now, so testers' Help doesn't mention it. A line that
+// </admin> is shown to an admin (`user.isAdmin`) and left out for everyone else: the
+// names taught to the matcher (Also counts as) are admin-only, so testers' Help doesn't
+// mention them. A line that
 // is nothing but such a part comes back as "" for a tester, and Help.jsx drops it. Lines
 // keep their place in the list, so English and French still line up one for one.
 const ADMIN_ONLY = /<admin>([\s\S]*?)<\/admin>/g;
@@ -52,7 +53,6 @@ export const HELP_COPIES = {
   rcSimilar: { kind: "pill", cls: "riso-rc-pill cream", label: "finder.similar" },
   rcOpenFull: { kind: "pill", cls: "riso-rc-pill", label: "recipeCard.openFullRecipe" },
   rcHaveIt: { kind: "pill", cls: "riso-rc-drawer-btn", label: "recipeCard.haveIt" },
-  rcHaveAs: { kind: "pill", cls: "riso-rc-drawer-btn", label: "links.haveAs" },
   timerStart: { kind: "pill", cls: "riso-rc-timer-pill", label: "recipeCard.timerStart", vars: { time: "20 min" } },
   timerReset: { kind: "icon", cls: "riso-rc-timer-reset", glyph: "↺" },
   moreButton: { kind: "icon", cls: "riso-rc-round", glyph: "⋯" },
@@ -131,7 +131,6 @@ export const HELP_COPIES = {
   rowQueued: { kind: "icon", cls: "riso-row-check on queued", glyph: "+" },
   addQueued: { kind: "pill", cls: "riso-group-foot-btn", label: "grocery.addQueued", vars: { count: 2 }, strong: true },
   rowRemove: { kind: "icon", cls: "riso-row-delete", glyph: "×" },
-  rowHaveAs: { kind: "pill", cls: "riso-row-haveas", label: "links.haveAs" },
   removedChip: { kind: "removed" },
   putBackOnList: { kind: "pill", cls: "riso-removed-putback", label: "grocery.putBackOnList" },
   share: { kind: "pill", cls: "riso-grocery-share", label: "grocery.share" },
