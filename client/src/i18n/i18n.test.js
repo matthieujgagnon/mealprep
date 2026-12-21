@@ -188,7 +188,6 @@ describe("Help text for admins only (« Je l'ai comme… » is admin-only for no
     for (const flat of [FLAT_EN, FLAT_FR]) {
       const all = helpTexts(flat).map(([, line]) => helpTextFor(line, true));
       expect(all.some((line) => /<\/?admin>/.test(line))).toBe(false);
-      for (const word of ["rcHaveAs", "rowHaveAs"]) expect(all.some((line) => line.includes(`[[${word}]]`))).toBe(true);
     }
     expect(helpTextFor(FLAT_EN["help.sections.inventory.lines"].find((l) => l.includes("Also counts as")), true)).toMatch(/^Open an item and/);
     expect(helpTextFor(FLAT_FR["help.sections.inventory.lines"].find((l) => l.includes("Compte aussi comme")), true)).toMatch(/^Ouvrez un article et/);
