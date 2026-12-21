@@ -66,8 +66,9 @@ test("add an extra grocery item and check it off", async ({ page }) => {
   const row = page.locator(".riso-row").filter({ has: page.locator(".riso-row-name", { hasText: "paper towels" }) });
   await expect(row).toBeVisible();
 
-  // Only the checkbox checks it off: tapping the name does nothing.
+  // Only the checkbox checks it off: tapping the name opens Edit item instead.
   await row.locator(".riso-row-name").click();
+  await page.getByRole("dialog", { name: "Edit item" }).getByRole("button", { name: "Cancel" }).click();
   await expect(row).not.toHaveClass(/checked/);
 
   // Checking it off strikes it through and sinks it to the bottom of its group.

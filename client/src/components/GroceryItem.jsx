@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { playRow } from "../lib/checkMotion.js";
 import { recipeAmountLabel } from "../lib/groceryChecks.js";
-import { cleanQuantityTyping, displayQuantity, quantityToSave } from "../lib/groceryQuantity.js";
+import { cleanQuantityTyping, displayAmount, displayQuantity, ownUnit, quantityToSave } from "../lib/groceryQuantity.js";
+import { unitLabel } from "../lib/units.js";
 import { RecipesLine } from "./RecipesLine.jsx";
 import { t } from "../i18n/index.js";
 
@@ -10,8 +11,8 @@ import { t } from "../i18n/index.js";
 // docs/design/grocery-item/README.md, and the list's row in
 // docs/design/riso-v2-grocery/README.md). Left to right: the checkbox, the
 // text column (the name alone on its line, then a meta line: "→ INVENTORY" when
-// queued, "Added by you", the brand, the recipes, and on a phone the recipe
-// quantity) and, in a list, the columns: the sale price, the recipe quantity
+// queued, "Added by you", your note, the brand, the recipes, and on a phone the recipe
+// quantity; with `onEdit` the name is a button that opens the Edit item sheet) and, in a list, the columns: the sale price, the recipe quantity
 // (desktop), how many to buy, and the remove ×. On a computer they are the
 // shared grid of the store header (ON SALE, RECIPE, BUY).
 //
@@ -43,9 +44,11 @@ const capitalizeFirst = (text) => (text ? text.charAt(0).toUpperCase() + text.sl
 // What the next tap of the box does, as its tooltip.
 const STEP_TIPS = ["grocery.stepTipBuy", "grocery.stepTipQueue", "grocery.stepTipPutBack"];
 
-// How many to buy: a plain number, edited in place.
+// How many to buy: a number, edited in place. A unit picked in the Edit item
+// sheet ("packages") sits after it in the same pill and is kept when you type.
 function QuantityInput({ item, onSave }) {
   const shown = displayQuantity(item);
+  const unit = ownUnit(item);
   const [draft, setDraft] = useState(shown);
   useEffect(() => setDraft(shown), [shown]);
 
@@ -56,7 +59,7 @@ function QuantityInput({ item, onSave }) {
     else onSave(next);
   }
 
-  return (
+  const input = (
     <input
       className={`riso-row-qty${draft.length > 3 ? " long" : ""}`}
       inputMode="decimal"
@@ -78,6 +81,13 @@ function QuantityInput({ item, onSave }) {
       }}
     />
   );
+  if (!unit) return input;
+  return (
+    <span className="riso-row-qty-unit">
+      {input}
+      <span className="riso-row-unit">{unitLabel(unit, Number(draft.replace(",", ".")) || 1)}</span>
+    </span>
+  );
 }
 
 export function GroceryItem({
@@ -93,6 +103,7 @@ export function GroceryItem({
   onOpenDeal,
   onDelete,
   onSetQuantity,
+  onEdit, // opens the Edit item sheet (name, how many, unit, note): the name becomes its button
   dragging = false,
   rowRef,
   dragProps,
@@ -131,8 +142,9 @@ export function GroceryItem({
   const showDeal = !store && !checked && !!deal?.price;
   const mine = !!item.isManual;
   // Store mode shows the name and the number to buy, nothing else.
-  const hasMeta = !store && (isQueued || mine || !!brand || hasRecipes || !!recipeQty);
-  const afterQueued = mine || !!brand || hasRecipes;
+  const note = store ? "" : item.note || "";
+  const hasMeta = !store && (isQueued || mine || !!note || !!brand || hasRecipes || !!recipeQty);
+  const afterQueued = mine || !!note || !!brand || hasRecipes;
 
   const metaLine = hasMeta && (
     <span className={c("meta")}>
@@ -143,6 +155,9 @@ export function GroceryItem({
       )}
       {isQueued && afterQueued && <span className={c("dot")} aria-hidden="true" />}
       {mine && <span className="riso-row-mine">{t("grocery.addedByYou")}</span>}
+      {mine && note && <span className={c("dot")} aria-hidden="true" />}
+      {note && <span className="riso-row-note">{note}</span>}
+      {note && (brand || hasRecipes) && <span className={c("dot")} aria-hidden="true" />}
       {brand && (
         <span className={c("brand")} title={t("grocery.brand", { brand })}>
           {brand}
@@ -180,13 +195,32 @@ export function GroceryItem({
     </button>
   );
 
+  const nameText = (
+    <span className="mm-strike" data-gi-strike>
+      {shownName}
+    </span>
+  );
   const text = (
     <span className={c("main")} data-gi-text>
-      <span className={`${c("name")}${checked ? " struck" : ""}`} data-gi-name title={label}>
-        <span className="mm-strike" data-gi-strike>
-          {shownName}
+      {!store && onEdit ? (
+        <button
+          type="button"
+          className={`${c("name")} riso-row-edit${checked ? " struck" : ""}`}
+          data-gi-name
+          title={t("grocery.editTip")}
+          aria-label={t("grocery.editAria", { name: shownName })}
+          onClick={(e) => {
+            e.stopPropagation();
+            onEdit();
+          }}
+        >
+          {nameText}
+        </button>
+      ) : (
+        <span className={`${c("name")}${checked ? " struck" : ""}`} data-gi-name title={label}>
+          {nameText}
         </span>
-      </span>
+      )}
       {metaLine}
     </span>
   );
@@ -211,7 +245,7 @@ export function GroceryItem({
           )}
         </span>
         {text}
-        <span className="store-mode-qty">{displayQuantity(item)}</span>
+        <span className="store-mode-qty">{displayAmount(item)}</span>
       </button>
     );
   }
@@ -274,7 +308,7 @@ export function GroceryItem({
           {onSetQuantity ? (
             <QuantityInput item={item} onSave={onSetQuantity} />
           ) : (
-            <span className="riso-row-qty">{displayQuantity(item)}</span>
+            <span className="riso-row-qty">{displayAmount(item)}</span>
           )}
         </span>
         {onDelete && (

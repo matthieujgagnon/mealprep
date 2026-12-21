@@ -23,6 +23,28 @@ describe("formatAmount", () => {
 });
 
 describe("buildGroceryList overrides", () => {
+  it("shows your own name and note from Edit item, keeping the recipe's name for sales", () => {
+    const items = buildGroceryList(
+      [entry([{ name: "chicken thigh", quantity: 600, unit: "g" }, { name: "shrimp", quantity: 1 }])],
+      [{ id: "p1", name: "paper towels", quantity: 2 }],
+      [
+        { key: "chicken thigh", quantity: "2 package", name: "Boneless chicken thighs", note: "family pack if on sale" },
+        { key: "extra-p1", name: "Paper towels, big rolls" },
+      ]
+    );
+    const chicken = items.find((i) => i.key === "chicken thigh");
+    expect(chicken.label).toBe("Boneless chicken thighs");
+    expect(chicken.customName).toBe("Boneless chicken thighs");
+    expect(chicken.baseLabel).not.toBe("Boneless chicken thighs");
+    expect(chicken.name.toLowerCase()).toBe("chicken thigh");
+    expect(chicken.note).toBe("family pack if on sale");
+    expect(chicken.usedIn.length).toBe(1);
+    expect(items.find((i) => i.key === "extra-p1").label).toBe("Paper towels, big rolls");
+    const shrimp = items.find((i) => i.key === "shrimp");
+    expect(shrimp.customName).toBeNull();
+    expect(shrimp.note).toBeNull();
+  });
+
   it("flags removed rows and carries a custom quantity, leaving recipe amounts alone", () => {
     const items = buildGroceryList(
       [entry([{ name: "garlic", quantity: 4, unit: "clove" }, { name: "lemon", quantity: 1 }])],

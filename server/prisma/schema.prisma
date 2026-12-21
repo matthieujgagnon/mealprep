@@ -312,8 +312,10 @@ model GroceryExtraItem {
 // core for recipe rows, "extra-<id>" for hand-added ones): `removed` takes a
 // recipe-derived row off the list until the meals that need it leave the
 // plan (the client clears the row then), and `quantity` is your own amount
-// ("2 packs"), shown next to what the recipes call for. Recipe amounts
-// themselves are never changed.
+// ("2 package": a number, then a unit id from lib/units.js or older free text),
+// shown next to what the recipes call for. `name` and `note` come from the row's
+// Edit item sheet: the name shown instead of the recipe's, and a short note
+// under it. Recipe amounts and names themselves are never changed.
 model GroceryItemOverride {
   id        String   @id @default(cuid())
   userId    String
@@ -326,6 +328,9 @@ model GroceryItemOverride {
   // "Put back on the list" on a row under "Already at home": Inventory holds it,
   // but the row stays on the list until the meals that need it leave the plan.
   keep      Boolean  @default(false)
+  // Edit item: your own name for the row, and a note under it. Both optional.
+  name      String?
+  note      String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

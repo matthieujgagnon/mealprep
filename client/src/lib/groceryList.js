@@ -56,8 +56,9 @@ export function recipesLine(usedIn) {
 // overrides are GroceryItemOverride rows, matched by row key: a removed row
 // comes back flagged `removed` (callers leave it off the list but can offer
 // to restore it), `keep` says "put back on the list" was pressed for a row
-// Inventory covers (lib/groceryAtHome.js), and `customQuantity` is the user's
-// own amount, shown alongside what the recipes call for.
+// Inventory covers (lib/groceryAtHome.js), `customQuantity` is the user's
+// own amount, shown alongside what the recipes call for, and `customName` /
+// `note` come from the row's Edit item sheet (the name replaces `label`).
 //
 // Each recipe row also carries `ingredientNames`: the ingredients as the
 // recipes write them, which is what lib/groceryAtHome.js asks the shared
@@ -173,7 +174,18 @@ export function buildGroceryList(plannerEntries, extraItems = [], overrides = []
   return [...recipeItems, ...manualItems]
     .map((item) => {
       const o = overrideByKey.get(item.key);
-      return { ...item, removed: !!o?.removed, keep: !!o?.keep, customQuantity: o?.quantity || null };
+      return {
+        ...item,
+        // Your own name from the Edit item sheet is what's drawn; `name` (the recipe's
+        // wording) still finds the sales and the aisle.
+        label: o?.name || item.label,
+        baseLabel: item.label,
+        customName: o?.name || null,
+        note: o?.note || null,
+        removed: !!o?.removed,
+        keep: !!o?.keep,
+        customQuantity: o?.quantity || null,
+      };
     })
     .sort((a, b) => a.label.localeCompare(b.label));
 }
