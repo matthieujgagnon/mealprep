@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { createPortal } from "react-dom";
 
 // The one "pick a file from this computer or phone" button (docs/components.md, File picker).
 // It opens the system picker (the Files app on an iPhone), checks the size, reads the file
@@ -40,7 +41,9 @@ export function FilePicker({ accept, read = "text", maxBytes, onFile, onError, d
       <button type="button" className={className} disabled={disabled} onClick={() => inputRef.current?.click()}>
         {children}
       </button>
-      <input ref={inputRef} type="file" accept={accept} hidden aria-label={ariaLabel} onChange={handleChange} />
+      {/* The hidden input lives at the end of the page, not inside the bar or form the button
+          sits in: it is never submitted with that form, and never counted as one of its fields. */}
+      {createPortal(<input ref={inputRef} type="file" accept={accept} hidden aria-label={ariaLabel} onChange={handleChange} />, document.body)}
     </>
   );
 }
