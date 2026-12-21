@@ -56,6 +56,8 @@ app.use(cookieParser());
 // A feedback can carry a small screenshot (lib/feedback.js cleanScreenshot), more than the
 // 100 kB every other route is allowed. Parsed here first, so the line after it skips it.
 app.use("/api/feedback", express.json({ limit: "1mb" }));
+// "Import from file" sends a recipe file of up to 2 MB as text (routes/recipes.js import-file).
+app.use("/api/recipes/import-file", express.json({ limit: "4mb" })); // JSON escaping can grow 2 MB of HTML
 app.use(express.json());
 
 app.get("/api/health", (req, res) => res.json({ ok: true }));

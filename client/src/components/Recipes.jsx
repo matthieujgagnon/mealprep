@@ -17,6 +17,11 @@ import { RECIPE_SLOTS, hasSlot, inMealGroup, isMakeableMeal, isPreparedRecipe, r
 import { TIME_FILTERS, isUrlLike, matchesTime, proteinOfRecipe, sortRecipes } from "../lib/recipesView.js";
 import { prefersReducedMotion } from "../lib/motion.js";
 import { t } from "../i18n/index.js";
+import { FilePicker } from "./FilePicker.jsx";
+
+// "Import from file": what the picker offers (the iPhone Files app reads the types too), and its size cap.
+const RECIPE_FILE_ACCEPT = ".html,.htm,.json,text/html,application/json";
+const RECIPE_FILE_MAX_BYTES = 2 * 1024 * 1024;
 
 // The Recipes page, on a phone and on a desktop (design handoff: docs/design/
 // riso-v2, "Riso v2 Recipes", the cards from docs/design/riso-v2-recipe-cards/ and
@@ -333,24 +338,46 @@ export function Recipes({
     setImporting(true);
     setImportError(null);
     try {
-      const recipe = await api.importRecipe(query);
-      onImported(recipe);
-      // Show the new recipe: the Imported tab, newest first, nothing filtering it out.
-      onSearchChange("");
-      onFilterChange("all");
-      onProteinChange(null);
-      setTime("any");
-      setQuick(false);
-      setSortIndex(0);
-      setTab("imported");
-      onToast(t("recipes.d.importedToast"));
-      // An import has no meal type yet: it lands in the sort sheet, with a guess to confirm.
-      setSortOpen(true);
+      showImported(await api.importRecipe(query));
     } catch (err) {
       setImportError(err);
     } finally {
       setImporting(false);
     }
+  }
+
+  // "Import from file": read by the same parser as a link, then the same next step.
+  async function handleImportFile(file) {
+    if (importing) return;
+    setImporting(true);
+    setImportError(null);
+    try {
+      showImported(await api.importRecipeFile(file));
+    } catch (err) {
+      setImportError({ message: err.message, fromFile: true });
+    } finally {
+      setImporting(false);
+    }
+  }
+
+  function handleFileError({ code }) {
+    setImportError({ message: t(code === "tooBig" ? "recipes.file.tooBig" : "recipes.file.unreadable"), fromFile: true });
+  }
+
+  // After an import, by link or by file: show the new recipe in Imported and sort it.
+  function showImported(recipe) {
+    onImported(recipe);
+    // Show the new recipe: the Imported tab, newest first, nothing filtering it out.
+    onSearchChange("");
+    onFilterChange("all");
+    onProteinChange(null);
+    setTime("any");
+    setQuick(false);
+    setSortIndex(0);
+    setTab("imported");
+    onToast(t("recipes.d.importedToast"));
+    // An import has no meal type yet: it lands in the sort sheet, with a guess to confirm.
+    setSortOpen(true);
   }
 
   const mealOptions = [ALL_CHIP, ...MEAL_CHIPS].map((c) => ({ id: c.id, label: `${c.label} · ${chipCount(c.id)}` }));
@@ -459,9 +486,22 @@ export function Recipes({
             {importing ? t("recipes.importing") : t("recipes.importRecipe")}
           </button>
         ) : (
-          <button type="button" className="rv2-new" onClick={onNewRecipe}>
-            {t("recipes.newRecipe")}
-          </button>
+          <>
+            <FilePicker
+              className="rv2-new rv2-fromfile"
+              accept={RECIPE_FILE_ACCEPT}
+              maxBytes={RECIPE_FILE_MAX_BYTES}
+              onFile={handleImportFile}
+              onError={handleFileError}
+              disabled={importing}
+              ariaLabel={t("recipes.file.pick")}
+            >
+              {importing ? t("recipes.importing") : t("recipes.file.pick")}
+            </FilePicker>
+            <button type="button" className="rv2-new" onClick={onNewRecipe}>
+              {t("recipes.newRecipe")}
+            </button>
+          </>
         )}
       </form>
       {isUrl && (
@@ -473,7 +513,7 @@ export function Recipes({
       {importError && (
         <p className="import-error">
           {importError.message}
-          {importError.needsManualEntry && (importError.reason === "noData" ? t("recipes.noData") : t("recipes.blocked"))}
+          {!importError.fromFile && importError.needsManualEntry && (importError.reason === "noData" ? t("recipes.noData") : t("recipes.blocked"))}
         </p>
       )}
 

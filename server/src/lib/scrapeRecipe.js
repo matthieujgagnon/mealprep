@@ -59,6 +59,16 @@ export async function scrapeRecipe(url) {
   }
 
   const html = await res.text();
+  return recipeFromHtml(html, url);
+}
+
+/**
+ * Reads a recipe out of a page's HTML: the one parser for a page this server
+ * fetched (scrapeRecipe above) and for a saved page the person picks as a file
+ * (recipeFromFile below). JSON-LD first, then the recipe card's DOM, then the
+ * article body. `url` is the page's address when there is one (null for a file).
+ */
+export async function recipeFromHtml(html, url) {
   const $ = cheerio.load(html);
 
   const ldJsonBlocks = $('script[type="application/ld+json"]')
@@ -85,6 +95,33 @@ export async function scrapeRecipe(url) {
 
   const recipe = normalizeRecipe(recipeNode, url, [], domGroups, domStepImages);
   return withBestPhotos(recipe, $, url, recipeNode.image, domPhotos);
+}
+
+/**
+ * Reads a recipe out of a file the person picked ("Import from file", POST
+ * /api/recipes/import-file): a saved .html/.htm page goes through recipeFromHtml;
+ * a .json file is a schema.org Recipe, a JSON-LD array, or an @graph holding one.
+ * A file has no address, so the recipe gets none (sourceUrl null).
+ */
+export async function recipeFromFile(text, fileName) {
+  const ext = String(fileName || "").toLowerCase().match(/\.([a-z0-9]+)$/)?.[1];
+  if (ext === "json") {
+    const node = findRecipeNode([String(text).replace(/^\uFEFF/, "")]);
+    if (!node) throw new Error("NO_STRUCTURED_DATA: Could not find a recipe in this file.");
+    const recipe = normalizeRecipe(node, null);
+    return withBestPhotos(recipe, cheerio.load(""), null, node.image, []);
+  }
+  if (ext === "html" || ext === "htm") {
+    try {
+      return await recipeFromHtml(text, null);
+    } catch (err) {
+      if (String(err.message).startsWith("NO_STRUCTURED_DATA")) {
+        throw new Error("NO_STRUCTURED_DATA: Could not find a recipe in this file.");
+      }
+      throw err;
+    }
+  }
+  throw new Error("UNSUPPORTED_FILE: Only .html, .htm and .json files can be imported.");
 }
 
 // The recipe's own image(s) from its structured data, with sizes when given
@@ -735,10 +772,23 @@ function extractInstructions(raw) {
         return extractInstructions(step.itemListElement);
       }
       if (!step.text) return [];
-      return [{ text: step.text.trim(), image: extractImage(step.image) }];
+      return [{ text: withStepName(step.name, step.text.trim()), image: extractImage(step.image) }];
     });
   }
   return [];
+}
+
+// A HowToStep's name is its short title ("Cook the eggs") on sites that write one;
+// many plugins fill it with the step's own text (or the start of it), so it is
+// kept, in front of the text, only when it says something the text doesn't.
+function withStepName(name, text) {
+  const title = decodeHtmlEntities(String(name || "").trim()).replace(/[.:\s]+$/, "");
+  if (!title) return text;
+  const squash = (s) => s.toLowerCase().replace(/[^a-z0-9à-ÿ]+/g, "");
+  const t = squash(title);
+  const body = squash(decodeHtmlEntities(text));
+  if (!t || body.startsWith(t)) return text;
+  return `${title}: ${text}`;
 }
 
 function extractServings(recipeYield) {
