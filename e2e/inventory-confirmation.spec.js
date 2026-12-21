@@ -177,8 +177,11 @@ test.describe("grocery rows", () => {
     await expect(page.locator(".riso-deal-detail-name")).toHaveCount(0);
     await expect(page.getByRole("checkbox", { name: "Check off Bacon" })).toHaveAttribute("aria-checked", "true");
 
-    // Tapping anywhere else on a hand-added item's row does nothing: only its checkbox checks it.
+    // Tapping a hand-added item's name opens Edit item, never the deal, and doesn't check it:
+    // only its checkbox checks it.
     await page.locator(".riso-row-name", { hasText: /^Soap$/ }).click();
+    await expect(page.getByRole("dialog", { name: "Edit item" })).toBeVisible();
+    await page.getByRole("dialog", { name: "Edit item" }).getByRole("button", { name: "Cancel" }).click();
     await expect(check(page, "Soap")).toHaveAttribute("aria-checked", "false");
     await expect(page.locator(".riso-deal-detail-name")).toHaveCount(0);
     // The checkbox is at least 44 by 44 px to tap, on a computer and on a phone.
