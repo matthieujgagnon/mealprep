@@ -62,10 +62,9 @@ import { Inventory, InventoryDragPreview, SHELF_DRAG, orderedSections, shelfOpti
 import { keptThere, placeOnShelf, shelfSetOf } from "./lib/shelves.js";
 import { GripAwarePointerSensor, sectionCollision } from "./components/ReorderSections.jsx";
 import { InventoryConfirmSheet } from "./components/InventoryConfirm.jsx";
-import { InventoryLinkPopup, InventoryLinksContext } from "./components/InventoryLinkPopup.jsx";
+import { InventoryLinksContext } from "./components/InventoryLinks.js";
 import { createNameSaver } from "./lib/nameSaves.js";
 import { createLinkSaver } from "./lib/linkSaves.js";
-import { foodsToTeach } from "./lib/inventoryMatch.js";
 import { CookedViewHost } from "./components/CookedView.jsx";
 import { mealTitle } from "./lib/leftovers.js";
 import { isPreparedMeal } from "./lib/mealItem.js";
@@ -345,12 +344,12 @@ export default function App({ user, onLogout }) {
   // What is on hand, for every page that says what you have of a recipe
   // (lib/inventoryMatch.js recipeHave and ingredientHave): one object, so they all agree.
   const kitchen = useMemo(() => ({ inventory: pantryInventory }), [pantryInventory]);
-  // « Je l'ai comme… » / "I have it as…": the names Matt taught the matcher
-  // (lib/inventoryLinks.js is the list every page reads, through the one matcher). When
-  // it changes, Inventory is handed on as a new array so every page asks the matcher
-  // again. It adds nothing to Inventory, so it has no confirmation sheet (CLAUDE.md).
-  // For now only an admin is offered it (`user.isAdmin`, the same flag as the Admin menu):
-  // every place that offers it reads InventoryLinksContext, which is null for anyone else.
+  // The names Matt taught the matcher (lib/inventoryLinks.js is the list every page
+  // reads, through the one matcher). The « Je l'ai comme… » link that taught them is gone
+  // (Dec 21 2026); the names already taught still count and can be removed, with an Undo
+  // that teaches them again. When they change, Inventory is handed on as a new array so
+  // every page asks the matcher again. Only an admin sees them (`user.isAdmin`): every
+  // place that shows them reads InventoryLinksContext, which is null for anyone else.
   const toastLatest = useRef(null);
   const linkSaverRef = useRef(null);
   if (!linkSaverRef.current) {
@@ -377,7 +376,6 @@ export default function App({ user, onLogout }) {
   }
   const nameSaver = nameSaverRef.current;
   toastLatest.current = showToast;
-  const [linkAsk, setLinkAsk] = useState(null); // { foods, label } while the "I have it as…" pop-up is open
   // The account's examples (server lib/examples.js): what the banner and the sheets say, which sheet is
   // open ("remove" | "add"), and a counter that remounts Home (it reads its own data) after a change.
   const examples = useExamples();
@@ -1197,19 +1195,6 @@ export default function App({ user, onLogout }) {
     setPantryInventory((prev) => [...prev.filter((i) => i.id !== item.id), item]);
   }
 
-  // "I have it as…": opens the pop-up for the recipe names that Inventory does not hold
-  // yet ("salt and pepper" with salt in Inventory is just "pepper"); one pick links them
-  // to that Inventory item, with a toast whose Undo takes the links away again.
-  function askLink(names, { label } = {}) {
-    const foods = foodsToTeach(names, pantryInventory);
-    if (foods.length > 0) setLinkAsk({ foods, label: label || capitalize(foods[0]) });
-  }
-  function pickLinkItem(item) {
-    const { foods, label } = linkAsk;
-    setLinkAsk(null);
-    const added = linkSaver.teach(foods.map((food) => ({ recipeName: capitalize(food), itemName: item.name })));
-    showToast(t("links.taught", { item: item.name, recipe: label }), () => linkSaver.remove(added));
-  }
   // The × on "Also counts as" and Remove on a blue row: Undo teaches them again.
   function removeLinks(links) {
     if (links.length === 0) return;
@@ -1219,8 +1204,8 @@ export default function App({ user, onLogout }) {
     );
   }
   const linkActions = useRef({});
-  linkActions.current = { askLink, removeLinks };
-  const linksApi = useMemo(() => ({ ask: (...args) => linkActions.current.askLink(...args), remove: (...args) => linkActions.current.removeLinks(...args) }), []);
+  linkActions.current = { removeLinks };
+  const linksApi = useMemo(() => ({ remove: (...args) => linkActions.current.removeLinks(...args) }), []);
 
   // "Used up"/"Tossed" on the Inventory page - removes the items like a
   // plain delete, but also logs each removal (see PantryConsumptionLog) so
@@ -2012,8 +1997,6 @@ export default function App({ user, onLogout }) {
             onCancel={cancelInventoryAdd}
           />
         )}
-
-        {linkAsk && <InventoryLinkPopup label={linkAsk.label} items={pantryInventory} onPick={pickLinkItem} onClose={() => setLinkAsk(null)} />}
 
         {tab === "flyers" && (
           <FlyerDeals

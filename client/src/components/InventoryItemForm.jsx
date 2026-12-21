@@ -27,7 +27,7 @@ import {
 } from "../lib/inventoryForm.js";
 import { leftoverExpiry, leftoverKeepDays, thawPatch, FRIDGE_DAYS } from "../lib/leftovers.js";
 import { linksFromItem, recipesUsingItem } from "../lib/inventoryMatch.js";
-import { useInventoryLinks } from "./InventoryLinkPopup.jsx";
+import { useInventoryLinks } from "./InventoryLinks.js";
 import { isMealItem } from "../lib/mealItem.js";
 import { LEFTOVERS_SHELF, STORAGES, defaultShelfOf, followHidden, isStorage, shelfSetOf } from "../lib/shelves.js";
 import { FreshTag, MealTag } from "./InventoryItems.jsx";

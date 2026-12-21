@@ -15,7 +15,7 @@ import { formatMoney } from "../i18n/format.js";
 import { useStepTimers } from "../hooks/useStepTimers.js";
 import { useIsPhone } from "../hooks/useIsPhone.js";
 import { CookMode } from "./CookMode.jsx";
-import { useInventoryLinks } from "./InventoryLinkPopup.jsx";
+import { useInventoryLinks } from "./InventoryLinks.js";
 import { useIngredientNames } from "../lib/ingredientDisplay.js";
 import { ExampleTag, PlannedPill, PreparedTag } from "./RisoPills.jsx";
 import { BuySticker, OptionsMenu, PhotoLightbox, PricesSwitch, Receipt, SimilarStrip, SimilarView, StepList } from "./RecipeCardParts.jsx";
@@ -230,11 +230,9 @@ export function RecipeDetailModal({
     onRequestInventoryAdd?.([draft], { title: t("inventoryConfirm.haveItTitle") });
   }
 
-  // "I have it as…": you keep it under another name. The pop-up links the two names (it
-  // adds nothing to Inventory). A blue row that is blue only because of such a link says
-  // so in its drawer, with Remove.
+  // A blue row that is blue only because of a name Matt taught (lib/inventoryLinks.js)
+  // says so in its drawer, with Remove.
   const links = useInventoryLinks();
-  const haveAs = (row) => links.ask(row.names, { label: ingredientNames.name(row.name) });
   const becauseOf = (row) => {
     const found = linkBehind(row.names, inventory);
     return found && { link: found.link, onRemove: () => links.remove([found.link]) };
@@ -494,7 +492,6 @@ export function RecipeDetailModal({
       onAddAll={(rows) => grocery.addWithUndo(rows.map(groceryItemOf))}
       onViewList={() => onNavigate?.("grocery")}
       onHaveIt={haveIt}
-      onHaveAs={links ? haveAs : undefined}
       becauseOf={links ? becauseOf : undefined}
       onOutOfIt={outOfIt}
       onOpenInventory={() => onNavigate?.("inventory")}
