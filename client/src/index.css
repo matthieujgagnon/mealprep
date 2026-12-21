@@ -34880,3 +34880,19 @@ button.bn-pill {
   color: var(--riso-ink);
   font-weight: 600;
 }
+
+.riso-admin-flipp-warn {
+  margin: 0;
+  padding: 10px 14px;
+  border: var(--riso-border) solid var(--riso-ink);
+  border-radius: 14px;
+  font-size: 14px;
+}
+
+.riso-admin-flipp-warn.alert {
+  background: var(--riso-hot-tint);
+}
+
+.riso-admin-flipp-warn.watch {
+  background: var(--riso-yellow);
+}

@@ -16,3 +16,6 @@ CREATE TABLE "FlippRequest" (
 
 -- CreateIndex
 CREATE INDEX "FlippRequest_at_idx" ON "FlippRequest"("at");
+
+-- AlterTable
+ALTER TABLE "AppSettings" ADD COLUMN "flippAlertsSent" TEXT NOT NULL DEFAULT '[]';

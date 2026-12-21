@@ -9,6 +9,7 @@ import { fillDealPhotosLater } from "./dealPhotoStore.js";
 import { fetchFlippDeals, isValidPostalCode, latestFlyerStart, normalizePostalCode, toMatchName } from "./flipp.js";
 import { assertFlippNotPaused, pauseFlipp } from "./flippPause.js";
 import { countingFetch, recordFlippRequests } from "./flippLog.js";
+import { checkFlippAlerts } from "./flippAlerts.js";
 import { refreshBaselinesIfDue } from "./baselines.js";
 import { keepProductMatches } from "./productMatches.js";
 import { keepProductLinks, linkAllProducts } from "./productLinks.js";
@@ -160,7 +161,10 @@ export async function importFlipp(userId, settings, { fetchImpl = fetch } = {}) 
     // Refused on the flyer list itself.
     const status = err.code === "blocked" ? err.vars?.status : null;
     await recordFlippRequests({ kind: "import", postalCode: settings.postalCode, calls: counted.count(), ok: false, status });
-    if (err.code === "blocked") await pauseFlipp(status);
+    if (err.code === "blocked") {
+      await pauseFlipp(status);
+      checkFlippAlerts(); // email Matt now, not at the next hourly check
+    }
     throw err;
   }
   await recordFlippRequests({
@@ -172,7 +176,10 @@ export async function importFlipp(userId, settings, { fetchImpl = fetch } = {}) 
     status: result.blocked?.status ?? null,
   });
   console.log(`Flipp import for ${settings.postalCode}: ${result.calls} requests (${result.details.looked} item pages, ${result.details.reused} reused, ${result.details.skipped} not needed).`);
-  if (result.blocked) await pauseFlipp(result.blocked.status);
+  if (result.blocked) {
+    await pauseFlipp(result.blocked.status);
+    checkFlippAlerts(); // email Matt now, not at the next hourly check
+  }
   await saveSharedDeals(result.deals);
   const flyerIds = result.flyers.map((f) => f.id);
   const mine = flyerIds.length
@@ -388,7 +395,7 @@ export function startFlyerScheduler({ onRenamed, onImported } = {}) {
           console.error("Flyer auto-import failed:", err);
         }),
       refreshBaselinesIfDue(),
-    ]);
+    ]).then(() => checkFlippAlerts());
   setTimeout(tick, 60 * 1000).unref?.();
   setInterval(tick, 60 * 60 * 1000).unref?.();
 }

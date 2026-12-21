@@ -806,6 +806,7 @@ model AppSettings {
   aiDailyLimit     Int // Gemini-backed actions per account per day; 0 pauses them
   flippPausedUntil DateTime? // Flipp refused an import (401/403/429): no request goes to Flipp before this (lib/flippPause.js)
   flippPauseStatus Int? // the status Flipp answered with
+  flippAlertsSent  String    @default("[]") // JSON: the Flipp warnings already emailed, as "code:week start" (lib/flippAlerts.js), so each goes out once
 }
 
 // The Undo copy of « Retirer les exemples »: exactly the rows the removal took (recipes with their

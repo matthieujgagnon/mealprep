@@ -611,6 +611,8 @@ function FlippTracker({ onForbidden }) {
   }
 
   const weeks = data?.weeks || [];
+  // The warning signs (server/src/lib/flippAlerts.js); "refused" is the pause box below.
+  const warnings = (data?.warnings || []).filter((w) => w.code !== "refused");
   const thisWeek = weeks.at(-1);
   const lastWeek = weeks.at(-2);
   const top = Math.max(1, ...weeks.map((w) => w.calls));
@@ -633,6 +635,14 @@ function FlippTracker({ onForbidden }) {
           (data.pause ? (
             <Pill size="tag" tone="pink">
               {t("admin.flipp.paused")}
+            </Pill>
+          ) : warnings.some((w) => w.level === "alert") ? (
+            <Pill size="tag" tone="pink">
+              {t("admin.flipp.needsLook")}
+            </Pill>
+          ) : warnings.length ? (
+            <Pill size="tag" tone="yellow">
+              {t("admin.flipp.watch")}
             </Pill>
           ) : (
             <Pill size="tag" tone="green">
@@ -665,6 +675,12 @@ function FlippTracker({ onForbidden }) {
               </button>
             </div>
           )}
+          {warnings.map((w) => (
+            <p key={w.code} className={`riso-admin-flipp-warn ${w.level}`} role="status">
+              {t(`admin.flipp.warn.${w.code}`, Object.fromEntries(Object.entries(w.vars).map(([k, v]) => [k, typeof v === "number" ? number(v) : v])))}
+            </p>
+          ))}
+          <p className="riso-admin-hint">{t(data.emails ? "admin.flipp.emailOn" : "admin.flipp.emailOff")}</p>
           <div className="riso-admin-flipp-totals">
             <div>
               <span className="riso-admin-flipp-big">{number(thisWeek?.calls || 0)}</span>
