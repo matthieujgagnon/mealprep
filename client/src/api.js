@@ -174,6 +174,10 @@ export const api = {
   getAboutYou: () => request("/about-you"),
   saveAboutYou: (answers) => request("/about-you", { method: "PUT", body: JSON.stringify(answers) }),
   skipAboutYou: () => request("/about-you/skip", { method: "POST" }),
+  // Profile photo (account menu): the cropped square goes up as is; the server shrinks it.
+  saveProfilePhoto: (blob) =>
+    request("/profile-photo", { method: "POST", headers: { "Content-Type": blob.type }, body: blob }),
+  removeProfilePhoto: () => request("/profile-photo", { method: "DELETE" }),
   uploadRecipeImage: (blob) =>
     request("/recipe-images", { method: "POST", headers: { "Content-Type": blob.type }, body: blob }),
   // Copies the picture at a pasted link into the app; returns { url } to store (the picture editor).

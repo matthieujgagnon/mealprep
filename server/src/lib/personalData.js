@@ -60,6 +60,8 @@ export const RELATIONS = {
   // About you (routes/aboutYou.js): what the person told the app about themselves (data.json has
   // every answer).
   aboutYou: { group: "account", name: (r) => [r.city, r.postalCode, r.birthMonth ? `${r.birthYear ?? "—"}-${r.birthMonth}-${r.birthDay ?? "—"}` : null].filter(Boolean).join(" · ") || "—" },
+  // The profile photo (lib/profilePhoto.js): the file itself is in the zip as photos/profile.jpg.
+  profilePhoto: { group: "account", name: () => "photos/profile.jpg" },
   familyWeeks: { group: "planner", name: (r) => `${r.weekStart} · ${r.nominations?.length ?? 0}` },
   ingredientNameChanges: { group: "counts", name: (r) => `${r.enOne} / ${r.frOne}` },
 };
@@ -84,6 +86,7 @@ function include() {
   out.familyWeeks = { include: { nominations: true, votes: true, away: true } };
   // The files themselves are read one at a time in personalReport.
   out.recipeImages = { select: { id: true, mimeType: true, createdAt: true } };
+  out.profilePhoto = { select: { mimeType: true, updatedAt: true } };
   out.flyerUploads = { select: { id: true, source: true, mimeType: true, createdAt: true } };
   out.feedback = { include: { screenshot: { select: { type: true, createdAt: true } } } };
   return out;
@@ -210,6 +213,10 @@ export async function personalReport(userId, { db = prisma, now = new Date() } =
   for (const image of data.lists.recipeImages) {
     const row = await db.recipeImage.findUnique({ where: { id: image.id }, select: { data: true } });
     if (row) files.push({ name: `photos/${imageFile(image)}`, data: Buffer.from(row.data) });
+  }
+  if (data.lists.profilePhoto.length > 0) {
+    const row = await db.profilePhoto.findUnique({ where: { userId }, select: { data: true } });
+    if (row) files.push({ name: "photos/profile.jpg", data: Buffer.from(row.data) });
   }
   for (const upload of data.lists.flyerUploads) {
     const row = await db.flyerUpload.findUnique({ where: { id: upload.id }, select: { data: true } });

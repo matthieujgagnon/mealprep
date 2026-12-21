@@ -5,6 +5,7 @@ import { whenLabel } from "../lib/friendsWhen.js";
 import { captionTime } from "../lib/photoCard.js";
 import { useIsPhone } from "../hooks/useIsPhone.js";
 import { Popup } from "./RisoControls.jsx";
+import { FaceInside, firstLetter, useMyPhoto } from "./ProfileFace.jsx";
 import { GroupShelf } from "./GroupShelf.jsx";
 import { GroupDot, GroupRow, GroupsSection, LinkButtons, sinceLabel } from "./ShareSheet.jsx";
 
@@ -57,10 +58,13 @@ export function faceColour(id = "") {
   return FACE_COLOURS[n % FACE_COLOURS.length];
 }
 
-function Face({ id, name, size = "md", ring = false }) {
+// A person's face: their profile photo when they have one, otherwise their letter on their colour
+// (components/ProfileFace.jsx). `me`: the signed-in person ("You"), whose photo is in MyPhotoContext.
+function Face({ id, name, photoUrl, me = false, size = "md", ring = false }) {
+  const myPhoto = useMyPhoto();
   return (
     <span className={`share-friend-initial fp-face fp-face-${size} c-${id ? faceColour(id) : "yellow"}${ring ? " fp-ring" : ""}`} aria-hidden="true">
-      {(name || "?").trim().charAt(0).toUpperCase()}
+      <FaceInside photoUrl={me ? myPhoto : photoUrl} letter={firstLetter(name)} />
     </span>
   );
 }
@@ -85,7 +89,7 @@ function Lately({ events }) {
       <ul className="fp-lately">
         {shown.map((e, i) => (
           <li key={`${e.kind}-${e.at}-${i}`}>
-            {e.kind === "iCooked" || e.kind === "youSent" ? <Face name={t("sharing.hub.you")} size="sm" /> : <Face id={e.who?.id} name={e.who?.name} size="sm" />}
+            {e.kind === "iCooked" || e.kind === "youSent" ? <Face name={t("sharing.hub.you")} me size="sm" /> : <Face id={e.who?.id} name={e.who?.name} photoUrl={e.who?.photoUrl} size="sm" />}
             <span className="fp-row-text">
               <span className="fp-ev">{eventText(e)}</span>
               <span className="fp-meta">
@@ -161,7 +165,7 @@ function FriendCard({ friend, onOpen, onSend }) {
   return (
     <li className="fp-card fp-friend-card">
       <div className="fp-friend-head">
-        <Face id={friend.id} name={name} size="lg" ring={friend.hasNew} />
+        <Face id={friend.id} name={name} photoUrl={friend.photoUrl} size="lg" ring={friend.hasNew} />
         <span className="fp-row-text">
           <span className="fp-friend-name">{name}</span>
           <small className="share-kicker">{t("sharing.friends.since", { date: sinceLabel(friend.since) })}</small>
@@ -229,6 +233,11 @@ function FromFriends({ rows, recipes, onOpenRecipe, onPlan, onTaken, onToast }) 
               <button type="button" className="fp-dish-btn" aria-label={t("planner.open", { title: r.title })} onClick={(e) => onOpenRecipe(r.id, e.currentTarget.getBoundingClientRect())}>
                 <Dish title={r.title} photoUrl={r.photoUrl} className="fp-dish-big" />
                 {r.isNew && <span className="fp-new">{t("sharing.newTag")}</span>}
+                {r.fromId && (
+                  <span className="fp-from-face">
+                    <Face id={r.fromId} name={r.from} photoUrl={r.fromPhotoUrl} size="sm" />
+                  </span>
+                )}
               </button>
               <span className="share-kicker">
                 {[t("sharing.fromFriend", { name: r.from || t("sharing.someone") }), r.iCookedAt ? t("sharing.hub.youCooked", { date: whenLabel(r.iCookedAt) }) : captionTime(r.minutes)].filter(Boolean).join(" · ")}
@@ -327,7 +336,7 @@ function MainScreen({ page, groups, recipes, onOpenFriend, onOpenGroup, onOpenRe
                 {page.friends.map((f) => (
                   <li key={f.id}>
                     <button type="button" className="fp-face-btn" aria-label={t("sharing.hub.open", { name: f.name || t("sharing.someone") })} onClick={() => onOpenFriend(f.id)}>
-                      <Face id={f.id} name={f.name} size="lg" ring={f.hasNew} />
+                      <Face id={f.id} name={f.name} photoUrl={f.photoUrl} size="lg" ring={f.hasNew} />
                       <span>{f.name || t("sharing.someone")}</span>
                     </button>
                   </li>
@@ -407,7 +416,7 @@ function FriendScreen({ friendId, onBack, onOpenGroup, onOpenRecipe, onRemoved, 
     <>
       <Back label={t("sharing.friends.title")} onClick={onBack} />
       <header className="fp-person">
-        <Face id={friend.id} name={name} size="xl" />
+        <Face id={friend.id} name={name} photoUrl={friend.photoUrl} size="xl" />
         <span>
           <h1 className="fp-title fp-title-sm">{name}</h1>
           <p className="share-kicker">{t("sharing.friends.since", { date: sinceLabel(friend.since) })}</p>

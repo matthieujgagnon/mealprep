@@ -1,6 +1,7 @@
 import { expect, realNow, test } from "./spec-clock.js";
 import { accountButton } from "./account-menu.js";
 import { addDays, quebecDay } from "./quebec-day.js";
+import { skipTour } from "./tour.js";
 
 // Examples: every NEW account starts with example recipes, a planned week and a stocked Inventory,
 // tagged « Exemple », and one tap removes them (server/src/lib/examples.js). This spec is the only
@@ -19,6 +20,7 @@ async function signUp(page, email) {
   await page.fill('input[type="password"]', "testpass123");
   await page.getByRole("button", { name: /^(Create account|Créer le compte|Créer un compte)$/ }).click();
   // The first open asks how to start (components/FirstOpen.jsx): "Look around first" is the examples.
+  await skipTour(page);
   await page.getByRole("button", { name: /Look around first|Jeter un coup d'œil/ }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.locator(".tab.active")).toBeVisible();

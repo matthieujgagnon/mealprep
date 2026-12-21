@@ -86,6 +86,7 @@ model User {
   familyMembers         FamilyMember[]
   familyWeeks           FamilyWeek[]
   aboutYou              AboutYou?
+  profilePhoto          ProfilePhoto?
 
   @@index([inviteCodeId])
 }
@@ -1055,4 +1056,17 @@ model AboutYou {
   heardFrom       String?
   askedAt         DateTime?
   updatedAt       DateTime  @updatedAt
+}
+
+// The person's profile photo (account menu › Add a photo): one per account, shrunk to a small
+// square JPEG on the server (lib/profilePhoto.js), which also drops everything hidden in the file
+// (location, camera). Shown to the person, their friends and the people in their groups, never on
+// the public share page. Removing it deletes the row; it goes with the account and is in the
+// Law 25 report (lib/personalData.js).
+model ProfilePhoto {
+  userId    String   @id
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mimeType  String   @default("image/jpeg")
+  data      Bytes
+  updatedAt DateTime @updatedAt
 }

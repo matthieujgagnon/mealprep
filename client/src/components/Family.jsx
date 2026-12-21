@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { FaceInside, firstLetter, useMyPhoto } from "./ProfileFace.jsx";
 import { api } from "../api.js";
 import { t } from "../i18n/index.js";
 import { formatList, formatWeekday } from "../i18n/format.js";
@@ -41,10 +42,13 @@ function recipeSales(recipe, deals) {
   return { count: sales.length, best };
 }
 
+// A family member's dot: their letter on their colour, or, for your own row, your profile photo
+// (MyPhotoContext, components/ProfileFace.jsx). Kids keep their letter (no photos of kids).
 function MemberDot({ member, rank }) {
+  const myPhoto = useMyPhoto();
   return (
     <span className={`fam-dot c-${member.colour}`} title={member.name}>
-      {member.name.slice(0, 1).toUpperCase()}
+      <FaceInside photoUrl={member.isSelf ? myPhoto : null} letter={firstLetter(member.name)} />
       {rank ? <sup>{rank}</sup> : null}
     </span>
   );

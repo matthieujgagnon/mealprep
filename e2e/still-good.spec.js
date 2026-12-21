@@ -1,5 +1,6 @@
 import { expect, realNow, specNow, test } from "./spec-clock.js";
 import { asSavedDay, quebecDayIn } from "./quebec-day.js";
+import { skipTour } from "./tour.js";
 
 // "Still good?" (client/src/components/StillGood.jsx): the check-in the app opens with when a food's
 // use-by passed or is close. Runs on the second server (playwright.config.js): the main one turns
@@ -18,6 +19,7 @@ async function signUpWith(page, foods) {
   await page.fill('input[type="email"]', uniqueEmail("sg"));
   await page.fill('input[type="password"]', "testpass123");
   await page.getByRole("button", { name: /^(Create account|Créer le compte|Créer un compte)$/ }).click();
+  await skipTour(page);
   await page.getByRole("button", { name: "Start empty" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   for (const [name, days] of foods) {

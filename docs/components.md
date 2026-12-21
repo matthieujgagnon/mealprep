@@ -123,6 +123,14 @@ Props: `recipe`, `weekStart`, `entries` (that week's), `loaded` (whether `entrie
 
 Used by: the recipe card's Plan (from every page; the picker opens above the card) and the Planner finder's + when no slot is chosen.
 
+## How-to video player
+
+`TourVideo` (`components/TourVideo.jsx`) is the one player for the app's short how-to videos (design: the "Cookbook | Startup video storyboard" canvas). The videos have no sound and their words are drawn in, so it plays them muted and in the language shown, from `client/public/videos/<name>-<lang>.webm` (then `.mp4` for browsers without WebM) with the poster `<name>-<lang>.jpg`, and writes out what each says for screen readers (`tour.<name>.transcript` in `en.js` / `fr.js`). It autoplays unless the device asks for less motion, shows a round play button when the video is still, and has one bar under it: how long (`tour.<name>.length`) or Watch again, then Skip or Continue. A video that will not load calls `onDone` by itself, so a flow never gets stuck on it. Do not build a second player: a new video is a new `name`, its files and its `tour.<name>` words.
+
+Props: `name`, `onDone`, `doneLabel` (the button once it has ended; Continue by default).
+
+Used by: the first open (`FirstOpen.jsx`): the 45-second startup video ("startup") is its first screen, and the welcome's "▶ Watch the 45-second tour" plays it again. Next: the "Watch how" clip of each screen.
+
 ## Toast
 
 `Toast` is a dark pill at the bottom of the screen for five seconds, with Undo when the change can be taken back. **`App.jsx` keeps it**: `showToast(message, undo?)`, passed down as `onToast` (Recipes, Inventory, the Feedback inbox) and `actions.toast` (Planner). Do not draw another message. Put what undoing means in `undo`. A toast's five seconds close only that toast (`onClose` checks its `id`), so a message shown just as the last one ends is not taken away with it.
