@@ -26,9 +26,10 @@ describe("isImportDue", () => {
     expect(isImportDue({ autoImport: false }, now)).toBe(false);
   });
 
-  it("waits 3 hours after a failed attempt before trying again", () => {
+  it("waits 6 hours after a failed attempt before trying again", () => {
     const failed = { autoImport: true, lastSuccessAt: "2026-09-24T13:00:00Z", lastImportAt: "2026-10-01T12:10:00Z" };
     expect(isImportDue(failed, now)).toBe(false);
-    expect(isImportDue(failed, new Date("2026-10-01T15:20:00Z"))).toBe(true);
+    expect(isImportDue(failed, new Date("2026-10-01T15:20:00Z"))).toBe(false);
+    expect(isImportDue(failed, new Date("2026-10-01T18:20:00Z"))).toBe(true);
   });
 });

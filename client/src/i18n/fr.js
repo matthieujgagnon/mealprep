@@ -2872,6 +2872,8 @@ export const fr = {
       noPriced: "les circulaires n'avaient aucun article avec un prix",
       noFlyers: "aucune circulaire d'épicerie trouvée près de {postal}",
       noFlyersFor: "aucune circulaire d'épicerie trouvée près de {postal} pour {stores}",
+      blocked: "Flipp a refusé l'importation ({status}), alors l'appli a cessé de le solliciter jusqu'aux circulaires de la semaine prochaine",
+      paused: "l'importation des circulaires de Flipp est en pause jusqu'au {until}",
     },
     importNoteAll: "tous",
     importNoteFailed: "Illisibles : {failed}",

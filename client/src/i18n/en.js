@@ -2875,6 +2875,8 @@ export const en = {
       noPriced: "the flyers had no priced items",
       noFlyers: "no grocery flyers found near {postal}",
       noFlyersFor: "no grocery flyers found near {postal} for {stores}",
+      blocked: "Flipp refused the import ({status}), so the app stopped asking it until next week's flyers",
+      paused: "flyer imports from Flipp are paused until {until}",
     },
     importNoteAll: "all",
     importNoteFailed: "Couldn't read: {failed}",

@@ -7,6 +7,7 @@
 
 // FLIPP_BASE_URL overrides it (the e2e tests point it somewhere unreachable).
 import { endsOnFood, frenchToEnglish, looksFrench, namesFood, splitBilingual } from "./bilingual.js";
+import { aisleFor } from "./dealAisle.js";
 
 const flippBase = () => process.env.FLIPP_BASE_URL || "https://backflipp.wishabi.com/flipp";
 const LB_PER_KG = 0.45359237;
@@ -34,6 +35,26 @@ export function flippError(code, vars, message) {
   return err;
 }
 
+export const BLOCKED_STATUSES = new Set([401, 403, 429]);
+
+// Quebec grocery flyers turn over on Thursdays. The most recent Thursday
+// 12:00 UTC (8 am in Montreal) at or before `now`: the start of the
+// current "flyer week".
+export function latestFlyerStart(now = new Date()) {
+  const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 12));
+  const back = (d.getUTCDay() - 4 + 7) % 7;
+  d.setUTCDate(d.getUTCDate() - back);
+  if (d > now) d.setUTCDate(d.getUTCDate() - 7);
+  return d;
+}
+
+// The next flyer week's start after `now`.
+export function nextFlyerStart(now = new Date()) {
+  const d = latestFlyerStart(now);
+  d.setUTCDate(d.getUTCDate() + 7);
+  return d;
+}
+
 async function getJson(url, fetchImpl) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 20000);
@@ -51,6 +72,12 @@ async function getJson(url, fetchImpl) {
   try {
     if (!res.ok) {
       const path = new URL(url).pathname;
+      // 401, 403 and 429 mean Flipp is refusing us, not that one flyer is
+      // missing: the import stops at once and Flipp is left alone until the
+      // next week's flyers (lib/flippPause.js).
+      if (BLOCKED_STATUSES.has(res.status)) {
+        throw flippError("blocked", { status: res.status }, `Flipp refused the import (${res.status})`);
+      }
       throw flippError("status", { status: res.status, path }, `Flipp answered ${res.status} for ${path}`);
     }
     try {
@@ -92,10 +119,33 @@ export function readFlyerItems(data) {
   return [];
 }
 
-export async function fetchFlyers(postalCode, { fetchImpl = fetch } = {}) {
+// The flyer list near a postal code is the same for everyone there all
+// week, so it's asked for once per postal code per flyer week and kept in
+// memory: every account's import and the store picker share it. A list
+// with no flyer that started this week isn't kept (Flipp may not have
+// put up the new week's flyers yet), so the next try asks again.
+const flyerLists = new Map(); // postal code -> { week, flyers }
+
+export function clearFlyerListCache() {
+  flyerLists.clear();
+}
+
+function startedThisWeek(flyers, week) {
+  const dayBefore = week.getTime() - 24 * 60 * 60 * 1000;
+  return flyers.some((f) => {
+    const from = f.validFrom ? new Date(f.validFrom).getTime() : NaN;
+    return Number.isFinite(from) && from >= dayBefore;
+  });
+}
+
+export async function fetchFlyers(postalCode, { fetchImpl = fetch, now = new Date() } = {}) {
   const pc = normalizePostalCode(postalCode);
-  const data = await getJson(`${flippBase()}/flyers?locale=${LOCALE}&postal_code=${pc}`, fetchImpl);
-  return readFlyerList(data);
+  const week = latestFlyerStart(now);
+  const kept = flyerLists.get(pc);
+  if (kept && kept.week === week.getTime()) return kept.flyers;
+  const flyers = readFlyerList(await getJson(`${flippBase()}/flyers?locale=${LOCALE}&postal_code=${pc}`, fetchImpl));
+  if (startedThisWeek(flyers, week)) flyerLists.set(pc, { week: week.getTime(), flyers });
+  return flyers;
 }
 
 export async function fetchFlyerItems(flyerId, { fetchImpl = fetch } = {}) {
@@ -512,8 +562,14 @@ export function normalizeFlippItem(item, flyer) {
 // Items repeated across a flyer's pages are kept once. Each deal carries
 // its flyer's id (flyerId). A flyer whose id is in `known` (already saved,
 // from another account's import) is listed but its items aren't fetched.
-export async function fetchFlippDeals({ postalCode, stores = [], known = new Set(), fetchImpl = fetch, concurrency = 3 }) {
-  const flyers = (await fetchFlyers(postalCode, { fetchImpl })).filter(isGroceryFlyer);
+export async function fetchFlippDeals({ postalCode, stores = [], known = new Set(), fetchImpl: givenFetch = fetch, concurrency = 3, now = new Date() }) {
+  // Every request this import makes to Flipp is counted (result.calls).
+  let calls = 0;
+  const fetchImpl = (...args) => {
+    calls++;
+    return givenFetch(...args);
+  };
+  const flyers = (await fetchFlyers(postalCode, { fetchImpl, now })).filter(isGroceryFlyer);
   const listed = stores.length ? flyers.filter((f) => stores.some((s) => merchantMatches(f.merchant, s))) : flyers;
   const wanted = listed.filter((f) => !known.has(String(f.id)));
 
@@ -526,19 +582,21 @@ export async function fetchFlippDeals({ postalCode, stores = [], known = new Set
   const failures = []; // the same, as { store, code, vars, message }
   const failedIds = new Set();
   const queue = wanted.map((flyer, i) => ({ flyer, i }));
-  const lookups = { tried: 0, found: 0 };
+  const lookups = { tried: 0, found: 0, reused: 0, skipped: 0, blocked: null };
   async function worker() {
-    while (queue.length) {
+    while (queue.length && !lookups.blocked) {
       const { flyer, i } = queue.shift();
       try {
         const items = await fetchFlyerItems(flyer.id, { fetchImpl });
-        const detailed = await withItemDetails(items, fetchImpl, lookups);
+        const detailed = await withItemDetails(items, fetchImpl, lookups, now);
+        if (lookups.blocked) throw lookups.blocked;
         const named = { ...flyer, merchant: storeFor(flyer.merchant) };
         for (const item of detailed) {
           const deal = normalizeFlippItem(item, named);
           if (deal) perFlyer[i].push({ ...deal, flyerId: String(flyer.id) });
         }
       } catch (err) {
+        if (err.code === "blocked") lookups.blocked = err;
         failedIds.add(String(flyer.id));
         failed.push(`${flyer.merchant}: ${err.message}`);
         failures.push({ store: flyer.merchant, code: err.code || null, vars: err.vars || {}, message: err.message });
@@ -564,6 +622,10 @@ export async function fetchFlippDeals({ postalCode, stores = [], known = new Set
       .map((f) => ({ id: String(f.id), merchant: storeFor(f.merchant), validTo: isoDate(f.validTo), known: known.has(String(f.id)) })),
     failed,
     failures,
+    // Flipp refused us: the import stopped there (lib/flippPause.js).
+    blocked: lookups.blocked ? { status: lookups.blocked.vars?.status ?? null } : null,
+    calls,
+    details: { looked: lookups.tried, reused: lookups.reused, skipped: lookups.skipped },
   };
 }
 
@@ -589,30 +651,83 @@ const DETAIL_FIELDS = [
   "percent_off",
   ...IMAGE_FIELDS,
 ];
-async function withItemDetails(items, fetchImpl, lookups) {
-  const wanted = items.filter((i) => i.id != null && (toNumber(i.price) != null || i.discount != null));
-  const details = new Map();
-  const queue = [...wanted];
+//
+// To ask Flipp as little as possible:
+//   - household items (paper towels, soap) aren't looked up: the app only
+//     needs their name and price;
+//   - an item a flyer repeats on several pages is looked up once, and the
+//     answer used for every copy;
+//   - answers are kept for the flyer week, so a flyer read again (after a
+//     failed try) isn't looked up again.
+const itemDetails = new Map(); // Flipp item id -> its page, this flyer week
+let itemDetailsWeek = 0;
+
+export function clearItemDetailCache() {
+  itemDetails.clear();
+  itemDetailsWeek = 0;
+}
+
+// Copies of one item on different pages: same name, price and price texts.
+function sameItemKey(item) {
+  return [item.name || item.display_name, item.price ?? item.current_price, item.pre_price_text, item.post_price_text, item.discount]
+    .map((v) => String(v ?? "").trim().toLowerCase())
+    .join("|");
+}
+
+export function needsDetails(item) {
+  if (item.id == null || (toNumber(item.price) == null && item.discount == null)) return false;
+  return aisleFor({ item: String(item.name || item.display_name || "") }) !== "household";
+}
+
+async function withItemDetails(items, fetchImpl, lookups, now = new Date()) {
+  const week = latestFlyerStart(now).getTime();
+  if (itemDetailsWeek !== week) {
+    itemDetails.clear();
+    itemDetailsWeek = week;
+  }
+  const priced = items.filter((i) => i.id != null && (toNumber(i.price) != null || i.discount != null));
+  const wanted = priced.filter(needsDetails);
+  lookups.skipped += priced.length - wanted.length;
+  // One lookup per set of identical copies; the first copy stands for them.
+  const firstOf = new Map(); // sameItemKey -> first item
+  const standIn = new Map(); // item -> the item whose page it shares
+  const queue = [];
+  for (const item of wanted) {
+    const key = sameItemKey(item);
+    const first = firstOf.get(key);
+    if (first) {
+      standIn.set(item, first);
+      lookups.reused++;
+      continue;
+    }
+    firstOf.set(key, item);
+    standIn.set(item, item);
+    if (itemDetails.has(String(item.id))) lookups.reused++;
+    else queue.push(item);
+  }
   async function worker() {
     while (queue.length) {
-      if (lookups.tried >= MAX_DETAIL_LOOKUPS || (lookups.tried >= 10 && lookups.found === 0)) return;
+      if (lookups.blocked || lookups.tried >= MAX_DETAIL_LOOKUPS || (lookups.tried >= 10 && lookups.found === 0)) return;
       const item = queue.shift();
       lookups.tried++;
       try {
         const data = await getJson(`${flippBase()}/items/${encodeURIComponent(item.id)}?locale=${LOCALE}`, fetchImpl);
         const detail = data?.item ?? data;
         if (detail && typeof detail === "object") {
-          details.set(item, detail);
+          itemDetails.set(String(item.id), detail);
           lookups.found++;
         }
-      } catch {
-        // The list's own fields will do for this one.
+      } catch (err) {
+        // Flipp refusing us stops every lookup; any other failure leaves the
+        // list's own fields for this one.
+        if (err.code === "blocked") lookups.blocked = err;
       }
     }
   }
   await Promise.all(Array.from({ length: Math.min(8, queue.length) }, worker));
   return items.map((item) => {
-    const detail = details.get(item);
+    const from = standIn.get(item);
+    const detail = from && itemDetails.get(String(from.id));
     if (!detail) return item;
     const merged = { ...item };
     for (const field of DETAIL_FIELDS) {
@@ -625,7 +740,7 @@ async function withItemDetails(items, fetchImpl, lookups) {
 
 // Which grocery stores have a flyer near this postal code right now - for
 // the store picker.
-export async function listFlippStores(postalCode, { fetchImpl = fetch } = {}) {
-  const flyers = (await fetchFlyers(postalCode, { fetchImpl })).filter(isGroceryFlyer);
+export async function listFlippStores(postalCode, { fetchImpl = fetch, now = new Date() } = {}) {
+  const flyers = (await fetchFlyers(postalCode, { fetchImpl, now })).filter(isGroceryFlyer);
   return [...new Set(flyers.map((f) => f.merchant))].sort((a, b) => a.localeCompare(b));
 }

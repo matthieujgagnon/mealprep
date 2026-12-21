@@ -13,6 +13,16 @@ This explains where the flyer deals come from and where their past prices come f
    - the description ("format écono 1,2 kg");
    - the *sale story* ("SAVE $2", "375 points…");
    - the regular price and the photo.
+
+   **Asking Flipp as little as possible.** A flyer is read once for every account (`lib/sharedFlyers.js`). On top of that:
+   - a postal code's flyer list is asked for once per flyer week (Thursday 8 am to the next) and shared by every account's import and the store picker; a list with no flyer that started this week isn't kept;
+   - household items (paper towels, soap) skip their page;
+   - a tile a flyer repeats on several pages is looked up once;
+   - item pages are kept for the week, so a flyer read again after a failed try isn't looked up again;
+   - a failed import is tried again after 6 hours, not 3;
+   - if Flipp answers 401, 403 or 429, the import stops at once and nothing is asked of Flipp (imports, the store picker, "Get this week's flyers now") until the next Thursday's flyers (`lib/flippPause.js`, `AppSettings.flippPausedUntil`).
+
+   Each import logs how many requests it made (`result.calls`).
 4. **Turning it into a deal** (`normalizeFlippItem`):
    - **Price.** The printed price is rebuilt ("2/$5.00", "$4.99/lb") and reduced to one comparable number: per lb for weight, per L for volume, otherwise each. Per kg and per 100 g become per lb. "2 for $5" becomes $2.50 each. Loblaw stores (Maxi, Provigo) mark per-weight items with a `_KG` code; those prices are per lb.
    - **Amounts off.** "Rabais de 3$" / "save $3" is an amount off, not a price. The sale price is worked out when the regular price is given; otherwise the deal shows "$3.00 off".
