@@ -38,6 +38,7 @@ import { StoreCompare, useStoreSplit } from "./StoreCompare.jsx";
 import { applySplit } from "../lib/applySplit.js";
 import { GroceryItem } from "./GroceryItem.jsx";
 import { useInventoryLinks } from "./InventoryLinkPopup.jsx";
+import { GroceryEditSheet } from "./GroceryEditSheet.jsx";
 import { GroceryCart, GroceryHowItWorks, GroupFooter } from "./GroceryParts.jsx";
 import { GroceryCost } from "./GroceryCost.jsx";
 import { itemSaving } from "../lib/savings.js";
@@ -47,7 +48,7 @@ import { useEqualRowHeight } from "../hooks/useEqualRowHeight.js";
 import { useIsPhone } from "../hooks/useIsPhone.js";
 import { useCartDock } from "../hooks/useCartDock.js";
 import { useCheckFeedback } from "../hooks/useCheckFeedback.js";
-import { displayQuantity, inventoryAmount } from "../lib/groceryQuantity.js";
+import { displayAmount, inventoryAmount } from "../lib/groceryQuantity.js";
 import { DealDetailModal } from "./FlyerDeals.jsx";
 import { t } from "../i18n/index.js";
 import { formatWeekday } from "../i18n/format.js";
@@ -771,8 +772,9 @@ export function GroceryList({
     const { quantity, unit } = inventoryAmount(item);
     // The name that goes to Inventory is the recipe's own (or the typed one), not the one shown: the
     // matcher reads some French spellings less well than the English (« banane »), so a bought item
-    // must not depend on the language of the screen.
-    return { ref: item.key, name: item.name, quantity, unit };
+    // must not depend on the language of the screen. A name you gave it in Edit item is what you
+    // bought, so that one goes instead.
+    return { ref: item.key, name: item.customName || item.name, quantity, unit };
   }
 
   // Everything that sends grocery items to Inventory comes here: a group's
@@ -837,7 +839,7 @@ export function GroceryList({
       for (const { item } of open) {
         // How many to buy, and what the recipes need with its unit.
         const need = item.isManual ? "" : recipeAmountLabel(item);
-        lines.push(`- ${item.label} × ${displayQuantity(item)}${need ? ` (${need})` : ""}`);
+        lines.push(`- ${item.label} × ${displayAmount(item)}${need ? ` (${need})` : ""}`);
       }
     }
     return lines.join("\n");
@@ -1047,6 +1049,9 @@ export function GroceryList({
   const subLabel = t("grocery.subLabel", { count: totalCount - doneCount, sales: onSaleRows.length });
 
   const phone = useIsPhone();
+  // Edit item: the row whose sheet is open (by key, so it reads the row's latest state).
+  const [editingKey, setEditingKey] = useState(null);
+  const editingItem = editingKey ? shoppingItems.find((i) => i.key === editingKey) ?? null : null;
   // The cart: a bar at the top of the list on a phone (with « Je suis à l'épicerie » in it), and
   // once that bar has scrolled away its docked copy at the bottom (with a shop-icon button): the
   // one thing that floats there. On a computer the card in the side column.
@@ -1093,6 +1098,7 @@ export function GroceryList({
         onHaveAs={haveAsFor(row.item)}
         onDelete={() => removeItem(row.item)}
         onSetQuantity={(quantity) => setOverride(row.item.key, { quantity })}
+        onEdit={() => setEditingKey(row.item.key)}
       />
     );
   }
@@ -1307,6 +1313,18 @@ export function GroceryList({
           moveTargets={storeOrder}
           onMove={moveToStore}
           onToast={onToast}
+        />
+      )}
+      {editingItem && (
+        <GroceryEditSheet
+          key={editingItem.key}
+          item={editingItem}
+          isPhone={phone}
+          onClose={() => setEditingKey(null)}
+          onSave={(patch) => {
+            setOverride(editingItem.key, patch);
+            setEditingKey(null);
+          }}
         />
       )}
       {tripSaved && <SavingsTripSheet trip={tripSaved} onClose={() => setTripSaved(null)} />}

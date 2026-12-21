@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanQuantityTyping, defaultQuantity, displayQuantity, inventoryAmount, isCountUnit, ownAmount, quantityToSave } from "./groceryQuantity.js";
+import { cleanQuantityTyping, defaultQuantity, displayAmount, displayQuantity, inventoryAmount, isCountUnit, ownAmount, ownUnit, quantityToSave, stepQuantity } from "./groceryQuantity.js";
 
 const recipeItem = (parts, extra = {}) => ({ name: "x", parts, usedIn: ["Tacos"], ...extra });
 const manual = (quantity, extra = {}) => ({ name: "x", isManual: true, parts: [{ quantity, unit: null }], quantity, usedIn: [], ...extra });
@@ -74,5 +74,43 @@ describe("what goes to the Inventory sheet", () => {
   });
   it("keeps the recipe quantity when it's a weight or a volume, whatever number you typed", () => {
     expect(inventoryAmount(recipeItem([{ quantity: 350, unit: "g" }], { customQuantity: "2" }))).toEqual({ quantity: 350, unit: "g" });
+  });
+});
+
+describe("Edit item: how many, and of what", () => {
+  const item = recipeItem([{ quantity: 600, unit: "g" }]);
+
+  it("keeps the unit you picked when you type a new number", () => {
+    expect(quantityToSave("2", item, "package")).toBe("2 package");
+    expect(quantityToSave("2", { ...item, customQuantity: "3 can" })).toBe("2 can");
+    expect(quantityToSave("", item, "kg")).toBe("1 kg");
+    expect(quantityToSave("abc", item, "kg")).toBeUndefined();
+  });
+
+  it("saves nothing for the default number with no unit", () => {
+    expect(quantityToSave("1", item, "")).toBeNull();
+    expect(quantityToSave("1", item, "bag")).toBe("1 bag");
+  });
+
+  it("shows the unit after the number, in the language shown", () => {
+    expect(displayAmount({ ...item, customQuantity: "2 package" })).toBe("2 packages");
+    expect(displayAmount({ ...item, customQuantity: "1 package" })).toBe("1 package");
+    expect(displayAmount({ ...item, customQuantity: "1.5 kg" })).toBe("1.5 kg");
+    expect(displayAmount({ ...item, customQuantity: "2 packs" })).toBe("2 packs");
+    expect(displayAmount(item)).toBe("1");
+    expect(ownUnit({ ...item, customQuantity: "2 can" })).toBe("can");
+    expect(ownUnit(item)).toBe("");
+  });
+
+  it("the unit goes to the Inventory sheet with your number", () => {
+    expect(inventoryAmount({ ...item, customQuantity: "2 package" })).toEqual({ quantity: 2, unit: "package" });
+  });
+
+  it("steps by one and never under 1", () => {
+    expect(stepQuantity("2", 1)).toBe("3");
+    expect(stepQuantity("2", -1)).toBe("1");
+    expect(stepQuantity("1", -1)).toBe("1");
+    expect(stepQuantity("1/2", 1)).toBe("1");
+    expect(stepQuantity("", 1)).toBe("2");
   });
 });

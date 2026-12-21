@@ -1,7 +1,9 @@
-import { formatQuantity, getUnitClass, parseQuantityInput } from "./units.js";
+import { formatQuantity, getUnitClass, parseQuantityInput, unitLabel } from "./units.js";
 
 // The grocery item's two amounts.
-//   quantity        a plain number: how many to buy. The only thing you edit.
+//   quantity        how many to buy: a number, and optionally what it counts
+//                   (packs, kg, cans: GROCERY_UNITS, picked in the Edit item
+//                   sheet). The only thing you edit.
 //   recipe quantity what the recipes need in total, with its unit ("350 g",
 //                   "3 boîtes", "+200 g"). Read-only, and the only place a unit shows.
 // An own quantity is saved in GroceryItemOverride.quantity as text. Older ones
@@ -41,20 +43,47 @@ export function defaultQuantity(item) {
   return "1";
 }
 
+// What the Edit item sheet offers for "Of what": unit ids from lib/units.js,
+// each shown in the language of the screen (unitLabel). "Just a number" is no unit.
+export const GROCERY_UNITS = ["package", "kg", "lb", "can", "bottle", "bag"];
+
 // The number in the quantity field.
 export function displayQuantity(item) {
   return ownAmount(item.customQuantity)?.text ?? defaultQuantity(item);
 }
 
+// The unit you picked for how many to buy ("package"), or "" for a plain number.
+export function ownUnit(item) {
+  return ownAmount(item.customQuantity)?.unitText ?? "";
+}
+
+// How many to buy, with its unit when you picked one: "2", "2 packages", "1.5 kg".
+// A unit saved as free text before the sheet reads as it was typed.
+export function displayAmount(item) {
+  const own = ownAmount(item.customQuantity);
+  const text = own?.text ?? defaultQuantity(item);
+  if (!own?.unitText) return text;
+  return `${text} ${unitLabel(own.unitText, own.quantity)}`;
+}
+
 // What you typed in the quantity field -> what to save: null when it's the
-// default (no override), a number as text, or undefined when it isn't a number
-// (the field goes back to what it was).
-export function quantityToSave(raw, item) {
+// default with no unit (no override), a number (and the unit, kept) as text, or
+// undefined when it isn't a number (the field goes back to what it was).
+export function quantityToSave(raw, item, unit = ownUnit(item)) {
   const text = String(raw ?? "").trim().replace(/\s+/g, "");
-  if (!text) return null;
+  if (!text) return unit ? `${defaultQuantity(item)} ${unit}` : null;
   const value = parseQuantityInput(text);
   if (value == null || value <= 0) return undefined;
+  if (unit) return `${text} ${unit}`;
   return text === defaultQuantity(item) ? null : text;
+}
+
+// The − and + of the Edit item sheet: one whole step, never under 1 (a half
+// steps to 1 going up and stays put going down).
+export function stepQuantity(text, by) {
+  const value = parseQuantityInput(String(text ?? "").replace(",", ".")) ?? 1;
+  const next = by > 0 ? Math.floor(value) + 1 : Math.ceil(value) - 1;
+  return formatQuantity(Math.max(1, next));
 }
 
 // Only digits, a decimal point or comma and a slash can be typed.

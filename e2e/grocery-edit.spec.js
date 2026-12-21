@@ -79,6 +79,60 @@ test("the recipe quantity is read-only with its unit, and how many to buy is a p
   await expect(garlic).toHaveValue("4");
 });
 
+test("Edit item: tapping the name changes the name, how many, what it counts and a note; Inventory gets them", async ({ page }) => {
+  await setup(page);
+  await page.getByRole("button", { name: "Edit Garlic", exact: true }).click();
+  const sheet = page.getByRole("dialog", { name: "Edit item" });
+  await expect(sheet.getByLabel("Name")).toHaveValue("Garlic");
+  await expect(sheet).toContainText("Still counts for");
+  await expect(sheet.getByLabel("How many")).toHaveValue("4");
+
+  await sheet.getByLabel("Name").fill("Garlic bulbs");
+  await expect(sheet).toContainText("Was “Garlic”.");
+  await sheet.getByRole("button", { name: "One less" }).click();
+  await sheet.getByRole("button", { name: "One less" }).click();
+  await expect(sheet.getByLabel("How many")).toHaveValue("2");
+  await sheet.getByRole("button", { name: "bags", exact: true }).click();
+  await sheet.getByLabel("Note (optional)").fill("the purple kind");
+  await sheet.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(sheet).toHaveCount(0);
+
+  const garlic = row(page, "Garlic bulbs");
+  await expect(garlic).toBeVisible();
+  await expect(garlic.locator(".riso-row-note")).toHaveText("the purple kind");
+  await expect(garlic.getByLabel("Quantity of Garlic bulbs")).toHaveValue("2");
+  await expect(garlic.locator(".riso-row-unit")).toHaveText("bags");
+  // Still the recipe's row: its recipe amount is unchanged.
+  await expect(garlic.locator(".riso-row-need.wide")).toHaveText("4 cloves");
+
+  // Typing a new number keeps the unit.
+  await garlic.getByLabel("Quantity of Garlic bulbs").fill("3");
+  await page.keyboard.press("Enter");
+  await expect
+    .poll(async () => (await savedOverrides(page)).find((o) => /garlic/.test(o.key)))
+    .toMatchObject({ name: "Garlic bulbs", quantity: "3 bag", note: "the purple kind" });
+  await page.reload();
+  await page.getByRole("button", { name: "Grocery", exact: true }).click();
+  await expect(row(page, "Garlic bulbs").locator(".riso-row-unit")).toHaveText("bags");
+
+  // Undo name puts the recipe's name back.
+  await page.getByRole("button", { name: "Edit Garlic bulbs", exact: true }).click();
+  await sheet.getByRole("button", { name: "Undo name" }).click();
+  await expect(sheet.getByLabel("Name")).toHaveValue("Garlic");
+  await sheet.getByRole("button", { name: "Cancel" }).click();
+  await expect(row(page, "Garlic bulbs")).toBeVisible();
+
+  // Done shopping sends your name, number and unit to the Inventory sheet.
+  await check(page, "Garlic bulbs").click();
+  await check(page, "Garlic bulbs").click();
+  await page.getByRole("button", { name: /^Done shopping/ }).click();
+  await expect(page.locator(".riso-confirm input[value='Garlic bulbs']")).toHaveCount(1);
+  await confirmAdd(page);
+  await expect
+    .poll(async () => (await (await page.request.get("/api/pantry-inventory")).json()).find((i) => i.name === "Garlic bulbs"))
+    .toMatchObject({ quantity: 3, unit: "bag" });
+});
+
 test("any row can be removed, and a removed recipe row can be put back", async ({ page }) => {
   await setup(page);
   await expect(page.locator(".riso-grocery-header .riso-eyebrow")).toContainText("3 TO BUY");

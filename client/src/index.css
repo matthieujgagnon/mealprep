@@ -11886,6 +11886,91 @@ body.riso-copy-drag .riso-planner-note.dragging {
   white-space: nowrap;
 }
 
+/* Edit item: the name is the button that opens the sheet (GroceryEditSheet), and your note
+   sits on the meta line in plain type. */
+.riso-row-edit {
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.riso-row-edit:hover .mm-strike,
+.riso-row-edit:focus-visible .mm-strike {
+  text-decoration: underline dotted var(--riso-dash-strong);
+  text-underline-offset: 4px;
+}
+
+.riso-row-edit.struck {
+  color: var(--riso-muted);
+}
+
+.riso-row-note {
+  font: 500 12px var(--riso-font-body);
+  color: var(--riso-ink);
+  overflow-wrap: anywhere;
+}
+
+/* How many, with the unit picked in Edit item under the number ("packages"). */
+.riso-row-qty-unit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.riso-row-unit {
+  max-width: 72px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 500 10px var(--riso-font-mono);
+  letter-spacing: 0.04em;
+  color: var(--riso-muted);
+}
+
+/* The Edit item sheet: the shared item form's fields (riso-itemedit-*), the unit chips. */
+.riso-groceryedit-title {
+  margin: 0;
+  font: 800 24px var(--riso-font-display);
+}
+
+.riso-groceryedit-hint {
+  margin: 0;
+  font: 500 13px var(--riso-font-body);
+  color: var(--riso-muted);
+}
+
+.riso-groceryedit-hint .link-btn {
+  margin-left: 6px;
+}
+
+.riso-groceryedit-recipes {
+  color: var(--riso-ink);
+  font-weight: 700;
+}
+
+.riso-groceryedit-units {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.riso-groceryedit-units legend {
+  padding: 0;
+  margin-bottom: 8px;
+}
+
+.riso-groceryedit .riso-chip {
+  height: 38px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+
 /* The recipes it's for ("TACOS, CHILI", "LENTIL SALAD +2"): small monospace
    capitals. Long names end in an ellipsis; the "+2" stays. */
 .riso-row-recipes {
