@@ -170,6 +170,10 @@ export const api = {
   parseIngredients: (text) =>
     request("/recipes/parse-ingredients", { method: "POST", body: JSON.stringify({ text }) }),
   // Body is the image itself; returns { url } to store as a recipe photo.
+  // About you (account menu): private answers, all optional.
+  getAboutYou: () => request("/about-you"),
+  saveAboutYou: (answers) => request("/about-you", { method: "PUT", body: JSON.stringify(answers) }),
+  skipAboutYou: () => request("/about-you/skip", { method: "POST" }),
   // Profile photo (account menu): the cropped square goes up as is; the server shrinks it.
   saveProfilePhoto: (blob) =>
     request("/profile-photo", { method: "POST", headers: { "Content-Type": blob.type }, body: blob }),
