@@ -149,6 +149,9 @@ export const api = {
   getRecipe: (id) => request(`/recipes/${id}`),
   importRecipe: (url) =>
     request("/recipes/import", { method: "POST", body: JSON.stringify({ url }) }),
+  // "Import from file": a saved recipe page or schema.org JSON, read as text in the browser.
+  importRecipeFile: ({ name, text }) =>
+    request("/recipes/import-file", { method: "POST", body: JSON.stringify({ fileName: name, text }) }),
   // What a title and ingredients suggest (rules only, nothing is saved): [{ slots, prepared }], one for
   // each recipe given. The editor and the sort screen show it; nothing is typed or tagged until the
   // person says so.

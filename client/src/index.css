@@ -20123,6 +20123,12 @@ span.riso-deal-detail-list {
   cursor: pointer;
 }
 
+/* "Import from file" (Recipes, components/FilePicker.jsx): beside "+ New recipe", the quieter of the two. */
+.rv2-fromfile {
+  background: var(--riso-canvas);
+  color: var(--riso-ink);
+}
+
 .rv2-new:disabled {
   opacity: 0.6;
   cursor: default;

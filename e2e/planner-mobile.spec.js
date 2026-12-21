@@ -656,7 +656,8 @@ test.describe("in French", () => {
     await expect(page.locator(".riso-planner-title")).toHaveText("Le menu de la semaine.");
     const title = await page.locator(".riso-planner-title").boundingBox();
     expect(title.height).toBeGreaterThan(60); // two lines: « Le menu de la » / « semaine. »
-    await expect(page.locator(".phd-range")).toHaveText(/\d+ (?:\w+ )?– \d+ \w+/i);
+    // \p{L}: French months have accents (« 28 décembre – 3 janvier »), which \w does not match.
+    await expect(page.locator(".phd-range")).toHaveText(/\d+ (?:\p{L}+ )?– \d+ \p{L}+/iu);
     await expect(page.locator(".pmb-meal")).toHaveText(["Déjeuner", "Dîner", "Souper"]);
     await expect(stickers(page)).toHaveText(["jeu–sam →"]);
     await stickers(page).click();
