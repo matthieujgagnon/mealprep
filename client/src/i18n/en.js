@@ -902,6 +902,12 @@ export const en = {
     newRecipe: "+ New recipe",
     blocked: " — this site is blocking automated requests, so it can't be auto-imported. You can add it manually instead.",
     noData: " — this site doesn't expose structured recipe data, so it can't be auto-imported. You can add it manually instead.",
+    // "Import from file" (components/FilePicker.jsx): a saved recipe page (.html) or recipe data (.json).
+    file: {
+      pick: "Import from file",
+      tooBig: "This file is too big (2 MB at most).",
+      unreadable: "Couldn't read this file. Try saving the page again.",
+    },
     // The page, on a phone and a desktop: search bar, tabs, menus, chips and cards.
     d: {
       searchPlaceholder: "Search by name, tag or ingredient",
@@ -3132,7 +3138,7 @@ export const en = {
           "Time and Sort are menus beside the two section buttons (on a phone, two columns under them). A menu turns yellow when it isn't on its first choice, and picking the first choice, like Any time, clears it; Meal and Protein, among the chips, turn dark instead. Time looks at the total prep and cook time. Sort is recently added, fewest missing or quickest. Clear filters, under the chips, resets everything at once.",
           "The Protein menu shows only the recipes that use a protein: Chicken, Beef, Pork, Fish, Seafood, Turkey, Lamb or Tofu. It looks at each ingredient, so a recipe whose only fish is fish sauce isn't under Fish, and chicken stock, broth and bouillon aren't Chicken. Oyster sauce, anchovy paste and seasonings don't count either. Home's See them opens this same filter.",
           "To move a recipe, open it: an imported recipe has [[addToCookbook]], and a Cookbook recipe has [[moveToImported]], both under More [[moreButton]] on its recipe card. Nothing needs dragging.",
-          "To import a recipe, paste its link into the search box: [[importRecipe]] takes the place of [[newRecipe]]. The app reads the recipe from the page, and it lands in Imported, which the page scrolls to.",
+          "To import a recipe, paste its link into the search box: [[importRecipe]] takes the place of [[newRecipe]]. The app reads the recipe from the page, and it lands in Imported, which the page scrolls to. A site that won't let the app in? Save the page (or its recipe data as .json) and press [[importFromFile]] to pick the file, on a computer or in the iPhone Files app (2 MB at most). It is read the same way as a link.",
           "To write one yourself, press [[newRecipe]] at the right end of the search bar (under it on a phone). Add a title, one or more meal types, photos, times, servings, ingredients and steps. A checklist tells you when it's ready to plan. A recipe can't be saved without at least one meal type.",
           "A recipe can be several meal types at once: Chow Mein is a supper and a lunch, so turn on both. It shows under each in Recipes and in the Planner's search, and counts once in the totals; the Planner offers it for any of its types.",
           "[[preparedMeal]] is for a recipe with nothing to cook, like croissants or a frozen lasagna. It is separate from the meal types (croissants are a breakfast and prepared). A prepared recipe is left out of Meals and of Makeable now unless you include them, still plans like any recipe, and its ingredient goes on your grocery list when you don't have it. It counts as had when your Inventory holds a prepared meal with the same name, and nothing else matches it. Once its planned day has passed, one box comes off that prepared meal (the message at the bottom has Undo). The app only suggests the switch (a recipe with one ingredient, or a name like croissant or frozen lasagna): you decide.",
