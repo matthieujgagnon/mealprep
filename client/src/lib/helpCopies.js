@@ -41,6 +41,7 @@ export const HELP_COPIES = {
   sourceCookbook: { kind: "pill", cls: "rv2-tab", label: "recipes.sources.cookbook" },
   sourceImported: { kind: "pill", cls: "rv2-tab", label: "recipes.sources.imported" },
   importRecipe: { kind: "pill", cls: "rv2-new", label: "recipes.importRecipe", strong: true },
+  importFromFile: { kind: "pill", cls: "rv2-new rv2-fromfile", label: "recipes.file.pick" },
   newRecipe: { kind: "pill", cls: "rv2-new", label: "recipes.newRecipe", strong: true },
 
   // Recipe card (components/RecipeDetailModal.jsx, RecipeCardParts.jsx)

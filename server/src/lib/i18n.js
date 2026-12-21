@@ -138,6 +138,9 @@ const MESSAGES = {
       httpOnly: "Only http and https links can be imported.",
       blocked: "This link can't be imported.",
       unresolved: "Couldn't find this link's address.",
+      noDataFile: "Couldn't find a recipe in this file. Nothing was saved.",
+      unsupportedFile: "Only .html, .htm and .json files can be imported.",
+      fileTooBig: "This file is too big (2 MB at most).",
     },
     report: {
       title: "Your information",
@@ -368,6 +371,9 @@ const MESSAGES = {
       httpOnly: "Seuls les liens http et https peuvent être importés.",
       blocked: "Ce lien ne peut pas être importé.",
       unresolved: "Impossible de trouver l'adresse de ce lien.",
+      noDataFile: "Aucune recette trouvée dans ce fichier. Rien n'a été enregistré.",
+      unsupportedFile: "Seuls les fichiers .html, .htm et .json peuvent être importés.",
+      fileTooBig: "Ce fichier est trop gros (2 Mo au maximum).",
     },
     report: {
       title: "Vos renseignements",

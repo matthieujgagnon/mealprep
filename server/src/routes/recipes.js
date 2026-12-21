@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { prisma } from "../lib/prisma.js";
-import { scrapeRecipe, parseIngredientText } from "../lib/scrapeRecipe.js";
+import { scrapeRecipe, recipeFromFile, parseIngredientText } from "../lib/scrapeRecipe.js";
 import { estimateFridgeLifeDays } from "../lib/fridgeLife.js";
 import { recordUsage } from "../lib/usage.js";
 import { fail } from "../lib/i18n.js";
@@ -40,6 +40,7 @@ const SCRAPE_REASONS = [
   [/Only http and https/, "scrape.httpOnly"],
   [/Couldn't resolve/, "scrape.unresolved"],
   [/can't be imported/, "scrape.blocked"],
+  [/in this file/, "scrape.noDataFile"],
   [/^NO_STRUCTURED_DATA/, "scrape.noData"],
 ];
 
@@ -47,6 +48,8 @@ function scrapeErrorResponse(req, res, err) {
   const text = String(err.message);
   const reason = text.startsWith("NO_STRUCTURED_DATA") ? "noData" : text.startsWith("FETCH_FAILED") ? "fetch" : null;
   const needsManualEntry = reason != null;
+  // A file that isn't .html/.htm/.json: the person's pick, not the server failing.
+  if (text.startsWith("UNSUPPORTED_FILE")) return res.status(422).json(fail(req, "scrape.unsupportedFile", undefined, { needsManualEntry: false, reason: "file" }));
   for (const [re, key, vars] of SCRAPE_REASONS) {
     const m = re.exec(text);
     if (m) return res.status(needsManualEntry ? 422 : 502).json(fail(req, key, vars?.(m), { needsManualEntry, reason }));
@@ -95,18 +98,46 @@ recipesRouter.get("/:id", async (req, res) => {
 recipesRouter.post("/import", async (req, res) => {
   const { url } = req.body;
   if (!url) return res.status(400).json(fail(req, "required", { fields: "url" }));
-
   let parsed;
   try {
     parsed = await scrapeRecipe(url);
   } catch (err) {
-    // Why it failed, in one fixed word (lib/usage.js): never the link itself.
-    const text = String(err.message);
-    const reason = text.startsWith("NO_STRUCTURED_DATA") ? "noData" : text.startsWith("FETCH_FAILED") ? "fetch" : "other";
-    recordUsage(req.userId, "recipe_import_failed", { detail: reason });
-    return scrapeErrorResponse(req, res, err);
+    return importFailed(req, res, err);
   }
+  res.status(201).json(await saveImported(req, parsed));
+});
 
+// POST /api/recipes/import-file { fileName, text } - "Import from file": a saved recipe
+// page (.html/.htm) or schema.org JSON (.json) the browser read as text
+// (client/src/components/FilePicker.jsx). Read by the same parser as a link
+// (lib/scrapeRecipe.js recipeFromFile -> recipeFromHtml) and saved the same way.
+// Its larger body limit (a 2 MB file) is set in index.js.
+export const MAX_RECIPE_FILE_CHARS = 2 * 1024 * 1024;
+recipesRouter.post("/import-file", async (req, res) => {
+  const { fileName, text } = req.body || {};
+  if (typeof fileName !== "string" || typeof text !== "string" || !text) {
+    return res.status(400).json(fail(req, "required", { fields: "fileName, text" }));
+  }
+  if (text.length > MAX_RECIPE_FILE_CHARS) return res.status(413).json(fail(req, "scrape.fileTooBig"));
+  let parsed;
+  try {
+    parsed = await recipeFromFile(text, fileName);
+  } catch (err) {
+    return importFailed(req, res, err);
+  }
+  res.status(201).json(await saveImported(req, parsed));
+});
+
+function importFailed(req, res, err) {
+  // Why it failed, in one fixed word (lib/usage.js): never the link itself.
+  const text = String(err.message);
+  const reason = text.startsWith("NO_STRUCTURED_DATA") ? "noData" : text.startsWith("FETCH_FAILED") ? "fetch" : "other";
+  recordUsage(req.userId, "recipe_import_failed", { detail: reason });
+  return scrapeErrorResponse(req, res, err);
+}
+
+// Saves a read recipe to the person's Imported tab: the same save for a link and a file.
+async function saveImported(req, parsed) {
   const recipe = await prisma.recipe.create({
     data: {
       userId: req.userId,
@@ -133,10 +164,9 @@ recipesRouter.post("/import", async (req, res) => {
     },
     include: { ingredients: true },
   });
-
   recordUsage(req.userId, "recipe_imported", { props: { ingredients: recipe.ingredients.length } });
-  res.status(201).json(serializeRecipe(recipe));
-});
+  return serializeRecipe(recipe);
+}
 
 // POST /api/recipes/scrape { url } - reads a recipe link without saving
 // anything, for the editor's "Re-import" (which only fills fields that are
