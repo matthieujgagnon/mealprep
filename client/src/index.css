@@ -12746,6 +12746,15 @@ button.riso-deal-detail-other:focus-visible {
   background: var(--riso-surface);
 }
 
+/* The name, and beside it how and when. */
+.riso-removed-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
 .riso-removed-name {
   flex: 0 1 auto;
   min-width: 0;
@@ -12768,12 +12777,10 @@ button.riso-deal-detail-other:focus-visible {
 
 /* On a phone the row keeps its name and the button: the Inventory label would squeeze both. */
 @media (max-width: 767px) {
-  .riso-grocery-athome .riso-removed-meta,
   .mk-hidden .riso-removed-meta {
     display: none;
   }
 
-  .riso-grocery-athome .riso-removed-putback,
   .mk-hidden .riso-removed-putback {
     margin-left: auto;
   }
@@ -33321,7 +33328,107 @@ button.bn-pill {
 .riso-grocery-athome .riso-removed-label,
 .riso-grocery-athome .riso-removed-toggle,
 .riso-grocery-athome .riso-removed-caret {
-  color: #ffffff;
+  color: var(--riso-on-accent);
+}
+
+/* Its title is a title, and the foods are lines in one white box: picture, name, and under it what
+   covers it, with a dashed line between two (Matt, Dec 22 2026). */
+.riso-removed.riso-grocery-athome {
+  gap: 12px;
+  padding: 16px;
+}
+
+.riso-grocery-athome .riso-removed-toggle {
+  width: 100%;
+  min-height: 32px;
+}
+
+.riso-grocery-athome .riso-removed-label {
+  font: 800 20px/1.1 var(--riso-font-display);
+  letter-spacing: -0.01em;
+  text-transform: none;
+}
+
+.riso-grocery-athome .riso-removed-count {
+  min-width: 24px;
+  height: 24px;
+  border-radius: 12px;
+  font-size: 12px;
+}
+
+.riso-grocery-athome .riso-removed-caret {
+  display: flex;
+  margin-left: auto;
+  padding: 0 4px;
+}
+
+.riso-grocery-athome .riso-removed-rows {
+  gap: 0;
+  margin: 0;
+  padding: 0 12px;
+  border: 2px solid var(--riso-ink);
+  border-radius: 14px;
+  background: var(--riso-surface);
+}
+
+.riso-grocery-athome .riso-removed-row {
+  gap: 12px;
+  min-height: 52px;
+  padding: 6px 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.riso-grocery-athome .riso-removed-row + .riso-removed-row {
+  border-top: 1.5px dashed var(--riso-dash-strong);
+}
+
+.riso-grocery-athome .inv-card-photo {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  font-size: 20px;
+}
+
+.riso-grocery-athome .inv-card-photo.generic {
+  padding: 3px;
+}
+
+.riso-grocery-athome .riso-removed-text {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.riso-grocery-athome .riso-removed-name {
+  font: 800 16px/1.2 var(--riso-font-display);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.riso-grocery-athome .riso-removed-meta {
+  flex: none;
+  max-width: 100%;
+  font: 500 14px/1.35 var(--riso-font-body);
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: normal;
+  color: var(--riso-soft);
+}
+
+.riso-grocery-athome .riso-removed-putback {
+  height: 32px;
+  padding: 0 12px;
+  border: 2px solid var(--riso-ink);
+  border-radius: 16px;
+  background: var(--riso-surface);
+  font-size: 14px;
+}
+
+.riso-grocery-athome .riso-removed-putback:hover,
+.riso-grocery-athome .riso-removed-putback:focus-visible {
+  background: var(--riso-canvas);
 }
 
 .riso-grocery-aside .riso-removed {

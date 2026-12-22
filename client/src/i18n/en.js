@@ -2184,7 +2184,7 @@ export const en = {
     putBackAria: "Put {name} back on the list",
     atHomeLabel: "Already at home",
     atHomeInInventory: "In your Inventory",
-    putBackOnList: "Put back on the list",
+    putBackOnList: "Put back",
     clear: "Clear",
     atStore: "I'm at the store",
     bigMode: "BIG MODE",
