@@ -5642,7 +5642,7 @@ button.riso-table-group-head:disabled {
 
 .riso-recipe-chip.time {
   font-size: 12px;
-  background: var(--riso-yellow);
+  background: var(--riso-surface);
 }
 
 .riso-recipe-chip.time.unset {

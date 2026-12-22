@@ -13,7 +13,7 @@ import { isStorage } from "../lib/shelves.js";
 //                     selected (light blue fill + small blue shadow), outlineBlue.
 //                     With onClick it is a <button>; with `selected` set it also
 //                     reports aria-pressed.
-//   <TimePill>        yellow, "⏱ 40 min" or "6 h". With `serves`, "⏱ 40 min | Serves 4"
+//   <TimePill>        plain, "⏱ 40 min" or "6 h". With `serves`, "⏱ 40 min | Serves 4"
 //                     in one pill (the recipe pop-out). Nothing when there is no time.
 //   <ServesPill>      "Serves 4" (FR "4 portions").
 //   <MealChip>        the meal type (breakfast, dinner...) as an outlined canvas chip.
@@ -82,7 +82,7 @@ export function TimePill({ minutes, serves, size = serves ? "fact" : "tag", ...r
   const time = formatRecipeTime(minutes);
   if (!time) return null;
   return (
-    <Pill size={size} tone="yellow" {...rest}>
+    <Pill size={size} {...rest}>
       <span className="riso-pill-clock" aria-hidden="true">
         ⏱
       </span>
