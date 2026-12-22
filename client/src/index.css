@@ -347,8 +347,9 @@ select {
 }
 
 .auth-mode-tab.active {
-  background: var(--riso-yellow);
+  background: var(--riso-ink);
   border-color: var(--riso-ink);
+  color: var(--riso-canvas);
 }
 
 .auth-form {
@@ -4267,9 +4268,8 @@ input[type="date"].planner-week-picker {
 
 /* Selected: light blue fill with a small blue shadow. Beats the tone. */
 .riso-pill.is-selected {
-  background: var(--riso-accent-tint);
-  color: var(--riso-ink);
-  box-shadow: var(--riso-shadow-pill-selected);
+  background: var(--riso-ink);
+  color: var(--riso-canvas);
 }
 
 /* Clickable pills (rendered as buttons). */
@@ -4687,7 +4687,6 @@ button.riso-pill:disabled {
 .riso-chip.active {
   background: var(--riso-ink);
   color: var(--riso-canvas);
-  box-shadow: 3px 3px 0 var(--riso-accent);
 }
 
 .riso-chip.small {
@@ -5575,7 +5574,6 @@ button.riso-table-group-head:disabled {
 .riso-filter-chip.active {
   background: var(--riso-ink);
   color: var(--riso-canvas);
-  box-shadow: 3px 3px 0 var(--riso-accent);
 }
 
 .riso-filter-chip-count {
@@ -8626,14 +8624,12 @@ button.riso-table-group-head:disabled {
 .ck-place.on {
   background: var(--riso-ink);
   color: var(--riso-surface);
-  box-shadow: 3px 3px 0 var(--riso-accent);
 }
 
 .riso-theme[data-theme="dark"] .ck-place.on {
-  background: var(--riso-accent);
-  color: var(--riso-on-accent);
-  border: 2px solid var(--riso-on-accent);
-  box-shadow: 3px 3px 0 var(--riso-canvas);
+  background: var(--riso-ink);
+  color: var(--riso-surface);
+  border: 2px solid var(--riso-ink);
 }
 
 .ck-place-range {
@@ -14981,7 +14977,6 @@ body.no-select {
 .re-slot.on {
   background: var(--riso-ink);
   color: var(--riso-canvas);
-  box-shadow: 3px 3px 0 var(--riso-accent);
 }
 
 /* Photos */
@@ -16779,8 +16774,9 @@ span.riso-deal-detail-list {
 }
 
 .riso-store-switch button.active {
-  background: var(--riso-yellow);
+  background: var(--riso-ink);
   border-color: var(--riso-ink);
+  color: var(--riso-canvas);
 }
 
 .riso-flyer-controls-label {
@@ -16807,7 +16803,6 @@ span.riso-deal-detail-list {
 .riso-slice-chip.active {
   background: var(--riso-ink);
   color: var(--riso-canvas);
-  box-shadow: 3px 3px 0 var(--riso-accent);
 }
 
 /* "Sales only": yellow like the savings badges, and set apart from the
@@ -19833,9 +19828,8 @@ span.riso-deal-detail-list {
 }
 
 .riso-itemform-loc.on {
-  background: var(--riso-accent);
-  color: var(--riso-on-accent);
-  box-shadow: 3px 3px 0 var(--riso-ink);
+  background: var(--riso-ink);
+  color: var(--riso-canvas);
 }
 
 .riso-itemform-loc-name {
@@ -20526,7 +20520,8 @@ span.riso-deal-detail-list {
 }
 
 .rv2-drop.set {
-  background: var(--riso-yellow);
+  background: var(--riso-ink);
+  color: var(--riso-canvas);
 }
 
 .rv2-drop-label {
@@ -20536,7 +20531,7 @@ span.riso-deal-detail-list {
 }
 
 .rv2-drop.set .rv2-drop-label {
-  color: var(--riso-ink);
+  color: var(--riso-canvas);
 }
 
 .rv2-drop-caret {
@@ -20596,10 +20591,6 @@ span.riso-deal-detail-list {
   font-size: 13.5px;
 }
 
-.rv2-chip.active {
-  box-shadow: 2px 2px 0 var(--riso-accent);
-}
-
 /* The two menus in that row look like the chips beside them. */
 .rv2-drop.chip {
   height: 36px;
@@ -20626,7 +20617,6 @@ span.riso-deal-detail-list {
 .rv2-drop.chip.set {
   background: var(--riso-ink);
   color: var(--riso-canvas);
-  box-shadow: 2px 2px 0 var(--riso-accent);
 }
 
 .rv2-drop.chip.set .rv2-drop-label {
@@ -20799,10 +20789,6 @@ span.riso-deal-detail-list {
     padding: 0 30px 0 16px;
     border-radius: 22px;
     font-size: 14px;
-  }
-
-  .rv2-drop.set.phone {
-    box-shadow: var(--riso-shadow-xs);
   }
 
   .rv2-drop.phone .rv2-drop-label {
@@ -21059,7 +21045,6 @@ span.riso-deal-detail-list {
   border-radius: 14px;
   background: var(--riso-ink);
   color: #fff;
-  box-shadow: 2px 2px 0 var(--riso-accent);
   font: 700 12.5px var(--riso-font-display);
   white-space: nowrap;
   cursor: pointer;
@@ -21573,8 +21558,8 @@ span.riso-deal-detail-list {
 }
 
 .fnd-main-btn.on {
-  background: var(--riso-accent);
-  color: var(--riso-on-accent);
+  background: var(--riso-ink);
+  color: var(--riso-canvas);
 }
 
 /* Results */
@@ -21865,8 +21850,8 @@ span.riso-deal-detail-list {
 }
 
 .phd-date.open {
-  background: var(--riso-accent);
-  color: var(--riso-on-accent);
+  background: var(--riso-ink);
+  color: var(--riso-canvas);
 }
 
 .phd-date-caret {
@@ -22690,7 +22675,6 @@ span.riso-deal-detail-list {
 .riso-weekendmenu-preset.on {
   background: var(--riso-ink);
   color: var(--riso-canvas);
-  box-shadow: 2px 2px 0 var(--riso-accent);
 }
 
 .riso-weekendmenu-presets {
@@ -22710,10 +22694,6 @@ span.riso-deal-detail-list {
   white-space: nowrap;
   cursor: pointer;
   box-sizing: border-box;
-}
-
-.riso-weekendmenu-preset.on {
-  box-shadow: 3px 3px 0 var(--riso-accent);
 }
 
 .riso-weekendmenu-note {
@@ -23368,7 +23348,6 @@ span.riso-deal-detail-list {
 .fnd-filters .riso-pill.is-selected {
   background: var(--riso-ink);
   color: var(--riso-canvas);
-  box-shadow: 2px 2px 0 var(--riso-accent);
 }
 
 .fnd-seg {
@@ -24529,7 +24508,8 @@ span.riso-deal-detail-list {
   }
 
   .phd-date.open {
-    box-shadow: 3px 3px 0 var(--riso-ink);
+    background: var(--riso-ink);
+    color: var(--riso-canvas);
   }
 
   .phd-date-caret {
@@ -25334,9 +25314,8 @@ span.riso-deal-detail-list {
 
   .fnd-panel .fnd-seg-btn.active,
   .fnd-panel .fnd-filters .riso-pill.is-selected {
-    background: var(--riso-accent);
-    color: var(--riso-on-accent);
-    box-shadow: none;
+    background: var(--riso-ink);
+    color: var(--riso-canvas);
   }
 
   .fnd-panel .fnd-seg-btn:nth-child(2) {
@@ -25377,8 +25356,8 @@ span.riso-deal-detail-list {
 
   /* A menu with a choice made is blue, like the other filters, and says the choice. */
   .fnd-panel .fnd-menus .rv2-drop.set {
-    background: var(--riso-accent);
-    color: var(--riso-on-accent);
+    background: var(--riso-ink);
+    color: var(--riso-canvas);
   }
 
   .fnd-panel .fnd-menus .rv2-drop.set .rv2-drop-value {
@@ -29844,9 +29823,9 @@ button.riso-compare-open:hover .riso-compare-text b {
 }
 
 .riso-mystores-pick.on {
-  border-color: var(--riso-accent);
-  background: var(--riso-accent);
-  color: #fff;
+  border-color: var(--riso-ink);
+  background: var(--riso-ink);
+  color: var(--riso-canvas);
 }
 
 .riso-mystores-done {
@@ -29989,12 +29968,12 @@ button.riso-compare-open:hover .riso-compare-text b {
 }
 
 .riso-kind-chip.active {
-  background: var(--riso-yellow);
-  box-shadow: 2px 2px 0 var(--riso-ink);
+  background: var(--riso-ink);
+  color: var(--riso-canvas);
 }
 
 .riso-kind-chip.active span {
-  color: var(--riso-ink);
+  color: inherit;
 }
 
 .riso-flyers .riso-store-switch {
@@ -31957,8 +31936,8 @@ button.bn-pill {
 }
 
 .riso-itemedit-seg button.on {
-  background: var(--riso-accent);
-  color: var(--riso-on-accent);
+  background: var(--riso-ink);
+  color: var(--riso-canvas);
 }
 
 .riso-itemedit-useby {
@@ -33197,8 +33176,8 @@ button.bn-pill {
 }
 
 .group-pick.on {
-  background: var(--riso-accent-tint);
-  box-shadow: 2px 2px 0 var(--riso-accent);
+  background: var(--riso-ink);
+  color: var(--riso-canvas);
 }
 
 .group-pick:focus-within {
