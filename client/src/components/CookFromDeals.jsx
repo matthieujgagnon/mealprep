@@ -13,7 +13,8 @@ import { t } from "../i18n/index.js";
 // My Kitchen", top row): the flyers choose the week's meals.
 //   1 Best deals to cook with: each deal one of your meals uses, proteins first
 //     (lib/cookFromDeals.js). Tapping one shows only its recipes; tapping it
-//     again, or "Show every deal", shows them all.
+//     again, or "Show every deal", shows them all. The % off sits beside the
+//     price, never on the photo: flyer photos are small and it hid them.
 //   2 Cook these this week: those meals as the shared photo card (variant
 //     "panel"), most sale food first, each sale line as a chip with its price.
 //     Plan it is the one slot picker (`onPlan`, requestPlan in App.jsx); the
@@ -70,9 +71,11 @@ export function CookFromDeals({ recipes, kitchen, deals, plannedIds, onPlan, onO
               >
                 <span className="cook-deal-photo">
                   <DealPhoto deal={deal} fill />
-                  {saving?.pct != null && <span className="riso-sticker yellow cook-deal-off">{t("flyers.cook.off", { pct: Math.round(saving.pct * 100) })}</span>}
                 </span>
-                <span className="cook-deal-price">{localizePrice(deal.price)}</span>
+                <span className="cook-deal-cost">
+                  <span className="cook-deal-price">{localizePrice(deal.price)}</span>
+                  {saving?.pct != null && <span className="cook-deal-off">{t("flyers.cook.off", { pct: Math.round(saving.pct * 100) })}</span>}
+                </span>
                 <span className="cook-deal-name">{dealName(deal)}</span>
                 <span className="cook-deal-meta">
                   {deal.store} · <span className="cook-uses">{t("flyers.cook.inRecipes", { count: recipeIds.length })}</span>
