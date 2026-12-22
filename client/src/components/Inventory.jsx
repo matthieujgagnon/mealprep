@@ -52,10 +52,10 @@ const SHELF_LOCATIONS = [
 // Shelves sit on a 12-column grid (Riso Inventory handoff): Fridge and
 // Freezer at half, Pantry the whole row. A width snaps to whole columns,
 // never under a quarter, and 10 or more fills the row; a height is any
-// size from 200px, or "auto" - as tall as its items.
+// size from 80px, or "auto" - as tall as its items.
 const GRID_COLUMNS = 12;
 const MIN_SPAN = 3;
-const MIN_HEIGHT = 200;
+const MIN_HEIGHT = 80; // the server's least too: one row in Compact is about 106
 function snapSpan(n) {
   const cols = Math.round(n);
   if (cols >= 10) return GRID_COLUMNS;
