@@ -20,8 +20,7 @@ import { isStorage } from "../lib/shelves.js";
 //                     "dinner" is written Supper / Souper.
 //   <PlannedPill>     pink "Planned Wednesday" (FR "Prévu mercredi"); dayOfWeek is
 //                     0 = Monday, as in the Planner.
-//   <ToBuyPill>       yellow "3 to buy" (FR "3 à acheter"). Nothing when 0: nothing
-//                     to buy is green, and said elsewhere.
+//   <ToBuyPill>       green "3 to buy" (FR "3 à acheter"): green is the grocery list. Nothing when 0.
 //   <InStockPill>     "✓ Onion" for an ingredient you have: a green ✓ circle.
 //   <ListMark>        the round mark of a thing to buy, the same on every page (Matt, Dec 13 2026):
 //                     `on` = on the grocery list, a small cart in a green circle; not on = a white
@@ -128,7 +127,7 @@ export function PlannedPill({ dayOfWeek, size = "fact", ...rest }) {
 export function ToBuyPill({ count, size = "tag", ...rest }) {
   if (!count) return null;
   return (
-    <Pill size={size} tone="yellow" {...rest}>
+    <Pill size={size} tone="green" {...rest}>
       {t("pills.toBuy", { count })}
     </Pill>
   );

@@ -16427,8 +16427,8 @@ span.riso-deal-detail-list {
 }
 
 .riso-deal-detail-list.on {
-  background: #e4e4ff;
-  color: #16181f;
+  background: var(--riso-green-tint);
+  color: var(--riso-ink);
 }
 
 .riso-deal-detail-watch {
@@ -17419,7 +17419,7 @@ span.riso-deal-detail-list {
 }
 
 .riso-ing-list.on {
-  background: #e4e4ff;
+  background: var(--riso-green-tint);
   color: var(--riso-ink);
 }
 
@@ -25571,7 +25571,7 @@ span.riso-deal-detail-list {
 }
 
 .fnd-sec-count.few {
-  background: var(--riso-yellow);
+  background: var(--riso-green);
 }
 
 .fnd-sec-rule {
@@ -31562,7 +31562,7 @@ button.bn-pill {
 }
 
 .riso-ing-add.on {
-  background: #e4e4ff;
+  background: var(--riso-green-tint);
   color: var(--riso-ink);
 }
 
