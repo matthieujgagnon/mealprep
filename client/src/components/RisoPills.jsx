@@ -18,8 +18,8 @@ import { isStorage } from "../lib/shelves.js";
 //   <ServesPill>      "Serves 4" (FR "4 portions").
 //   <MealChip>        the meal type (breakfast, dinner...) as an outlined canvas chip.
 //                     "dinner" is written Supper / Souper.
-//   <PlannedPill>     pink "Planned Wednesday" (FR "Prévu mercredi"); dayOfWeek is
-//                     0 = Monday, as in the Planner.
+//   <PlannedPill>     "Planned Wednesday" (FR "Prévu mercredi"); dayOfWeek is 0 = Monday, as
+//                     in the Planner. Plain, and pink when the meal is `today`.
 //   <ToBuyPill>       green "3 to buy" (FR "3 à acheter"): green is the grocery list. Nothing when 0.
 //   <InStockPill>     "✓ Onion" for an ingredient you have: a green ✓ circle.
 //   <ListMark>        the round mark of a thing to buy, the same on every page (Matt, Dec 13 2026):
@@ -114,11 +114,11 @@ export function MealChip({ mealType, size = "fact", ...rest }) {
   );
 }
 
-export function PlannedPill({ dayOfWeek, size = "fact", ...rest }) {
+export function PlannedPill({ dayOfWeek, today = false, size = "fact", ...rest }) {
   const day = dict().days.long[dayOfWeek];
   if (!day) return null;
   return (
-    <Pill size={size} tone="pink" {...rest}>
+    <Pill size={size} tone={today ? "hot" : undefined} {...rest}>
       {t("pills.planned", { day })}
     </Pill>
   );

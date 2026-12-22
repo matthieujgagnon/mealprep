@@ -3,7 +3,9 @@ import { api } from "../api.js";
 import { stepImage, stepIsHeading } from "../lib/steps.js";
 import { findDealsFor, findSaleDeal } from "../lib/similarRecipes.js";
 import { expiringItemsIn, linkBehind, matchingItems } from "../lib/inventoryMatch.js";
-import { plannedDayOf, recipeIngredientNames, similarTo } from "../lib/finder.js";
+import { isPlannedOn, plannedDayOf, recipeIngredientNames, similarTo } from "../lib/finder.js";
+import { currentWeekStart } from "../lib/dates.js";
+import { todayIndex } from "../lib/plannerSlots.js";
 import { rankRecipesForTray } from "../lib/plannerSuggestions.js";
 import { MEAL_PRICING_READY, cardSteps, groceryItemOf, receiptTotals, recipeReceipt, stepServings } from "../lib/recipeCard.js";
 import { loadStorePrefs, namedStoreFor, storeSetup } from "../lib/groceryStores.js";
@@ -316,6 +318,7 @@ export function RecipeDetailModal({
   // ---- Pieces both layouts share -------------------------------------------------------
   const totalTime = (recipe.prepTimeMinutes || 0) + (recipe.cookTimeMinutes || 0);
   const plannedDay = plannedDayOf(recipe.id, plannedEntries);
+  const plannedToday = plannedDay === todayIndex() && isPlannedOn(recipe.id, plannedEntries, currentWeekStart(), plannedDay);
   const buyCount = receipt.buy.length;
 
   const factLine = (
@@ -351,7 +354,7 @@ export function RecipeDetailModal({
             {part}
           </span>
         ))}
-      {plannedDay != null && <PlannedPill dayOfWeek={plannedDay} className="riso-rc-planned" />}
+      {plannedDay != null && <PlannedPill dayOfWeek={plannedDay} today={plannedToday} className="riso-rc-planned" />}
     </div>
   );
 

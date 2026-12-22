@@ -10,6 +10,7 @@ import {
   findRecipes,
   groupIngredients,
   makeableSections,
+  isPlannedOn,
   plannedDayOf,
   plannedDaysThisWeek,
   saleFor,
@@ -413,6 +414,18 @@ describe("plannedDayOf", () => {
 
   it("is null when it is not planned", () => {
     expect(plannedDayOf("b", [entry("a", "2026-10-05", 1)])).toBeNull();
+  });
+});
+
+describe("isPlannedOn", () => {
+  const entry = (recipeId, weekStart, dayOfWeek, extra = {}) => ({ recipe: { id: recipeId }, weekStart, dayOfWeek, ...extra });
+
+  it("is true only for that recipe on that day of that week", () => {
+    const entries = [entry("a", "2026-10-05", 2), entry("b", "2026-10-05", 2, { isLeftover: true })];
+    expect(isPlannedOn("a", entries, "2026-10-05", 2)).toBe(true);
+    expect(isPlannedOn("a", entries, "2026-10-05", 3)).toBe(false);
+    expect(isPlannedOn("a", entries, "2026-10-12", 2)).toBe(false);
+    expect(isPlannedOn("b", entries, "2026-10-05", 2)).toBe(false);
   });
 });
 
