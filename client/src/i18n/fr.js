@@ -6,10 +6,11 @@ export const fr = {
     account: "Compte",
     logOut: "Se déconnecter",
     help: "Aide",
-    // The account menu's admin box (only an admin sees it) and its three tiles.
+    // The account menu's admin box (only an admin sees it) and its four tiles.
     menu: {
       adminHeading: "Admin · vous seul le voyez",
       adminTools: "Outils",
+      adminDatabase: "Données",
       adminInbox: "Reçus",
       adminStats: "Stats",
     },
@@ -153,7 +154,7 @@ export const fr = {
       saveError: "Impossible d'enregistrer cette réponse. Réessayez.",
       finished: "Terminé",
       finishedText: "{done} triées, {skipped} passées. Les lignes passées restent dans Circulaires avec la meilleure idée de l'appli.",
-      close: "Retour à l'admin",
+      close: "Retour aux données",
       kinds: {
         "fish-canned": "Poisson en conserve",
         shellfish: "Fruits de mer",
@@ -232,12 +233,6 @@ export const fr = {
       screenshot: "Capture d'écran",
       screenshotOpen: "Ouvrir en grand la capture d'écran de {email}",
     },
-    hq: {
-      eyebrow: "QG DU PROJET",
-      title: "Votre suivi de projet.",
-      text: "Les tâches, les plans et la suite. S'ouvre dans un nouvel onglet.",
-      open: "Ouvrir le QG",
-    },
     members: {
       title: "Membres",
       intro: "Chaque compte : son courriel, sa date d'inscription et sa dernière visite dans l'appli. Le menu ⋯ crée un lien de réinitialisation pour une personne qui a oublié son mot de passe, et répond aux demandes sur les renseignements personnels (Loi 25) : télécharger tout ce que l'appli garde sur quelqu'un, ou supprimer son compte.",
@@ -292,17 +287,33 @@ export const fr = {
         account: "Son compte et ses connexions",
       },
     },
+    database: {
+      titleStart: "La base de",
+      titleAccent: "données.",
+      intro: "Les listes que tous les comptes partagent. Ce que vous changez ici change pour tout le monde.",
+      boxesLabel: "Choisir une liste",
+      names: "Les noms français et anglais des aliments des recettes.",
+      toSort: "Les lignes de circulaire dont l'appli n'était pas sûre.",
+      flipp: "D'où viennent les circulaires, et si ça marche.",
+      toDo: { one: "{count} à faire", other: "{count} à faire" },
+      allDone: "Tout est fait",
+    },
     names: {
       title: "Noms des ingrédients",
-      intro: "Les ingrédients s'affichent dans la langue choisie (FR | EN) quand leur nom est dans le tableau des noms. Touchez un nom ci-dessous pour lui donner ses noms en anglais et en français, ou cherchez-en un à corriger. Ce que vous enregistrez s'applique à tout le monde tout de suite. Cela change les mots affichés et aussi ce qui compte comme « J'en ai » : un nom français donné ici est lu comme son nom anglais, dans les deux langues.",
-      summary: { one: "{count} nom d'ingrédient sur {total} n'a pas encore de traduction.", other: "{count} noms d'ingrédients sur {total} n'ont pas encore de traduction." },
+      why: "Sans traduction, une personne qui utilise l'appli en français voit des mots anglais dans ses recettes.",
+      becomes: "devient",
+      everyone: "Ce que vous enregistrez change pour tout le monde tout de suite, et aide l'appli à voir que vous avez déjà l'aliment.",
+      done: "{done} sur {total} faits",
+      left: { one: "Encore {count}, les plus utilisés d'abord", other: "Encore {count}, les plus utilisés d'abord" },
+      translate: "Traduire",
+      showMore: { one: "En voir {count} de plus", other: "En voir {count} de plus" },
+      notesTitle: "Notes de préparation à traduire",
+      notesText: "Des mots comme « finement haché ». Elles ne se traduisent pas encore ici : copiez-les et collez-les dans un fil Claude.",
       none: "Tous les noms d'ingrédients de vos recettes ont une traduction.",
       noRecipes: "Aucun ingrédient à vérifier pour l'instant.",
       listLabel: "Noms d'ingrédients sans traduction",
       usedIn: { one: "{count} recette", other: "{count} recettes" },
-      more: "et {count} autres quand vous aurez fini ceux-ci",
-      nameIt: "Nommer « {name} »",
-      notesSummary: { one: "{count} note de préparation n'est pas encore traduite. Elles s'ajoutent encore dans le fichier du tableau.", other: "{count} notes de préparation ne sont pas encore traduites. Elles s'ajoutent encore dans le fichier du tableau." },
+      nameIt: "Traduire « {name} »",
       notesLabel: "Notes de préparation sans traduction",
       copyAria: "Copier les notes de préparation en lignes du tableau des noms",
       searchLabel: "Trouver un ingrédient à corriger",
@@ -551,6 +562,9 @@ export const fr = {
     },
   },
   same: {
+    // One ingredient before and after its French name is given (Admin → Database, Ingredient names).
+    nameBefore: "Cheddar cheese",
+    nameAfter: "Fromage cheddar",
     // A step timer's length on the recipe card ("20 min", "1 h 30 min") and a photo count ("1 / 3").
     durMin: "{m} min",
     durH: "{h} h",
@@ -1146,7 +1160,6 @@ export const fr = {
   profilePhoto: {
     add: "Ajouter une photo",
     change: "Changer la photo",
-    hint: "Vos amis et votre famille la voient à la place de votre lettre.",
     title: "Votre photo",
     take: "Prendre une photo",
     choose: "Choisir une photo",

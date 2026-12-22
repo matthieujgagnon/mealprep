@@ -78,6 +78,14 @@ describe("limitReached", () => {
   });
 });
 
+describe("the Database page", () => {
+  it("is /admin/database, with or without a trailing slash", () => {
+    expect(adminTabFor("/admin/database")).toBe("database");
+    expect(adminTabFor("/admin/database/")).toBe("database");
+    expect(pathForTab("database")).toBe("/admin/database");
+  });
+});
+
 describe("the Stats page", () => {
   it("is /admin/stats, with or without a trailing slash", () => {
     expect(isStatsAdminPath("/admin/stats")).toBe(true);
@@ -138,7 +146,7 @@ describe("the Feedback inbox's address", () => {
 
 describe("how the inbox reads a stored page and kind", () => {
   it("has a title for each page the app can send, and none for one it doesn't know", () => {
-    for (const page of ["home", "collection", "planner", "makeable", "grocery", "flyers", "inventory", "help", "admin", "feedbackInbox"]) {
+    for (const page of ["home", "collection", "planner", "makeable", "grocery", "flyers", "inventory", "help", "admin", "database", "feedbackInbox"]) {
       expect(t(pageKey(page))).not.toBe(pageKey(page));
     }
     expect(pageKey("somewhere")).toBeNull();

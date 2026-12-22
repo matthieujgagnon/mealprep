@@ -1,28 +1,19 @@
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
-import { t, useLang } from "../i18n/index.js";
-import { formatDate, formatNumber } from "../i18n/format.js";
+import { t } from "../i18n/index.js";
+import { formatDate } from "../i18n/format.js";
 import { dayKind, limitReached, parseAiLimit } from "../lib/admin.js";
-import { gapLines, ingredientGaps } from "../lib/ingredientGaps.js";
-import { getIngredientOverrides, ingredientRows, useIngredientOverridesVersion } from "../lib/ingredientDisplay.js";
-import { cardRows, changedCards, rowName, searchCards } from "../lib/ingredientNameForm.js";
-import { cleanOverride, rowFromOverride } from "../lib/ingredientTable.js";
-import { useRecipeStore } from "../lib/recipeStore.js";
 import { CountPill, Pill } from "./RisoPills.jsx";
-import { IngredientNameForm } from "./IngredientNameForm.jsx";
-import { ToSortCard } from "./ToSort.jsx";
 import { DeleteMemberPopup, MemberMenu, downloadMemberReport } from "./AdminMemberActions.jsx";
 
-// The Admin page (address /admin), for running the beta: Project HQ, the
+// The Admin page (address /admin, "Tools" in the account menu), for running the beta: the
 // Members list, a card that opens Stats (how people use the app, its own page
-// at /admin/stats, components/Stats.jsx), AI usage (the daily limit on reading flyers and receipts, and
-// what each account used today) and Ingredient names (give the names from the recipes
-// that have no translation theirs, and correct any row of the names table, for everyone). Only admins get here from the avatar menu;
-// anyone else who opens the address sees "Not allowed".
+// at /admin/stats, components/Stats.jsx) and AI usage (the daily limit on reading flyers and receipts, and
+// what each account used today). The lists every account shares (ingredient names, flyers to sort,
+// Flipp requests) are on their own page, /admin/database (components/AdminDatabase.jsx).
+// Only admins get here from the avatar menu; anyone else who opens the address sees "Not allowed".
 // That is only what the screen shows: the server checks ADMIN_EMAILS on every
 // /api/admin call and refuses everyone else (server/src/lib/admin.js).
-
-const HQ_URL = "https://claude.ai/artifact/S6zZyugUt88RSg4SXM8V2Y";
 
 // The heading of every admin page (Admin, and the Feedback inbox with its own words).
 export function Heading({ start = t("admin.titleStart"), accent = t("admin.titleAccent") }) {
@@ -215,7 +206,7 @@ function Members({ me, onForbidden }) {
 
 // "✓ Copied" on the button for a moment. If the browser won't copy, nothing
 // changes: the code is also shown selectable on its own line.
-function CopyButton({ text, label }) {
+export function CopyButton({ text, label }) {
   const [copied, setCopied] = useState(false);
   const timer = useRef(null);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -235,203 +226,6 @@ function CopyButton({ text, label }) {
     <button type="button" className="riso-btn small" aria-label={label} onClick={copy}>
       {copied ? t("admin.copied") : t("admin.copy")}
     </button>
-  );
-}
-
-// The ingredient names. The names from the recipes that the names table (ingredientDisplay.txt
-// and Matt's own changes) has no line for yet, each one a tap away from a form to give it its
-// English and French names; a search over every row to correct one (built-in or already changed);
-// and Matt's changes with "Back to built-in". What is saved applies to everyone (lib/nameSaves.js
-// keeps it, the server stores it, lib/ingredientDisplay.js reads it). The prep notes with no
-// translation are only listed, with a Copy button: they are still added in the table file.
-const NAMES_SHOWN = 30;
-const STATUS_TONE = { "built-in": "dash", changed: "blue", added: "green", hidden: "ink" };
-const STATUS_KEY = { "built-in": "builtIn", changed: "changed", added: "added", hidden: "hidden" };
-
-function NameList({ entries, label }) {
-  return (
-    <ul className="riso-admin-namelist" aria-label={label}>
-      {entries.map((entry) => (
-        <li key={entry.name}>
-          <span className="riso-admin-name">{entry.name}</span>
-          <span className="riso-admin-name-uses">{t("admin.names.usedIn", { count: entry.recipes })}</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-// One row of the table in the search results and in Matt's changes: "garlic clove → gousse d'ail",
-// where it stands, and (for a change of his) who changed it, when, and a way back.
-function NameCard({ card, me, onOpen, onBack }) {
-  const { override } = card;
-  const when = override?.updatedAt ? formatDate(override.updatedAt, { month: "short", day: "numeric" }) : null;
-  const who = override?.updatedBy ? (override.updatedBy === me ? t("admin.names.you") : override.updatedBy) : null;
-  const name = `${rowName(card.row, "en")} → ${rowName(card.row, "fr")}`;
-  return (
-    <li className="riso-admin-namecard" data-status={card.status}>
-      <button type="button" className="riso-admin-namecard-main" onClick={() => onOpen(card)}>
-        <span className="riso-admin-name">{name}</span>
-        <span className="riso-admin-name-end">
-          <Pill size="tag" tone={STATUS_TONE[card.status]}>
-            {t(`admin.names.status.${STATUS_KEY[card.status]}`)}
-          </Pill>
-          <span className="riso-admin-name-go" aria-hidden="true">›</span>
-        </span>
-      </button>
-      {override && (
-        <div className="riso-admin-namecard-meta">
-          {when && (
-            <span className="riso-admin-name-uses">
-              {who ? t("admin.names.changedBy", { who, date: when }) : t("admin.names.changedOn", { date: when })}
-            </span>
-          )}
-          <button type="button" className="riso-btn small" onClick={() => onBack(card)}>
-            {t(card.status === "added" ? "admin.names.form.remove" : "admin.names.form.backToBuiltIn")}
-          </button>
-        </div>
-      )}
-    </li>
-  );
-}
-
-function IngredientNames({ me, names, onToast }) {
-  const { recipes } = useRecipeStore();
-  const changes = useIngredientOverridesVersion();
-  const lang = useLang();
-  const overrides = getIngredientOverrides();
-  const gaps = useMemo(() => ingredientGaps(recipes), [recipes, changes]); // eslint-disable-line react-hooks/exhaustive-deps
-  const cards = useMemo(() => cardRows(ingredientRows, overrides), [overrides]);
-  const [query, setQuery] = useState("");
-  const [open, setOpen] = useState(null); // { gap } or { card } while the form is open
-  const found = useMemo(() => searchCards(cards, query), [cards, query]);
-  const mine = useMemo(() => changedCards(cards), [cards]);
-  const hidden = Math.max(0, gaps.names.length - NAMES_SHOWN);
-  const searching = query.trim() !== "";
-
-  // The name a toast calls the row by: its first spelling in the language shown.
-  const called = (data, fallback) => (data?.hidden ? rowName(fallback.row, lang) : rowName(rowFromOverride(data), lang));
-
-  function save({ data, ref }) {
-    const card = open.card;
-    const { ref: savedRef, before } = names.save(data, ref);
-    setOpen(null);
-    onToast(t(data.hidden ? "admin.names.hiddenToast" : "admin.names.saved", { name: called(data, card) }), () => names.restore(savedRef, before));
-  }
-
-  function hide(card) {
-    const { data } = cleanOverride({ replaces: card.built.key, hidden: true });
-    save({ data, ref: card.ref });
-  }
-
-  function back(card) {
-    const before = names.remove(card.ref);
-    setOpen(null);
-    if (!before) return;
-    onToast(t(card.status === "added" ? "admin.names.removedToast" : "admin.names.backToast", { name: rowName(card.status === "hidden" ? card.built : card.row, lang) }), () =>
-      names.restore(card.ref, before)
-    );
-  }
-
-  return (
-    <section className="riso-admin-card riso-admin-names" aria-labelledby="admin-names-title">
-      <div className="riso-admin-card-head">
-        <h2 id="admin-names-title" className="riso-admin-card-title">
-          {t("admin.names.title")}
-        </h2>
-        {gaps.names.length > 0 && <CountPill count={gaps.names.length} tone="pink" aria-hidden="true" />}
-      </div>
-      <p className="riso-admin-card-text">{t("admin.names.intro")}</p>
-
-      <input
-        type="search"
-        className="riso-admin-namesearch"
-        value={query}
-        placeholder={t("admin.names.searchPlaceholder")}
-        aria-label={t("admin.names.searchLabel")}
-        autoComplete="off"
-        onChange={(e) => setQuery(e.target.value)}
-      />
-
-      {searching ? (
-        found.length > 0 ? (
-          <ul className="riso-admin-namelist" aria-label={t("admin.names.resultsLabel")}>
-            {found.map((card) => (
-              <NameCard key={card.ref} card={card} me={me} onOpen={(c) => setOpen({ card: c })} onBack={back} />
-            ))}
-          </ul>
-        ) : (
-          <p className="riso-admin-status">{t("admin.names.noMatch", { query: query.trim() })}</p>
-        )
-      ) : (
-        <>
-          {gaps.total === 0 ? (
-            <p className="riso-admin-status">{t("admin.names.noRecipes")}</p>
-          ) : gaps.names.length === 0 && gaps.notes.length === 0 ? (
-            <p className="riso-admin-status">{t("admin.names.none")}</p>
-          ) : (
-            <>
-              {gaps.names.length > 0 && (
-                <>
-                  <p className="riso-admin-status">{t("admin.names.summary", { count: gaps.names.length, total: gaps.total })}</p>
-                  <ul className="riso-admin-namelist" aria-label={t("admin.names.listLabel")}>
-                    {gaps.names.slice(0, NAMES_SHOWN).map((entry) => (
-                      <li key={entry.name}>
-                        <button
-                          type="button"
-                          className="riso-admin-namecard-main"
-                          aria-label={t("admin.names.nameIt", { name: entry.name })}
-                          onClick={() => setOpen({ gap: entry })}
-                        >
-                          <span className="riso-admin-name">{entry.name}</span>
-                          <span className="riso-admin-name-end">
-                            <span className="riso-admin-name-uses">{t("admin.names.usedIn", { count: entry.recipes })}</span>
-                            <span className="riso-admin-name-go" aria-hidden="true">›</span>
-                          </span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                  {hidden > 0 && <p className="riso-admin-status">{t("admin.names.more", { count: hidden })}</p>}
-                </>
-              )}
-              {gaps.notes.length > 0 && (
-                <>
-                  <p className="riso-admin-status">{t("admin.names.notesSummary", { count: gaps.notes.length })}</p>
-                  <NameList entries={gaps.notes.slice(0, NAMES_SHOWN)} label={t("admin.names.notesLabel")} />
-                  <div>
-                    <CopyButton text={gapLines({ names: [], notes: gaps.notes })} label={t("admin.names.copyAria")} />
-                  </div>
-                </>
-              )}
-            </>
-          )}
-
-          <h3 className="riso-admin-subtitle">{t("admin.names.changesTitle")}</h3>
-          {mine.length > 0 ? (
-            <ul className="riso-admin-namelist" aria-label={t("admin.names.changesLabel")}>
-              {mine.map((card) => (
-                <NameCard key={card.ref} card={card} me={me} onOpen={(c) => setOpen({ card: c })} onBack={back} />
-              ))}
-            </ul>
-          ) : (
-            <p className="riso-admin-status">{t("admin.names.changesNone")}</p>
-          )}
-        </>
-      )}
-
-      {open && (
-        <IngredientNameForm
-          gap={open.gap}
-          card={open.card}
-          overrides={overrides}
-          onSave={save}
-          onBack={() => back(open.card)}
-          onHide={() => hide(open.card)}
-          onClose={() => setOpen(null)}
-        />
-      )}
-    </section>
   );
 }
 
@@ -578,158 +372,9 @@ function AiUsage({ me, onForbidden }) {
   );
 }
 
-// How many requests the app sends Flipp, week by week (Thursday to
-// Thursday), the latest imports and store-picker lists, and whether Flipp
-// is paused because it refused us (server/src/lib/flippLog.js, flippPause.js).
-function FlippTracker({ onForbidden }) {
-  const [data, setData] = useState(null);
-  const [error, setError] = useState(false);
-  const [resuming, setResuming] = useState(false);
-
-  function load() {
-    setError(false);
-    api
-      .adminFlipp()
-      .then(setData)
-      .catch((err) => {
-        if (err.status === 403) onForbidden();
-        else setError(true);
-      });
-  }
-  useEffect(load, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  async function resume() {
-    setResuming(true);
-    try {
-      setData(await api.adminFlippResume());
-    } catch (err) {
-      if (err.status === 403) onForbidden();
-      else setError(true);
-    } finally {
-      setResuming(false);
-    }
-  }
-
-  const weeks = data?.weeks || [];
-  // The warning signs (server/src/lib/flippAlerts.js); "refused" is the pause box below.
-  const warnings = (data?.warnings || []).filter((w) => w.code !== "refused");
-  const thisWeek = weeks.at(-1);
-  const lastWeek = weeks.at(-2);
-  const top = Math.max(1, ...weeks.map((w) => w.calls));
-  const number = (n) => formatNumber(n);
-  const result = (r) => {
-    if (r.status) return t("admin.flipp.refused", { status: r.status });
-    if (!r.ok) return t("admin.flipp.someFailed");
-    if (r.kind === "stores") return t("admin.flipp.storeList");
-    if (!r.itemPages) return t("admin.flipp.alreadySaved");
-    return t("admin.flipp.pages", { pages: number(r.itemPages), reused: number(r.reused) });
-  };
-
-  return (
-    <section className="riso-admin-card riso-admin-flipp" aria-labelledby="admin-flipp-title">
-      <div className="riso-admin-card-head">
-        <h2 id="admin-flipp-title" className="riso-admin-card-title">
-          {t("admin.flipp.title")}
-        </h2>
-        {data &&
-          (data.pause ? (
-            <Pill size="tag" tone="pink">
-              {t("admin.flipp.paused")}
-            </Pill>
-          ) : warnings.some((w) => w.level === "alert") ? (
-            <Pill size="tag" tone="pink">
-              {t("admin.flipp.needsLook")}
-            </Pill>
-          ) : warnings.length ? (
-            <Pill size="tag" tone="yellow">
-              {t("admin.flipp.watch")}
-            </Pill>
-          ) : (
-            <Pill size="tag" tone="green">
-              {t("admin.flipp.running")}
-            </Pill>
-          ))}
-      </div>
-      <p className="riso-admin-card-text">{t("admin.flipp.intro")}</p>
-      {error ? (
-        <p className="riso-admin-status">
-          {t("admin.flipp.error")}{" "}
-          <button type="button" className="riso-btn small" onClick={load}>
-            {t("app.tryAgain")}
-          </button>
-        </p>
-      ) : !data ? (
-        <p className="riso-admin-status">{t("admin.flipp.loading")}</p>
-      ) : (
-        <>
-          {data.pause && (
-            <div className="riso-admin-flipp-pause" role="status">
-              <p>
-                {t("admin.flipp.pausedText", {
-                  status: data.pause.status ?? "?",
-                  until: formatDate(data.pause.until, { weekday: "long", month: "long", day: "numeric" }),
-                })}
-              </p>
-              <button type="button" className="riso-btn small" onClick={resume} disabled={resuming}>
-                {t("admin.flipp.resume")}
-              </button>
-            </div>
-          )}
-          {warnings.map((w) => (
-            <p key={w.code} className={`riso-admin-flipp-warn ${w.level}`} role="status">
-              {t(`admin.flipp.warn.${w.code}`, Object.fromEntries(Object.entries(w.vars).map(([k, v]) => [k, typeof v === "number" ? number(v) : v])))}
-            </p>
-          ))}
-          <p className="riso-admin-hint">{t(data.emails ? "admin.flipp.emailOn" : "admin.flipp.emailOff")}</p>
-          <div className="riso-admin-flipp-totals">
-            <div>
-              <span className="riso-admin-flipp-big">{number(thisWeek?.calls || 0)}</span>
-              <span className="riso-admin-flipp-label">{t("admin.flipp.thisWeek")}</span>
-            </div>
-            <div>
-              <span className="riso-admin-flipp-big soft">{number(lastWeek?.calls || 0)}</span>
-              <span className="riso-admin-flipp-label">{t("admin.flipp.lastWeek")}</span>
-            </div>
-          </div>
-          <h3 className="riso-admin-subtitle">{t("admin.flipp.weeksTitle")}</h3>
-          <ol className="riso-stats-bars">
-            {weeks.map((w) => (
-              <li key={w.start} className="riso-stats-bar-row">
-                <span className="riso-stats-bar-label">{formatDate(w.start, { month: "short", day: "numeric" })}</span>
-                <span className="riso-stats-bar" aria-hidden="true">
-                  <span className={`riso-stats-bar-fill${w.refused ? "" : " blue"}`} style={{ width: `${Math.round((w.calls / top) * 100)}%` }} />
-                </span>
-                <span className="riso-stats-bar-value">{number(w.calls)}</span>
-              </li>
-            ))}
-          </ol>
-          <h3 className="riso-admin-subtitle">{t("admin.flipp.recentTitle")}</h3>
-          {data.recent.length === 0 ? (
-            <p className="riso-admin-card-text">{t("admin.flipp.none")}</p>
-          ) : (
-            <ol className="riso-admin-flipp-list">
-              {data.recent.map((r) => (
-                <li key={`${r.at}-${r.kind}-${r.postalCode}`} className={r.status ? "refused" : undefined}>
-                  <span className="riso-admin-flipp-when">
-                    {formatDate(r.at, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
-                  </span>
-                  <span className="riso-admin-flipp-area">{r.postalCode}</span>
-                  <span className="riso-admin-flipp-result">{result(r)}</span>
-                  <span className="riso-admin-flipp-calls">{t("admin.flipp.calls", { count: r.calls, n: number(r.calls) })}</span>
-                </li>
-              ))}
-            </ol>
-          )}
-        </>
-      )}
-    </section>
-  );
-}
-
-export function Admin({ user, onHome, onOpenStats, names, onToast }) {
+export function Admin({ user, onHome, onOpenStats }) {
   // Turns to "Not allowed" if the server refuses, whatever this page was told.
   const [forbidden, setForbidden] = useState(false);
-  const forbid = useCallback(() => setForbidden(true), []);
   if (!user.isAdmin || forbidden) return <NotAllowed onHome={onHome} />;
 
   return (
@@ -739,23 +384,8 @@ export function Admin({ user, onHome, onOpenStats, names, onToast }) {
       <div className="riso-admin-grid">
         <div className="riso-admin-col">
           <Members me={user.email} onForbidden={() => setForbidden(true)} />
-          <AiUsage me={user.email} onForbidden={() => setForbidden(true)} />
-          <IngredientNames me={user.email} names={names} onToast={onToast} />
         </div>
         <div className="riso-admin-col">
-          <ToSortCard onForbidden={forbid} />
-          <FlippTracker onForbidden={forbid} />
-          <section className="riso-admin-card riso-admin-hq" aria-labelledby="admin-hq-title">
-            <div className="riso-eyebrow on-accent">{t("admin.hq.eyebrow")}</div>
-            <h2 id="admin-hq-title" className="riso-admin-card-title">
-              {t("admin.hq.title")}
-            </h2>
-            <p className="riso-admin-card-text">{t("admin.hq.text")}</p>
-            <a className="riso-btn hot" href={HQ_URL} target="_blank" rel="noopener noreferrer">
-              {t("admin.hq.open")}
-              <span aria-hidden="true">↗</span>
-            </a>
-          </section>
           <section className="riso-admin-card riso-admin-stats-link" aria-labelledby="admin-stats-title">
             <h2 id="admin-stats-title" className="riso-admin-card-title">
               {t("admin.stats.title")}
@@ -765,6 +395,7 @@ export function Admin({ user, onHome, onOpenStats, names, onToast }) {
               {t("admin.stats.open")}
             </button>
           </section>
+          <AiUsage me={user.email} onForbidden={() => setForbidden(true)} />
         </div>
       </div>
     </div>

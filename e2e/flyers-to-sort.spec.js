@@ -43,7 +43,8 @@ test("an admin sorts a choice tile and fixes a size range, and Flyers shows the 
   await page.fill('input[type="password"]', PASSWORD);
   await page.locator('input[type="password"]').press("Enter");
   await expect(page.locator(".app-header")).toBeVisible();
-  await page.goto("/admin");
+  await page.goto("/admin/database");
+  await page.getByRole("button", { name: /Flyers to sort/ }).click();
 
   const card = page.locator(".riso-tosort-card");
   await expect(card.getByRole("heading", { name: "Flyers to sort" })).toBeVisible();
@@ -68,7 +69,7 @@ test("an admin sorts a choice tile and fixes a size range, and Flyers shows the 
 
   await expect(popup.getByRole("heading", { name: "All done" })).toBeVisible();
   await expect(popup).toContainText("2 sorted, 0 skipped");
-  await popup.getByRole("button", { name: "Back to Admin" }).click();
+  await popup.getByRole("button", { name: "Back to Database" }).click();
   await expect(card).toContainText("Nothing to sort this week");
 
   const saved = await prisma.productMatch.findMany({ where: { OR: [{ name: { contains: "superfries" } }, { name: { contains: "miracle whip" } }] } });

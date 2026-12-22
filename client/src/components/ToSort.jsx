@@ -27,8 +27,8 @@ function sizeOf(label, lang) {
   return label?.size?.[lang] || label?.size?.en || "";
 }
 
-// The Admin card: how many lines wait, and Start.
-export function ToSortCard({ onForbidden }) {
+// The card on Admin's Database page: how many lines wait, and Start. `onCount` hears the count once it is known.
+export function ToSortCard({ onForbidden, onCount }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState(false);
   const [open, setOpen] = useState(false);
@@ -43,6 +43,9 @@ export function ToSortCard({ onForbidden }) {
   useEffect(load, [load]);
 
   const count = data?.items.length ?? 0;
+  useEffect(() => {
+    if (data) onCount?.(data.items.length);
+  }, [data, onCount]);
   return (
     <section className="riso-admin-card riso-tosort-card" aria-labelledby="admin-tosort-title">
       <div className="riso-admin-card-head">

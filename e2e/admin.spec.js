@@ -11,7 +11,6 @@ const prisma = new PrismaClient();
 const ADMIN = "e2e-admin@example.com";
 const UNCLAIMED = "e2e-unclaimed@example.com";
 const PASSWORD = "adminpass123";
-const HQ = "https://claude.ai/artifact/S6zZyugUt88RSg4SXM8V2Y";
 
 test.describe.configure({ mode: "serial" });
 
@@ -50,7 +49,7 @@ test.afterAll(async () => {
 test.describe("on a computer, in English", () => {
   test.use({ viewport: { width: 1280, height: 900 }, locale: "en-CA" });
 
-  test("an admin finds Admin in the avatar menu: HQ, Members, Stats and AI usage", async ({ page, context }) => {
+  test("an admin finds Admin in the avatar menu: Members, Stats and AI usage", async ({ page }) => {
     await adminAccount("en");
     // The server stamps the sign-up day, and "Today" is that day on the browser's clock: a browser frozen by E2E_NOW
     // on another day would read it as a date.
@@ -68,15 +67,6 @@ test.describe("on a computer, in English", () => {
     await (await accountButton(page, "Tools")).click();
     await expect(page).toHaveURL(/\/admin$/);
     await expect(page.getByRole("heading", { name: "Behind the counter." })).toBeVisible();
-
-    // Project HQ opens in a new tab.
-    const hq = page.getByRole("link", { name: /Open HQ/ });
-    await expect(hq).toHaveAttribute("href", HQ);
-    await expect(hq).toHaveAttribute("target", "_blank");
-    await context.route("https://claude.ai/**", (route) => route.fulfill({ contentType: "text/html", body: "<title>HQ</title>" }));
-    const [popup] = await Promise.all([page.waitForEvent("popup"), hq.click()]);
-    await expect(popup).toHaveURL(HQ);
-    await popup.close();
 
     // Members: email, signup date and last active, and a Reset link button
     // (e2e/admin-reset-link.spec.js goes through it).
@@ -100,6 +90,46 @@ test.describe("on a computer, in English", () => {
     await expect(page.locator(".riso-admin")).toHaveCount(0);
   });
 
+  test("the Database tile opens the shared lists, one at a time, and the whole menu fits a laptop window", async ({ page }) => {
+    await adminAccount("en");
+    await page.setViewportSize({ width: 1440, height: 800 });
+    await page.goto("/");
+    await logIn(page, ADMIN, PASSWORD);
+
+    const tile = await accountButton(page, "Database");
+    const menu = page.locator(".app-header-avatar-menu");
+    await expect(menu.getByRole("button", { name: "Log out" })).toBeInViewport({ ratio: 1 });
+    expect(await menu.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+    // In a very short window it scrolls inside instead of running off the screen.
+    await page.setViewportSize({ width: 1440, height: 500 });
+    const box = await menu.boundingBox();
+    expect(box.y + box.height).toBeLessThanOrEqual(500);
+    await menu.getByRole("button", { name: "Log out" }).scrollIntoViewIfNeeded();
+    await expect(menu.getByRole("button", { name: "Log out" })).toBeInViewport({ ratio: 1 });
+    await page.setViewportSize({ width: 1440, height: 800 });
+
+    await tile.click();
+    await expect(page).toHaveURL(/\/admin\/database$/);
+    await expect(page.getByRole("heading", { name: "The app's database." })).toBeVisible();
+    const boxes = page.getByRole("group", { name: "Pick a list" });
+    const names = page.getByRole("heading", { name: "Ingredient names" });
+    const sort = page.getByRole("heading", { name: "Flyers to sort" });
+    const flipp = page.getByRole("heading", { name: "Flipp requests" });
+    await expect(names).toBeVisible();
+    await expect(sort).toBeHidden();
+    await expect(flipp).toBeHidden();
+    await boxes.getByRole("button", { name: /Flyers to sort/ }).click();
+    await expect(sort).toBeVisible();
+    await expect(names).toBeHidden();
+    await boxes.getByRole("button", { name: /Flipp requests/ }).click();
+    await expect(flipp).toBeVisible();
+    await expect(boxes.getByRole("button", { name: /Flipp requests/ })).toHaveAttribute("aria-pressed", "true");
+
+    // The tools moved: Admin has only Members, Stats and AI usage.
+    await page.goto("/admin");
+    await expect(page.locator(".riso-admin-card h2")).toHaveText(["Members", "Stats", "AI usage"]);
+  });
+
   test("a member sees no Admin link, gets Not allowed at /admin, and the server refuses them", async ({ page, playwright }) => {
     await signUp(page, uniqueEmail("admin-member"));
     await expect(page.locator(".tab.active")).toBeVisible();
@@ -109,6 +139,10 @@ test.describe("on a computer, in English", () => {
     await page.goto("/admin");
     await expect(page.getByRole("heading", { name: "Not allowed." })).toBeVisible();
     await expect(page.locator(".riso-admin-table")).toHaveCount(0);
+
+    await page.goto("/admin/database");
+    await expect(page.getByRole("heading", { name: "Not allowed." })).toBeVisible();
+    await expect(page.locator(".riso-admin-db")).toHaveCount(0);
 
     // The server checks for itself: 403 for a member on any /admin route...
     expect((await page.request.get("/api/admin/members")).status()).toBe(403);
@@ -146,7 +180,6 @@ test.describe("on a phone, in French", () => {
     await (await accountButton(page, "Outils")).click();
     await expect(page).toHaveURL(/\/admin$/);
     await expect(page.getByRole("heading", { name: "Derrière le comptoir." })).toBeVisible();
-    await expect(page.getByRole("link", { name: /Ouvrir le QG/ })).toHaveAttribute("target", "_blank");
     await expect(page.getByRole("heading", { name: "Membres" })).toBeVisible();
     await expect(page.locator(".riso-admin-members .riso-admin-table tbody tr", { hasText: ADMIN }).getByText("Vous", { exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Statistiques" })).toBeVisible();

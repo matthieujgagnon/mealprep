@@ -1,3 +1,4 @@
+import { openFolds } from "./admin-fit.js";
 import { expect, specNow, test, thisMonday, todayIndex } from "./spec-clock.js";
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
@@ -320,7 +321,7 @@ test.describe("the admin's list of names with no translation yet", () => {
     await expect(page.locator(".tab.active")).toHaveText("Home");
     await page.request.post("/api/recipes", { data: RECIPE });
     await page.request.post("/api/recipes", { data: { ...RECIPE, title: "Biryani again", ingredients: [{ name: "biryani masala" }, { name: "Pâte de piment fort" }, { name: "onions", notes: "cut like a pro" }] } });
-    await page.goto("/admin");
+    await page.goto("/admin/database");
 
     const card = page.locator(".riso-admin-names");
     await expect(card.getByRole("heading", { name: "Ingredient names" })).toBeVisible();
@@ -333,6 +334,7 @@ test.describe("the admin's list of names with no translation yet", () => {
 
     // A prep note the table does not know is listed too, and Copy gives its line for the table file
     // (names are filled in on this page: see e2e/ingredient-name-edits.spec.js).
+    await openFolds(page);
     await expect(card.getByRole("list", { name: "Prep notes with no translation" }).locator("li")).toContainText("cut like a pro");
     const copy = card.getByRole("button", { name: "Copy the prep notes as lines of the names table" });
     await copy.click();
@@ -346,7 +348,7 @@ test.describe("the admin's list of names with no translation yet", () => {
 
   test("a tester does not see the list", async ({ page }) => {
     await signUp(page, { fr: false });
-    await page.goto("/admin");
+    await page.goto("/admin/database");
     await expect(page.locator(".riso-admin-names")).toHaveCount(0);
   });
 });

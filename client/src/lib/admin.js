@@ -1,10 +1,11 @@
 // Plain logic for the Admin page (components/Admin.jsx).
 
 // The Admin pages are the only pages with their own address: Admin, and the
-// Feedback inbox and Stats under it. A trailing slash is the same page.
+// Database page, the Feedback inbox and Stats under it. A trailing slash is the same page.
 export const ADMIN_PATH = "/admin";
 export const FEEDBACK_ADMIN_PATH = "/admin/feedback";
 export const STATS_ADMIN_PATH = "/admin/stats";
+export const DATABASE_ADMIN_PATH = "/admin/database";
 
 const trimmed = (pathname) => String(pathname || "").replace(/\/+$/, "");
 
@@ -20,21 +21,27 @@ export function isStatsAdminPath(pathname) {
   return trimmed(pathname) === STATS_ADMIN_PATH;
 }
 
-// The tab an address opens: "admin", "feedbackInbox", "stats" or null for any other.
+export function isDatabaseAdminPath(pathname) {
+  return trimmed(pathname) === DATABASE_ADMIN_PATH;
+}
+
+// The tab an address opens: "admin", "database", "feedbackInbox", "stats" or null for any other.
 export function adminTabFor(pathname) {
   if (isAdminPath(pathname)) return "admin";
   if (isFeedbackAdminPath(pathname)) return "feedbackInbox";
   if (isStatsAdminPath(pathname)) return "stats";
+  if (isDatabaseAdminPath(pathname)) return "database";
   return null;
 }
 
-export const ADMIN_TABS = ["admin", "feedbackInbox", "stats"];
+export const ADMIN_TABS = ["admin", "database", "feedbackInbox", "stats"];
 
-// The address a tab lives at: "/admin", "/admin/feedback", "/admin/stats" or "/" for the rest.
+// The address a tab lives at: "/admin", "/admin/database", "/admin/feedback", "/admin/stats" or "/" for the rest.
 export function pathForTab(tab) {
   if (tab === "admin") return ADMIN_PATH;
   if (tab === "feedbackInbox") return FEEDBACK_ADMIN_PATH;
   if (tab === "stats") return STATS_ADMIN_PATH;
+  if (tab === "database") return DATABASE_ADMIN_PATH;
   return "/";
 }
 
@@ -54,6 +61,7 @@ const PAGE_KEYS = {
   admin: "same.admin",
   feedbackInbox: "admin.feedback.title",
   stats: "admin.stats.title",
+  database: "app.menu.adminDatabase",
 };
 export const pageKey = (page) => PAGE_KEYS[page] || null;
 
