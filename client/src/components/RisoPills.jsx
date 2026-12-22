@@ -10,7 +10,7 @@ import { isStorage } from "../lib/shelves.js";
 //   <Pill>            the base. Props: size ("mini" 15px, "tag" 22px, "fact" 26px, "chip" 32px,
 //                     "badge" round count), tone (yellow, pink, hot, green, blue,
 //                     ink, canvas, dash; none = paper), sticker (tilted),
-//                     selected (light blue fill + small blue shadow), outlineBlue.
+//                     selected (ink), outlineBlue.
 //                     With onClick it is a <button>; with `selected` set it also
 //                     reports aria-pressed.
 //   <TimePill>        plain, "⏱ 40 min" or "6 h". With `serves`, "⏱ 40 min | Serves 4"
@@ -47,9 +47,9 @@ import { isStorage } from "../lib/shelves.js";
 //                     card's edge; upright in a line of text or chips). Where it sits is the
 //                     caller's CSS class (`className`), never a second tag.
 //
-// Colour roles: pink = when (planned, expiring), yellow = a measure or something
-// to buy, green = good (ready, on sale, in stock), blue = the main action or
-// what is selected. Every pill has a black outline, thinner on the small ones.
+// Colour roles, one job each (the design system, Dec 2026): blue = Inventory, green = the
+// grocery list, yellow = deals, pink = hurry (today, expiring), ink = what is selected.
+// No job, no colour (time, servings, meal type). The tilted sticker stays yellow. Every pill has a black outline, thinner on the small ones.
 
 export function Pill({
   size = "tag",

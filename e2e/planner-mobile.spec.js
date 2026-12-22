@@ -71,6 +71,7 @@ const center = async (locator) => {
 
 const INK = "rgb(22, 24, 31)";
 const BLUE = "rgb(35, 35, 255)";
+const PAPER = "rgb(255, 253, 248)";
 const YELLOW = "rgb(255, 225, 77)";
 const PINK = "rgb(255, 72, 176)";
 
@@ -202,8 +203,8 @@ test("an empty slot's card opens under its row and pushes the rows down; Nothing
   await expect(page.locator(".pmb-cell.selected")).toHaveCSS("outline-color", BLUE);
   await expect(card.locator(".pmi-notch")).toBeVisible();
   // The tiles use the desktop's colours.
-  await expect(card.getByRole("button", { name: "Recipe" })).toHaveCSS("background-color", BLUE);
-  await expect(card.getByRole("button", { name: "Note" })).toHaveCSS("background-color", YELLOW);
+  await expect(card.getByRole("button", { name: "Recipe" })).toHaveCSS("background-color", INK);
+  await expect(card.getByRole("button", { name: "Note" })).toHaveCSS("background-color", PAPER);
 
   // Nothing planned: the first tap turns the tile ink with a pink shadow and says ✓ Confirm; nothing is saved yet.
   const blank = card.locator(".riso-slotcard-btn.blank");
@@ -283,9 +284,9 @@ test("a planned meal's card: the status steps plain -> leftovers -> already have
   const card = page.getByRole("dialog", { name: "Roast chicken" });
   await expect(card).toBeVisible();
   await expect(card.locator(".pmi-name")).toHaveText("Roast chicken");
-  await expect(card.getByRole("button", { name: "Cook", exact: true })).toHaveCSS("background-color", BLUE);
+  await expect(card.getByRole("button", { name: "Cook", exact: true })).toHaveCSS("background-color", INK);
   // The same buttons as a computer's card: Cook blue beside I cooked this yellow, then two quiet links.
-  await expect(card.getByRole("button", { name: "I cooked Roast chicken" })).toHaveCSS("background-color", YELLOW);
+  await expect(card.getByRole("button", { name: "I cooked Roast chicken" })).toHaveCSS("background-color", PAPER);
   await expect(card.getByRole("button", { name: "Use as a base" })).toHaveClass(/riso-plannedcard-link/);
   await expect(card.getByRole("button", { name: "Replace" })).toHaveClass(/riso-plannedcard-link/);
 
@@ -534,7 +535,7 @@ test("the date pill opens the calendar panel: three dashes a day, a tapped day s
   expect(pillBox.y).toBeGreaterThan(titleBox.y + titleBox.height - 2);
   await pill.click();
   await expect(pill).toHaveClass(/open/);
-  await expect(pill).toHaveCSS("background-color", BLUE);
+  await expect(pill).toHaveCSS("background-color", INK);
   const calendar = page.getByRole("dialog", { name: "Choose a week" });
   await expect(calendar).toBeVisible();
   // A panel from under the controls to the bottom, 14px from each side.

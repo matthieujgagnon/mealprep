@@ -4146,17 +4146,17 @@ input[type="date"].planner-week-picker {
      .size-mini 15px   the line of a tile or row (« Congél. »)
      .size-badge 26px  a round count
      .sticker          tilted -3deg, for a label laid on an edge or photo
-     .tone-yellow      a measure or something to deal with: time, to buy, leftovers
-     .tone-pink        when: planned day, expiring soon (light pink; black text)
+     .tone-yellow      a deal; the tilted sticker
+     .tone-pink        hurry: expiring soon (light pink; black text)
      .tone-hot         today (vivid pink)
-     .tone-green       all good: ready, nothing to buy, on sale, in stock
-     .tone-blue        the main action or choice (white text)
+     .tone-green       the grocery list: to buy, nothing to buy
+     .tone-blue        Inventory (white text)
      .tone-ink         what you picked (paper text)
      .tone-canvas      meal type
      .tone-dash        a secondary action (dashed outline)
-     .is-selected      light blue fill and a small blue shadow
-   Colour roles: pink = when, yellow = measure / to buy, green = good, blue =
-   action / selected. Black text on yellow, pink and green. */
+     .is-selected      ink fill
+   Colour roles: blue = Inventory, green = grocery list, yellow = deals, pink =
+   hurry, ink = selected. Black text on yellow, pink and green. */
 .riso-pill {
   display: inline-flex;
   align-items: center;
@@ -25559,7 +25559,7 @@ span.riso-deal-detail-list {
 }
 
 .fnd-sec-count.few {
-  background: var(--riso-green);
+  background: var(--riso-yellow);
 }
 
 .fnd-sec-rule {
