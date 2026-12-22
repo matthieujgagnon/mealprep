@@ -5,10 +5,11 @@ export const en = {
     account: "Account",
     logOut: "Log out",
     help: "Help",
-    // The account menu's admin box (only an admin sees it) and its three tiles.
+    // The account menu's admin box (only an admin sees it) and its four tiles.
     menu: {
       adminHeading: "Admin · only you see this",
       adminTools: "Tools",
+      adminDatabase: "Database",
       adminInbox: "Inbox",
       adminStats: "Stats",
     },
@@ -152,7 +153,7 @@ export const en = {
       saveError: "Couldn't save that answer. Try again.",
       finished: "All done",
       finishedText: "{done} sorted, {skipped} skipped. Skipped lines still show in Flyers with the app's best guess.",
-      close: "Back to Admin",
+      close: "Back to Database",
       kinds: {
         "fish-canned": "Canned fish",
         shellfish: "Shellfish",
@@ -231,12 +232,6 @@ export const en = {
       screenshot: "Screenshot",
       screenshotOpen: "Open the screenshot from {email} full size",
     },
-    hq: {
-      eyebrow: "PROJECT HQ",
-      title: "Your project tracker.",
-      text: "Tickets, plans and what comes next. Opens in a new tab.",
-      open: "Open HQ",
-    },
     members: {
       title: "Members",
       intro: "Every account: its email, when it signed up and when it last used the app. The ⋯ menu makes a reset link for someone who forgot their password, and answers privacy requests (Law 25): download everything the app keeps about someone, or delete their account.",
@@ -291,17 +286,33 @@ export const en = {
         account: "Their account and sign-ins",
       },
     },
+    database: {
+      titleStart: "The app's",
+      titleAccent: "database.",
+      intro: "The lists every account shares. What you change here changes for everyone.",
+      boxesLabel: "Pick a list",
+      names: "French and English names for the foods in recipes.",
+      toSort: "Flyer lines the app wasn't sure about.",
+      flipp: "Where the flyers come from, and if it works.",
+      toDo: { one: "{count} to do", other: "{count} to do" },
+      allDone: "All done",
+    },
     names: {
       title: "Ingredient names",
-      intro: "Recipes show their ingredients in the language picked (FR | EN) when the name is in the names table. Tap a name below to give it its English and French names, or search for one to correct. What you save applies to everyone at once. It changes the words shown and also what counts as “I have it”: a French name you give here is read as its English one, in every language.",
-      summary: { one: "{count} of {total} ingredient names has no translation yet.", other: "{count} of {total} ingredient names have no translation yet." },
+      why: "Without a translation, someone using the app in French sees English words in their recipes.",
+      becomes: "becomes",
+      everyone: "What you save changes for everyone at once, and helps the app see that you already have the food.",
+      done: "{done} of {total} done",
+      left: { one: "{count} left, most used first", other: "{count} left, most used first" },
+      translate: "Translate",
+      showMore: { one: "Show {count} more", other: "Show {count} more" },
+      notesTitle: "Prep notes to translate",
+      notesText: "Words like “finely chopped”. They can't be translated here yet: copy them and paste them in a Claude thread.",
       none: "Every ingredient name in your recipes has a translation.",
       noRecipes: "No ingredients to check yet.",
       listLabel: "Ingredient names with no translation",
       usedIn: { one: "{count} recipe", other: "{count} recipes" },
-      more: "and {count} more once you've done these",
-      nameIt: "Name “{name}”",
-      notesSummary: { one: "{count} prep note isn't translated yet. These are still added in the table file.", other: "{count} prep notes aren't translated yet. These are still added in the table file." },
+      nameIt: "Translate “{name}”",
       notesLabel: "Prep notes with no translation",
       copyAria: "Copy the prep notes as lines of the names table",
       searchLabel: "Find an ingredient to correct",
@@ -550,6 +561,9 @@ export const en = {
     },
   },
   same: {
+    // One ingredient before and after its French name is given (Admin → Database, Ingredient names).
+    nameBefore: "Cheddar cheese",
+    nameAfter: "Fromage cheddar",
     // A step timer's length on the recipe card ("20 min", "1 h 30 min") and a photo count ("1 / 3").
     durMin: "{m} min",
     durH: "{h} h",
@@ -1147,7 +1161,6 @@ export const en = {
   profilePhoto: {
     add: "Add a photo",
     change: "Change photo",
-    hint: "Your friends and family see it instead of your letter.",
     title: "Your photo",
     take: "Take a photo",
     choose: "Choose a photo",

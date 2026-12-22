@@ -13435,14 +13435,19 @@ button.riso-deal-detail-other:focus-visible {
   right: 0;
   top: 44px;
   z-index: 60;
-  width: 280px;
+  width: 260px;
   max-width: calc(100vw - 32px);
+  /* Never past the bottom of the window (the header above it is about 70px): a short one scrolls inside. */
+  max-height: calc(100vh - 84px);
+  max-height: calc(100dvh - 84px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   box-sizing: border-box;
   background: var(--riso-surface);
   border: 2px solid var(--riso-ink);
   border-radius: 16px;
   box-shadow: var(--riso-shadow);
-  padding: 12px 10px 10px;
+  padding: 10px 8px 6px;
   display: flex;
   flex-direction: column;
 }
@@ -13455,27 +13460,31 @@ button.riso-deal-detail-other:focus-visible {
   white-space: nowrap;
 }
 
-/* The menu's top: your photo (or letter) in a big circle with a camera badge, your name, and
-   Add a photo / Change photo (components/ProfilePhotoSheet.jsx). */
+/* The menu's top: your photo (or letter) in a circle with a camera badge, and beside it your name
+   and Add a photo / Change photo (components/ProfilePhotoSheet.jsx). */
 .account-menu-who {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  text-align: center;
-  gap: 8px;
-  padding: 4px 10px 12px;
+  gap: 12px;
+  padding: 2px 8px 10px;
   min-width: 0;
+}
+.account-menu-who-words {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
 }
 .account-menu-who .app-header-avatar-name {
   max-width: 100%;
-  font: 800 18px var(--riso-font-display);
+  font: 800 17px/1.2 var(--riso-font-display);
 }
 
 .account-menu-avatar {
   position: relative;
   flex: none;
-  width: 72px;
-  height: 72px;
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
   background: var(--riso-yellow);
   border: 2px solid var(--riso-ink);
@@ -13483,17 +13492,17 @@ button.riso-deal-detail-other:focus-visible {
   display: flex;
   align-items: center;
   justify-content: center;
-  font: 800 30px var(--riso-font-display);
+  font: 800 20px var(--riso-font-display);
   color: var(--riso-ink-fixed);
   padding: 0;
   cursor: pointer;
 }
 .account-menu-camera {
   position: absolute;
-  right: -4px;
-  bottom: -4px;
-  width: 28px;
-  height: 28px;
+  right: -5px;
+  bottom: -5px;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
   background: var(--riso-accent);
   color: var(--riso-on-accent);
@@ -13502,20 +13511,21 @@ button.riso-deal-detail-other:focus-visible {
   display: grid;
   place-items: center;
 }
-.account-menu-photo-btn {
-  min-height: 40px;
-  padding: 0 16px;
-  border-radius: 999px;
-  border: 2px solid var(--riso-ink);
-  background: var(--riso-accent);
-  color: var(--riso-on-accent);
-  font: 600 14px var(--riso-font-body);
-  box-shadow: 2px 2px 0 var(--riso-ink);
-  cursor: pointer;
+.account-menu-camera svg {
+  width: 11px;
+  height: 11px;
 }
-.account-menu-photo-hint {
-  font: 400 12px/1.35 var(--riso-font-body);
-  color: var(--riso-soft);
+.account-menu-photo-btn {
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--riso-accent);
+  font: 600 13px var(--riso-font-body);
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
 }
 
 /* A face's photo (components/ProfileFace.jsx): fills its circle, whatever the circle's size. */
@@ -13626,16 +13636,16 @@ button.riso-deal-detail-other:focus-visible {
 .account-menu-row {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   width: 100%;
-  min-height: 44px;
+  min-height: 34px;
   padding: 0 10px;
   box-sizing: border-box;
   border: 0;
   border-radius: 10px;
   background: transparent;
   color: var(--riso-ink);
-  font: 600 15px/1.2 var(--riso-font-body);
+  font: 600 14px/1.2 var(--riso-font-body);
   text-align: left;
   cursor: pointer;
 }
@@ -13667,10 +13677,10 @@ button.account-menu-row:hover {
   cursor: default;
 }
 
-/* The admin box: only an admin sees it. Three tiles in a row. */
+/* The admin box: only an admin sees it. Four tiles, two by two. */
 .account-menu-admin {
   margin: 6px 0 8px;
-  padding: 10px;
+  padding: 8px;
   border: 2px dashed var(--riso-ink);
   border-radius: 12px;
   background: var(--riso-canvas);
@@ -13688,18 +13698,17 @@ button.account-menu-row:hover {
 
 .account-menu-tiles {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
 }
 
 .account-menu-tile {
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 5px;
-  min-height: 60px;
-  padding: 6px 4px;
+  gap: 7px;
+  min-height: 36px;
+  padding: 4px;
   border: 2px solid var(--riso-ink);
   border-radius: 10px;
   background: var(--riso-surface);
@@ -13716,6 +13725,40 @@ button.account-menu-row:hover {
 .account-menu-tile[aria-current="page"] {
   background: var(--riso-ink);
   color: var(--riso-canvas);
+}
+
+/* A finger needs more room than a mouse: on a phone or a tablet the rows are 44px tall and the tiles 40px. */
+@media (max-width: 767px), (pointer: coarse) {
+  .app-header-avatar-menu {
+    width: 280px;
+  }
+  .account-menu-photo-btn {
+    margin-bottom: -10px;
+  }
+  .account-menu-row,
+  .account-menu-photo-btn {
+    min-height: 44px;
+  }
+  .account-menu-tile {
+    min-height: 40px;
+  }
+  .account-menu-row {
+    font-size: 15px;
+  }
+  .account-menu-who {
+    padding-bottom: 4px;
+  }
+  .account-menu-who-words .app-header-avatar-name {
+    margin-bottom: -8px;
+  }
+}
+
+/* The phone header is shorter, so the menu starts higher. */
+@media (max-width: 767px) {
+  .app-header-avatar-menu {
+    max-height: calc(100vh - 64px);
+    max-height: calc(100dvh - 64px);
+  }
 }
 
 /* FR | EN and the avatar, at the right of the header on a computer too. */
@@ -18486,11 +18529,9 @@ span.riso-deal-detail-list {
   }
 }
 
-/* ---------- Admin: the admin-only page (components/Admin.jsx) ----------
-   Riso v2 like Home and Recipes: the Recipes heading, Help-style cards, a
-   blue Project HQ block like Home's top card, and the shared pills. On a
-   computer Members takes the wide left column and the three small cards
-   stack on the right; on a phone everything is one column, HQ first. */
+/* ---------- Admin pages (components/Admin.jsx, AdminDatabase.jsx) ----------
+   Riso v2: the Recipes heading, cards like Help's and the shared pills. On a
+   computer Admin is two stacks; on a phone everything is one column. */
 
 .riso-admin {
   max-width: 1120px;
@@ -18519,18 +18560,14 @@ span.riso-deal-detail-list {
   align-items: start;
 }
 
-/* Two stacks on a computer: Members and AI usage on the left, Project HQ and
-   the Stats card on the right. On a phone the stacks dissolve and the four cards
+/* Two stacks on a computer: Members on the left, the Stats card and AI usage
+   on the right. On a phone the stacks dissolve and the three cards
    follow each other in one column (see the phone rules below). */
 .riso-admin-col {
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 20px;
-}
-
-.riso-admin-hq {
-  grid-area: hq;
 }
 
 .riso-admin-members {
@@ -18578,27 +18615,6 @@ span.riso-deal-detail-list {
   font-size: 14.5px;
   line-height: 1.5;
   color: var(--riso-soft);
-}
-
-/* Project HQ: the blue block, white text, a pink button. */
-.riso-admin-hq {
-  background: var(--riso-accent);
-  color: var(--riso-on-accent);
-  box-shadow: var(--riso-shadow-card);
-}
-
-.riso-admin-hq .riso-eyebrow {
-  margin: 0;
-}
-
-.riso-admin-hq .riso-admin-card-text {
-  color: rgba(255, 255, 255, 0.88);
-}
-
-.riso-admin-hq .riso-btn {
-  align-self: flex-start;
-  margin-top: 6px;
-  text-decoration: none;
 }
 
 /* A labelled field in an Admin card (Flyers' import settings field), full width. */
@@ -18757,6 +18773,213 @@ span.riso-deal-detail-list {
   gap: 10px;
   flex-wrap: wrap;
   padding-bottom: 6px;
+}
+
+/* A name with no translation: its words, and the Translate button. */
+.riso-admin-namelist li.riso-admin-gap {
+  align-items: center;
+}
+
+.riso-admin-gap-words {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.riso-admin-gap .riso-btn {
+  flex: none;
+}
+
+/* Why the names matter, with one name before and after. */
+.riso-admin-names-why {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--riso-accent-tint);
+}
+
+.riso-admin-names-why p {
+  margin: 0;
+  font-weight: 600;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.riso-admin-names-example {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--riso-soft);
+}
+
+.riso-admin-names-progress {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--riso-soft);
+}
+
+.riso-admin-names-progress .done {
+  font-weight: 600;
+  color: var(--riso-ink);
+}
+
+.riso-admin-names-progress .riso-stats-bar {
+  flex: 1 0 100%;
+}
+
+.riso-admin-namesearch-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+/* Your changes and the prep notes, folded. */
+.riso-admin-folds {
+  margin-top: 6px;
+}
+
+.riso-admin-fold {
+  border-top: 2px dashed var(--riso-dash);
+}
+
+.riso-admin-fold[open] {
+  padding-bottom: 14px;
+}
+
+.riso-admin-fold > * + * {
+  margin-top: 8px;
+}
+
+.riso-admin-fold summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-weight: 600;
+  font-size: 15px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.riso-admin-fold summary::-webkit-details-marker {
+  display: none;
+}
+
+.riso-admin-fold summary::after {
+  content: "+";
+  margin-left: auto;
+  font: 800 22px/1 var(--riso-font-display);
+  color: var(--riso-accent);
+}
+
+.riso-admin-fold[open] summary::after {
+  content: "–";
+}
+
+.riso-admin-fold summary:focus-visible {
+  outline: 3px solid var(--riso-accent);
+  outline-offset: 2px;
+}
+
+/* The Database page (components/AdminDatabase.jsx): three boxes, one tool open under them. */
+.riso-admin-db {
+  max-width: 960px;
+}
+
+.riso-admin-db-boxes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.riso-admin-db-box {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: 28px auto 1fr;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 16px 18px;
+  border: 2px solid var(--riso-ink);
+  border-radius: 18px;
+  background: var(--riso-surface);
+  color: var(--riso-ink);
+  box-shadow: var(--riso-shadow);
+  font-family: var(--riso-font-body);
+  text-align: left;
+  cursor: pointer;
+}
+
+.riso-admin-db-box svg {
+  width: 24px;
+  height: 24px;
+}
+
+.riso-admin-db-box .riso-pill {
+  grid-area: 1 / 2;
+}
+
+.riso-admin-db-box-title {
+  grid-area: 2 / 1 / 3 / -1;
+  font: 800 20px/1.2 var(--riso-font-display);
+}
+
+.riso-admin-db-box-text {
+  grid-area: 3 / 1 / 4 / -1;
+  align-self: start;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.riso-admin-db-box[aria-pressed="true"] {
+  background: var(--riso-ink);
+  color: var(--riso-canvas);
+  box-shadow: none;
+}
+
+.riso-admin-db-box:focus-visible {
+  outline: 3px solid var(--riso-accent);
+  outline-offset: 2px;
+}
+
+/* On a phone each box is one row: icon, name, what waits. */
+@media (max-width: 767px) {
+  .riso-admin-db-boxes {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .riso-admin-db-box {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto;
+    min-height: 52px;
+    padding: 8px 14px;
+    border-radius: 14px;
+  }
+  .riso-admin-db-box svg {
+    width: 20px;
+    height: 20px;
+  }
+  .riso-admin-db-box .riso-pill {
+    grid-area: 1 / 3;
+  }
+  .riso-admin-db-box-title {
+    grid-area: 1 / 2;
+    font-size: 17px;
+  }
+  .riso-admin-db-box-text {
+    display: none;
+  }
 }
 
 /* "Changed by <email> · Oct 26": the one line in the card that holds someone's email. A count beside a
@@ -19008,7 +19231,7 @@ span.riso-deal-detail-list {
 
   .riso-admin-grid {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "hq" "members" "stats" "ai";
+    grid-template-areas: "members" "stats" "ai";
     gap: 16px;
   }
 
@@ -27560,6 +27783,10 @@ span.riso-deal-detail-list {
 
 .riso-stats-bar-fill.blue {
   background: var(--riso-accent);
+}
+
+.riso-stats-bar-fill.green {
+  background: var(--riso-green);
 }
 
 .riso-stats-bar-value {

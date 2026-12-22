@@ -33,6 +33,7 @@ import { ingredientName } from "./lib/ingredientDisplay.js";
 import { coresOnGroceryList, groceryCore, newGroceryItemCount, removedRecipeRows } from "./lib/groceryDedupe.js";
 import { Help } from "./components/Help.jsx";
 import { Admin } from "./components/Admin.jsx";
+import { AdminDatabase } from "./components/AdminDatabase.jsx";
 import { Stats } from "./components/Stats.jsx";
 import { Family } from "./components/Family.jsx";
 import { FeedbackInbox } from "./components/FeedbackInbox.jsx";
@@ -214,9 +215,9 @@ function pageLabel(tab) {
 }
 
 export default function App({ user, onLogout }) {
-  // "home" | "collection" | "planner" | ... | "help", "admin", "feedbackInbox" and
+  // "home" | "collection" | "planner" | ... | "help", "admin", "database", "feedbackInbox" and
   // "stats" (not in the nav: opened from the account area). The admin pages are the
-  // only ones with their own address (/admin, /admin/feedback, /admin/stats), so
+  // only ones with their own address (/admin, /admin/database, /admin/feedback, /admin/stats), so
   // opening that address opens the page.
   // A share link just saved (components/SharePage.jsx) opens on Recipes, where the copy waits.
   const [shareSaved] = useState(() => {
@@ -260,7 +261,7 @@ export default function App({ user, onLogout }) {
       document.removeEventListener("keydown", onKey);
     };
   }, [avatarMenuOpen]);
-  // The address follows the admin pages: /admin, /admin/feedback or /admin/stats
+  // The address follows the admin pages: /admin, /admin/database, /admin/feedback or /admin/stats
   // while one is open, / otherwise. Back and Forward move between them.
   const isAdminTab = (name) => ADMIN_TABS.includes(name);
   useEffect(() => {
@@ -289,7 +290,7 @@ export default function App({ user, onLogout }) {
       standalone: Boolean(window.matchMedia?.("(display-mode: standalone)").matches),
     });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => track("screen_view", tab === "feedbackInbox" || tab === "stats" ? "admin" : tab), [tab]);
+  useEffect(() => track("screen_view", isAdminTab(tab) ? "admin" : tab), [tab]);
   // One rule for where a page starts: whatever changed the page (a header tab, the app name,
   // Back and Forward, a link on another page), the new one opens at its top and Home on its
   // first screen, before it is drawn. A link that opens a page at a given spot (a deal on
@@ -1009,6 +1010,7 @@ export default function App({ user, onLogout }) {
     ...(user.isAdmin
       ? [
           { id: "admin", group: "admin", icon: "sliders", label: t("app.menu.adminTools"), current: tab === "admin", onSelect: () => goToTab("admin") },
+          { id: "database", group: "admin", icon: "box", label: t("app.menu.adminDatabase"), current: tab === "database", onSelect: () => goToTab("database") },
           { id: "feedbackInbox", group: "admin", icon: "inbox", label: t("app.menu.adminInbox"), current: tab === "feedbackInbox", onSelect: () => goToTab("feedbackInbox") },
           { id: "stats", group: "admin", icon: "chart", label: t("app.menu.adminStats"), current: tab === "stats", onSelect: () => goToTab("stats") },
         ]
@@ -1818,8 +1820,8 @@ export default function App({ user, onLogout }) {
               </button>
               {avatarMenuOpen && (
                 <div className="app-header-avatar-menu">
-                  {/* Who you are, with your photo: the big circle and the button both open the
-                      photo sheet (components/ProfilePhotoSheet.jsx). */}
+                  {/* Who you are, with your photo beside your name: the circle and the words under the
+                      name both open the photo sheet (components/ProfilePhotoSheet.jsx). */}
                   <div className="account-menu-who">
                     <button
                       type="button"
@@ -1838,18 +1840,19 @@ export default function App({ user, onLogout }) {
                         </svg>
                       </span>
                     </button>
-                    <span className="app-header-avatar-name">{names.name || user.email}</span>
-                    <button
-                      type="button"
-                      className="account-menu-photo-btn"
-                      onClick={() => {
-                        setAvatarMenuOpen(false);
-                        setPhotoSheetOpen(true);
-                      }}
-                    >
-                      {photoUrl ? t("profilePhoto.change") : t("profilePhoto.add")}
-                    </button>
-                    {!photoUrl && <span className="account-menu-photo-hint">{t("profilePhoto.hint")}</span>}
+                    <div className="account-menu-who-words">
+                      <span className="app-header-avatar-name">{names.name || user.email}</span>
+                      <button
+                        type="button"
+                        className="account-menu-photo-btn"
+                        onClick={() => {
+                          setAvatarMenuOpen(false);
+                          setPhotoSheetOpen(true);
+                        }}
+                      >
+                        {photoUrl ? t("profilePhoto.change") : t("profilePhoto.add")}
+                      </button>
+                    </div>
                   </div>
                   {["kitchen", "help"].map((group) => (
                     <div key={group} className="account-menu-group">
@@ -1969,8 +1972,9 @@ export default function App({ user, onLogout }) {
           />
         )}
         {tab === "admin" && (
-          <Admin user={user} onHome={() => goToTab("home")} onOpenStats={() => goToTab("stats")} names={nameSaver} onToast={showToast} />
+          <Admin user={user} onHome={() => goToTab("home")} onOpenStats={() => goToTab("stats")} />
         )}
+        {tab === "database" && <AdminDatabase user={user} onHome={() => goToTab("home")} names={nameSaver} onToast={showToast} />}
         {tab === "stats" && <Stats user={user} onHome={() => goToTab("home")} />}
         {tab === "family" && user.isAdmin && (
           <Family

@@ -4,9 +4,9 @@ import { expect, mondayAfter, realNow, test } from "./spec-clock.js";
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { quebecDay } from "./quebec-day.js";
-import { ROUTE_NAMES, adminLoaded, expectAdminFits, newTag, seedLongAccounts, showLongChange } from "./admin-fit.js";
+import { ROUTE_NAMES, adminLoaded, databaseLoaded, expectAdminFits, newTag, openFolds, seedLongAccounts, showLongChange } from "./admin-fit.js";
 
-// Matt's changes to the ingredient names (the Admin page's Ingredient names card; lib/nameSaves.js,
+// Matt's changes to the ingredient names (the Database page's Ingredient names; lib/nameSaves.js,
 // lib/ingredientDisplay.js, server/src/routes/adminIngredientNames.js):
 //   - on a phone (390px, French) Matt gives a name from a recipe that has no translation its
 //     French name; the recipe card and the Grocery list show it right away (no reload), it is still there after a
@@ -113,21 +113,29 @@ test.describe("on a phone, in French", () => {
 
     // First the page itself, with the worst case made here so it never depends on the accounts the other specs
     // have made (e2e/admin-fit.js): three accounts with very long emails, and a name changed by one of them
-    // ("Modifié par <email>"). All five Admin cards are no wider than the phone.
+    // ("Modifié par <email>"). Every card of the Database and Admin pages is no wider than the phone.
     const tag = newTag();
     const long = await seedLongAccounts(prisma, tag);
     try {
       await showLongChange(page, tag, long.emails[0]);
+      await page.goto("/admin/database");
+      await databaseLoaded(page);
+      await openFolds(page);
+      await expect(page.locator(".riso-admin-names .riso-admin-namecard-meta", { hasText: `Modifié par ${long.emails[0]}` })).toHaveCount(1);
+      await expectAdminFits(page, { cards: 3, seen: [long.emails[0]] });
+      for (const name of [/Circulaires à trier/, /Requêtes à Flipp|Flipp/]) {
+        await page.locator(".riso-admin-db-boxes").getByRole("button", { name }).click();
+        await expectAdminFits(page, { cards: 3 });
+      }
       await page.goto("/admin");
       await adminLoaded(page);
-      await expect(page.locator(".riso-admin-names .riso-admin-namecard-meta", { hasText: `Modifié par ${long.emails[0]}` })).toHaveCount(1);
-      await expectAdminFits(page, { cards: 7, seen: long.emails });
+      await expectAdminFits(page, { cards: 3, seen: long.emails });
     } finally {
       await page.unroute(ROUTE_NAMES);
       await long.remove();
     }
 
-    await page.goto("/admin");
+    await page.goto("/admin/database");
     const card = page.locator(".riso-admin-names");
     await expect(card.getByRole("heading", { name: "Noms des ingrédients" })).toBeVisible();
     const list = card.getByRole("list", { name: "Noms d'ingrédients sans traduction" });
@@ -136,7 +144,7 @@ test.describe("on a phone, in French", () => {
     await shot(card, "names-gaps-fr-phone");
 
     // The form starts with the English name, its plural guessed, and the cursor where French is missing.
-    await card.getByRole("button", { name: "Nommer « Zorblax paste »" }).click();
+    await card.getByRole("button", { name: "Traduire « Zorblax paste »" }).click();
     const form = page.locator(".riso-namepop");
     await expect(form.getByRole("heading", { name: "Nommer cet ingrédient" })).toBeVisible();
     await expect(form.locator('input[name="enOne"]')).toHaveValue("zorblax paste");
@@ -153,6 +161,7 @@ test.describe("on a phone, in French", () => {
     // A toast with Undo, the gap is gone, and Matt's change is listed with who and when.
     await expect(page.locator(".riso-toast")).toContainText("« pâte de zorblax » enregistré pour tout le monde");
     await expect(list.locator("li", { hasText: "Zorblax paste" })).toHaveCount(0);
+    await openFolds(page);
     const mine = card.getByRole("list", { name: "Noms que vous avez modifiés" });
     const row = mine.locator("li", { hasText: "zorblax paste → pâte de zorblax" });
     await expect(row).toContainText("Modifié par vous");
@@ -218,9 +227,9 @@ test.describe("on a phone, in French", () => {
 
   test("the form says at once when a spelling is already another ingredient's, and the Undo of a save takes the name away", async ({ page }) => {
     await signInAsAdmin(page, "fr");
-    await page.goto("/admin");
+    await page.goto("/admin/database");
     const card = page.locator(".riso-admin-names");
-    await card.getByRole("button", { name: "Nommer « Zorblax paste »" }).click();
+    await card.getByRole("button", { name: "Traduire « Zorblax paste »" }).click();
     const form = page.locator(".riso-namepop");
     await form.locator('input[name="frOne"]').fill("échalote");
     await expect(form.getByRole("alert")).toContainText("« échalote » est déjà utilisé pour un autre ingrédient (shallot)");
@@ -249,7 +258,7 @@ test.describe("on a computer, in English", () => {
 
   test("Matt finds a built-in row, corrects it, goes back to the built-in row, and hides one", async ({ page }) => {
     await signInAsAdmin(page, "en");
-    await page.goto("/admin");
+    await page.goto("/admin/database");
     const card = page.locator(".riso-admin-names");
 
     // The search finds a row by any spelling, in either language, accents and capitals ignored.
@@ -286,7 +295,7 @@ test.describe("on a computer, in English", () => {
     await expect(recipe.locator(".riso-rc-buy-name", { hasText: "Cardamome verte" })).toHaveCount(1);
     await page.keyboard.press("Escape");
     await page.request.patch("/api/auth/me", { data: { locale: "en" } });
-    await page.goto("/admin");
+    await page.goto("/admin/database");
 
     // Back to built-in: the built-in French is back at once, and Undo puts his version back.
     await card.getByRole("searchbox", { name: "Find an ingredient to correct" }).fill("cardamom");
@@ -303,6 +312,7 @@ test.describe("on a computer, in English", () => {
     // for its own row, and does not wait for the list to say "You haven't changed a name yet" (it never will
     // while another spec's change is in it).
     await card.getByRole("searchbox", { name: "Find an ingredient to correct" }).fill("");
+    await openFolds(page);
     const mine = card.getByRole("list", { name: "Names you changed" }).locator("li", { hasText: "cardamom →" });
     await expect(mine).toHaveCount(1);
     await mine.getByRole("button", { name: "Back to built-in" }).click();
@@ -312,7 +322,7 @@ test.describe("on a computer, in English", () => {
 
   test("Matt hides a built-in row: the name shows as written again and is a gap to fill; Undo brings the row back", async ({ page }) => {
     await signInAsAdmin(page, "en");
-    await page.goto("/admin");
+    await page.goto("/admin/database");
     const card = page.locator(".riso-admin-names");
     const gaps = card.getByRole("list", { name: "Ingredient names with no translation" });
     await expect(gaps.locator("li", { hasText: "cardamom" })).toHaveCount(0);
@@ -325,6 +335,7 @@ test.describe("on a computer, in English", () => {
     await card.getByRole("searchbox", { name: "Find an ingredient to correct" }).fill("");
     await expect(gaps.locator("li", { hasText: "cardamom" })).toContainText("1 recipe");
     // Its own row in the list of changes (which holds every spec's changes), not "the" row.
+    await openFolds(page);
     await expect(card.getByRole("list", { name: "Names you changed" }).locator("li", { hasText: "cardamom →" })).toContainText("Hidden");
 
     await page.locator(".riso-toast").getByRole("button", { name: "Undo" }).click();
@@ -334,7 +345,7 @@ test.describe("on a computer, in English", () => {
 
   test("a tester has no Ingredient names card, and the list loads for them", async ({ page }) => {
     await signUpTester(page, "en");
-    await page.goto("/admin");
+    await page.goto("/admin/database");
     await expect(page.locator(".riso-admin-names")).toHaveCount(0);
     expect((await page.request.get("/api/ingredient-names")).status()).toBe(200);
   });

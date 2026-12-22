@@ -492,9 +492,9 @@ test.describe("the Feedback inbox", () => {
     await page.locator(".app-header").getByRole("button", { name: "Account" }).click();
     // An account with no examples (these test accounts start without) is offered "Add examples" too,
     // once the app has read that it has none: the list is checked until it shows.
-    // The rows in their groups, then the admin box's three tiles, then Log out.
+    // The rows in their groups, then the admin box's four tiles, then Log out.
     // "Family vote" is in the kitchen group for an admin only (step 1, components/Family.jsx).
-    await expect(page.locator(".app-header-avatar-menu :is(.account-menu-row, .account-menu-tile)")).toHaveText(["About you", "Fill my kitchen", "Pickup days", "Friends", "Family vote", "Add examples", "Help", "Send feedback", "Privacy", "Sharing usage", "From friends tab", "Tools", "Inbox", "Stats", "Log out"]);
+    await expect(page.locator(".app-header-avatar-menu :is(.account-menu-row, .account-menu-tile)")).toHaveText(["About you", "Fill my kitchen", "Pickup days", "Friends", "Family vote", "Add examples", "Help", "Send feedback", "Privacy", "Sharing usage", "From friends tab", "Tools", "Database", "Inbox", "Stats", "Log out"]);
     await expect(page.locator(".account-menu-admin")).toBeVisible();
     await page.getByRole("button", { name: "Inbox", exact: true }).click();
     await expect(page).toHaveURL(/\/admin\/feedback$/);

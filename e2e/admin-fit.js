@@ -3,7 +3,7 @@ import { aiDay } from "../server/src/lib/aiLimit.js";
 import { expect } from "./spec-clock.js";
 
 // "The Admin page fits a phone, whatever the accounts' emails are." The Admin page shows people's emails in
-// Members, AI usage, the Ingredient names card ("Changed by <email>") and the
+// Members, AI usage, the Database page's Ingredient names ("Changed by <email>") and the
 // Feedback inbox. A phone check of the Admin page used to pass or fail on whichever accounts the other specs had
 // made at that moment (they run in parallel against one database). These make the worst case themselves, so the
 // answer is the same every time:
@@ -88,19 +88,30 @@ export async function showLongFeedback(page, emails) {
   });
 }
 
+// Opens the Database page's folded lists ("Your changes", "Prep notes to translate").
+export async function openFolds(page) {
+  await expect(page.locator(".riso-admin-fold").first()).toBeVisible();
+  await page.locator(".riso-admin-fold").evaluateAll((all) => all.forEach((el) => (el.open = true)));
+}
+
 // Waits until the Admin page has drawn what it loads (a card that is still "Loading…" is not the worst case).
 export async function adminLoaded(page) {
   await expect(page.locator(".riso-admin-members .riso-admin-table tbody tr").first()).toBeVisible();
   await expect(page.locator(".riso-admin-ai .riso-admin-table tbody tr").first()).toBeVisible();
   await expect(page.locator(".riso-admin-stats-link .riso-btn")).toBeVisible();
-  await expect(page.locator(".riso-admin-names .riso-admin-namesearch")).toBeVisible();
-  await expect(page.locator(".riso-tosort-card .riso-admin-status, .riso-tosort-card .riso-btn").first()).not.toHaveText(/Loading|Chargement/);
-  await expect(page.locator(".riso-admin-flipp .riso-stats-bars")).toBeVisible();
 }
 
-// The page and every Admin card on it (Admin: Project HQ, Members, AI usage, Ingredient names, Flyers to sort, Flipp requests, Stats; the
+// The same for the Database page: every box has its count, and the names list is there.
+export async function databaseLoaded(page) {
+  await expect(page.locator(".riso-admin-names .riso-admin-namesearch")).toBeVisible();
+  await expect(page.locator(".riso-admin-db-box .riso-pill")).toHaveCount(3);
+  await expect(page.locator(".riso-tosort-card .riso-admin-status, .riso-tosort-card .riso-btn").first()).not.toHaveText(/Loading|Chargement/);
+  await expect(page.locator(".riso-admin-flipp .riso-stats-bars")).toHaveCount(1);
+}
+
+// The page and every Admin card on it (Admin: Members, AI usage, Stats; Database: Ingredient names, Flyers to sort, Flipp requests; the
 // Feedback inbox: its one card) are no wider than the screen, and nothing inside a card sticks out of it.
-// `cards` is how many Admin cards the page must have (7 on Admin, 1 on the Feedback inbox), and `seen` are texts
+// `cards` is how many Admin cards the page must have (3 on Admin, 3 on Database, 1 on the Feedback inbox), and `seen` are texts
 // that must be on the page, so a check can't pass on a page that lost a card or that the worst case never reached.
 // Returns the cards' titles.
 export async function expectAdminFits(page, { cards, seen = [] }) {

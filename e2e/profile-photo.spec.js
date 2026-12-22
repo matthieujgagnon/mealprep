@@ -64,11 +64,10 @@ test("add a profile photo, see it where friends and family see you, and remove i
   await page.locator('input[type="password"]').press("Enter");
   await expect(page.locator(".tab.active")).toBeVisible();
 
-  // The account menu: a big circle with the letter, and Add a photo.
+  // The account menu: a circle with the letter beside the name, and Add a photo.
   await page.locator(".app-header").getByRole("button", { name: "Account" }).click();
   const add = page.getByRole("button", { name: "Add a photo", exact: true }).last();
   await expect(add).toBeVisible();
-  await expect(page.locator(".account-menu-photo-hint")).toHaveText("Your friends and family see it instead of your letter.");
   await shot(page, "1-menu-add-a-photo");
   await add.click();
 

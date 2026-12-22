@@ -1,3 +1,4 @@
+import { openFolds } from "./admin-fit.js";
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test } from "./spec-clock.js";
@@ -90,12 +91,12 @@ test.describe("on a computer, in English", () => {
     await page.keyboard.press("Escape");
 
     // Admin: give the name its French. From here on nothing reloads the page: the marker is gone if it does.
-    await page.goto("/admin");
+    await page.goto("/admin/database");
     await page.evaluate(() => {
       window.__noReload = true;
     });
     const names = page.locator(".riso-admin-names");
-    await names.getByRole("button", { name: /Name “Glorbnik root”/ }).click();
+    await names.getByRole("button", { name: /Translate “Glorbnik root”/ }).click();
     const form = page.locator(".riso-namepop");
 
     // A word the matcher reads on its own is refused; a spelling it never reads is warned about.
@@ -121,10 +122,11 @@ test.describe("on a computer, in English", () => {
     await page.keyboard.press("Escape");
 
     // Take the change away from the list of his changes: it stops counting, again without a reload.
-    await page.goto("/admin");
+    await page.goto("/admin/database");
     await page.evaluate(() => {
       window.__noReload = true;
     });
+    await openFolds(page);
     await names.getByRole("list", { name: "Names you changed" }).locator("li", { hasText: "glorbnik root" }).getByRole("button", { name: "Remove" }).click();
     await expect.poll(async () => (await kept(page)).length).toBe(0);
     await tab(page, "Home").click();
@@ -136,7 +138,7 @@ test.describe("on a computer, in English", () => {
 
   test("Hiding a built-in row says it also stops « I have it » from reading its French", async ({ page }) => {
     await signInAsAdmin(page);
-    await page.goto("/admin");
+    await page.goto("/admin/database");
     const names = page.locator(".riso-admin-names");
     // A built-in row no other spec changes (ingredient-name-edits.spec.js corrects and hides "cardamom" while this
     // runs, and the hint below only shows for a row that is still the built-in one), found by its name.
@@ -152,8 +154,8 @@ test.describe("the Admin form, on a phone, in French", () => {
   test("says what the matcher makes of the names, and the notes fit the screen", async ({ page }) => {
     await signInAsAdmin(page, "fr");
     await page.request.post("/api/recipes", { data: { title: "Glorbnik ragoût", mealSlot: "dinner", baseServings: 2, instructions: ["Mijoter."], ingredients: [{ name: "Glorbnik root" }] } });
-    await page.goto("/admin");
-    await page.locator(".riso-admin-names").getByRole("button", { name: "Nommer « Glorbnik root »" }).click();
+    await page.goto("/admin/database");
+    await page.locator(".riso-admin-names").getByRole("button", { name: "Traduire « Glorbnik root »" }).click();
     const form = page.locator(".riso-namepop");
     await form.locator('input[name="frOne"]').fill("poudre");
     await expect(form.getByRole("alert")).toContainText("« poudre » est un mot que « J'en ai » lit à sa façon (il veut dire « powder »)");
