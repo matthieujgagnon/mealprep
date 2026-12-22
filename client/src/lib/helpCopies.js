@@ -28,7 +28,7 @@ export const helpLinesFor = (lines, isAdmin) => lines.map((line) => helpTextFor(
 // `onAccent`: the real button sits on the blue block, so the copy gets blue behind it.
 export const HELP_COPIES = {
   // Home: the Tonight card, the grocery card and Proteins on sale
-  startCooking: { kind: "pill", cls: "riso-btn hot", label: "home.startCooking", strong: true },
+  startCooking: { kind: "pill", cls: "riso-btn primary", label: "home.startCooking", strong: true },
   homeCooked: { kind: "pill", cls: "riso-btn outline-on-accent", label: "cooked.button", onAccent: true },
   swap: { kind: "pill", cls: "riso-btn outline-on-accent", label: "home.swap", onAccent: true },
   eatingOut: { kind: "pill", cls: "riso-btn outline-on-accent", label: "home.eatingOut", onAccent: true },
