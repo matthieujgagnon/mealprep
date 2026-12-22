@@ -6028,7 +6028,7 @@ button.riso-table-group-head:disabled {
   padding: 4px 12px;
   border: 2px solid var(--riso-ink);
   border-radius: var(--riso-radius-pill);
-  background: var(--riso-yellow);
+  background: var(--riso-green);
   color: var(--riso-ink-fixed);
   font: 800 15px var(--riso-font-display);
   box-shadow: var(--riso-shadow);
