@@ -5,12 +5,12 @@ import { addDays, daysBetween, quebecDay, expiryDay } from "./quebecDay.js";
 // The logic behind the Inventory item form (Add item and Edit item), kept apart
 // from the screen so it can be tested. Design: docs/design/inventory-item-form/.
 
-// When USDA has nothing for a food: how long it is guessed to last on a shelf
-// (a shelf of your own counts as the pantry). The form says so ("Rough estimate").
-export const FALLBACK_DAYS = { fridge: 14, freezer: 90, pantry: 180 };
+// When the storage lists have nothing for a food: how long it is guessed to last in the fridge or
+// the freezer. The form says it is a rough guess. The pantry has no guess: a package has its date.
+export const FALLBACK_DAYS = { fridge: 14, freezer: 90 };
 
 export function fallbackDays(location) {
-  return FALLBACK_DAYS[location] ?? FALLBACK_DAYS.pantry;
+  return FALLBACK_DAYS[location] ?? null;
 }
 
 // The use-by shortcuts, in days from today.
@@ -27,8 +27,9 @@ export const ADD_QUICK = [["¼", 1 / 4], ["⅓", 1 / 3], ["½", 1 / 2], ["¾", 3
 export const EDIT_QUICK = [["¼", 1 / 4], ["⅓", 1 / 3], ["½", 1 / 2], ["⅔", 2 / 3], ["¾", 3 / 4], ["1", 1]];
 
 // "2026-10-18" for the day that many days from today. Today is the Quebec day
-// (lib/quebecDay.js), whatever this device's clock says.
+// (lib/quebecDay.js), whatever this device's clock says. "" (no date) for no days.
 export function dateFromDays(days, today = new Date()) {
+  if (days == null) return "";
   return addDays(quebecDay(today), days);
 }
 
@@ -39,11 +40,12 @@ export function daysFromDate(dateStr, today = new Date()) {
   return m ? daysBetween(quebecDay(today), m[1]) : null;
 }
 
-// The use-by days a shelf starts with: USDA's middle figure for this food on
-// this shelf, else the rough guess for the shelf. `usda` says which.
-export function startDays(data, location) {
-  if (data && Number.isFinite(data.defaultDays)) return { days: Math.max(1, Math.round(data.defaultDays)), usda: true };
-  return { days: fallbackDays(location), usda: false };
+// The use-by days a shelf starts with: the last day the storage lists give this food there, else
+// the rough guess for the shelf (`known` says which). A place the lists speak against or leave to
+// the package (`tip`) has no date: { days: null }.
+export function startDays(data, location, tip = null) {
+  if (data && Number.isFinite(data.defaultDays)) return { days: Math.max(1, Math.round(data.defaultDays)), known: true };
+  return { days: tip ? null : fallbackDays(location), known: false };
 }
 
 // Grams and millilitres go 50 at a time, bottles and loaves a quarter, the rest one.
@@ -114,11 +116,11 @@ export function freshWords(days) {
 }
 
 // Which sentence goes under the use-by chips.
-export function useByKind({ days, custom, usda }) {
+export function useByKind({ days, custom, known }) {
   if (days == null) return "none";
   if (days < 0) return "expired";
   if (custom) return "custom";
-  return usda ? "usda" : "rough";
+  return known ? "known" : "rough";
 }
 
 // The new item the Add form saves.
@@ -159,7 +161,7 @@ export function buildEditPatch(item, draft) {
   return patch;
 }
 
-// "3–6 months" / "3 à 6 mois" from the USDA range the server sends.
+// "3–6 months" / "3 à 6 mois" from the range the server sends.
 export function rangeText(data) {
   return data.minDays != null && data.maxDays != null ? formatDayRange(data.minDays, data.maxDays) : data.rangeLabel;
 }

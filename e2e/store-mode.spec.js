@@ -234,7 +234,7 @@ test("leaving: with nothing checked ← List just goes back; with items checked 
   }
   await confirmAdd(page);
   const added = mode.getByRole("dialog", { name: "Added to your inventory" });
-  await expect(added).toContainText("2 items are now in the Fridge, Freezer or Pantry with a use-by date.");
+  await expect(added).toContainText("2 items are now in the Fridge, Freezer or Pantry.");
   await page.screenshot({ path: test.info().outputPath("dark-added-sheet.png") });
   await added.getByRole("button", { name: "Back to the list" }).click();
   await expect(mode.locator(".store-mode-row", { hasText: /Cilantro|Limes/ })).toHaveCount(0);

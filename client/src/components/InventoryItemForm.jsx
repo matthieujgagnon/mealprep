@@ -333,7 +333,7 @@ export function InventoryItemForm({
   const edit = mode === "edit";
   const labelFor = Object.fromEntries(sections.map((s) => [s.id, s.label]));
   const startLeftover = edit ? !!item.isLeftover : defaultLocation === "leftovers";
-  // "Stored in" is WHERE IT IS KEPT: Fridge, Freezer or Pantry only (the USDA use-by comes from it).
+  // "Stored in" is WHERE IT IS KEPT: Fridge, Freezer or Pantry only (the use-by comes from it).
   // Which SHELF it shows on is the separate choice under it (`shelf`, lib/shelves.js). It is a fixed
   // list, in the order the shelves sit on the page: a shelf that is deleted is still a place to keep things.
   const pageOrder = new Map(sections.map((s, i) => [s.id, i]));
@@ -354,8 +354,8 @@ export function InventoryItemForm({
     ? defaultLocation
     : null;
   const savedDate = edit ? expiryDay(item.expiresAt) || "" : "";
-  // A saved date that isn't USDA's own figure for this food is the user's date.
-  const usdaDate = edit ? expiryDay(item.locations?.[item.location]?.expiresAt) : null;
+  // A saved date that isn't the lists' own figure for this food is the user's date.
+  const listDate = edit ? expiryDay(item.locations?.[item.location]?.expiresAt) : null;
 
   const [leftover, setLeftover] = useState(startLeftover);
   // Prepared meal. A NEW item whose name looks like a ready meal starts on (`suggested`)
@@ -376,6 +376,7 @@ export function InventoryItemForm({
   // Prepared meals for a prepared meal), which keeps following the two as they change.
   const [shelf, setShelf] = useState(startShelf);
   const [opts, setOpts] = useState(edit ? item.locations || {} : {});
+  const [tips, setTips] = useState({}); // a short tip key for each place (add mode)
   // Edit: the photo box opens from the picture at the top (Matt's pop-up, option C, Dec 2026).
   const [photoOpen, setPhotoOpen] = useState(false);
   const [useByOpen, setUseByOpen] = useState(false);
@@ -383,7 +384,7 @@ export function InventoryItemForm({
   const [expiresAt, setExpiresAt] = useState(
     edit ? savedDate : dateFromDays(startLeftover ? leftoverKeepDays(null, startLoc) : startDays(null, startLoc).days)
   );
-  const [custom, setCustom] = useState(edit ? !!savedDate && savedDate !== usdaDate : false);
+  const [custom, setCustom] = useState(edit ? !!savedDate && savedDate !== listDate : false);
   const [photo, setPhoto] = useState(edit ? item.imageUrl ?? null : null);
   const [recent, setRecent] = useState([]);
   const [added, setAdded] = useState([]);
@@ -408,7 +409,7 @@ export function InventoryItemForm({
     };
   }, [edit]);
 
-  // Look up USDA's shelf life for every shelf as the name settles (add mode): the
+  // Look up how long it keeps in every place as the name settles (add mode): the
   // shelf cards show it, the shelf and the use-by date follow it until you choose
   // your own.
   useEffect(() => {
@@ -419,6 +420,7 @@ export function InventoryItemForm({
       () => {
         if (!q) {
           setOpts({});
+          setTips({});
           if (!preparedTouched.current) {
             setPrepared(false);
             setPreparedSuggested(false);
@@ -429,10 +431,12 @@ export function InventoryItemForm({
         api
           .suggestPantryExpiration(q)
           .then((res) => {
-            // Leftovers keep for the leftover times, not the USDA ones for the name.
+            // Leftovers keep for the leftover times, not the ones for the name.
             if (cancelled || live.current.leftover) return;
             const locations = res.locations || {};
+            const found = res.tips || {};
             setOpts(locations);
+            setTips(found);
             if (res.category) setCategory(res.category);
             if (!preparedTouched.current) {
               setPrepared(res.readyMeal === true);
@@ -444,7 +448,7 @@ export function InventoryItemForm({
               nextLoc = res.location;
               setLoc(nextLoc);
             }
-            if (!cur.custom) setExpiresAt(dateFromDays(startDays(locations[nextLoc], nextLoc).days));
+            if (!cur.custom) setExpiresAt(dateFromDays(startDays(locations[nextLoc], nextLoc, found[nextLoc]).days));
           })
           .catch(() => {});
       },
@@ -460,7 +464,7 @@ export function InventoryItemForm({
   function chooseLocation(id) {
     setLoc(id);
     setLocTouched(true);
-    if (!custom) setExpiresAt(dateFromDays(leftover ? leftoverKeepDays(leftoverRecipe, id) : startDays(opts[id], id).days));
+    if (!custom) setExpiresAt(dateFromDays(leftover ? leftoverKeepDays(leftoverRecipe, id) : startDays(opts[id], id, tips[id]).days));
   }
 
   // The Leftovers chip (add mode): portions in the fridge, kept the leftover time.
@@ -477,7 +481,7 @@ export function InventoryItemForm({
     setCategory(on ? "Deli & Prepared Foods" : "Other");
     const place = on ? (loc === "freezer" ? "freezer" : "fridge") : loc;
     setLoc(place);
-    if (!custom) setExpiresAt(dateFromDays(on ? leftoverKeepDays(leftoverRecipe, place) : startDays(opts[place], place).days));
+    if (!custom) setExpiresAt(dateFromDays(on ? leftoverKeepDays(leftoverRecipe, place) : startDays(opts[place], place, tips[place]).days));
   }
 
   // The recipe the leftovers are from: it names them, until a name is typed.
@@ -537,8 +541,8 @@ export function InventoryItemForm({
   const shelfChoices = sections.filter((s) => s.id !== "leftovers" && !s.hidden);
   const shelfName = labelFor[shownShelf] || "";
   const chooseShelf = (id) => setShelf(id === defaultShelf ? null : id);
-  const here = startDays(opts[loc], loc);
-  const kind = useByKind({ days, custom, usda: here.usda });
+  const here = startDays(opts[loc], loc, tips[loc]);
+  const kind = useByKind({ days, custom, known: here.known });
   const trimmed = name.trim();
   const qtyNum = parseQuantityInput(qtyText);
   const unitText = unit ? unitLabel(unit, qtyNum) : "";
@@ -548,14 +552,16 @@ export function InventoryItemForm({
     : "";
   const noteVars = { date: dateText, item: trimmed || t("inventory.form.thisItem"), place, range: opts[loc] ? rangeText(opts[loc]) : "" };
   // Nothing typed yet: no claim about a food, just the date.
-  const bare = !edit && !trimmed && (kind === "usda" || kind === "rough");
+  const bare = !edit && !trimmed && (kind === "known" || kind === "rough");
   const note = bare ? t("inventory.form.noteBare", noteVars) : {
     none: t("inventory.form.noteNone"),
     expired: t("inventory.form.noteExpired", noteVars),
     custom: t("inventory.form.noteCustom", noteVars),
-    usda: t("inventory.form.noteUsda", noteVars),
+    known: t("inventory.form.noteKnown", noteVars),
     rough: t("inventory.form.noteRough", noteVars),
   }[kind];
+  // The tip says how to keep it there ("Once ripe..."), after the date that is ours or when there is none.
+  const tip = !edit && !leftover && !prepared && trimmed && (kind === "known" || (kind === "none" && !custom)) && tips[loc] ? t(`storageTip.${tips[loc]}`) : "";
   const tagText = {
     none: t("inventory.form.tagNone"),
     expired: t("inventory.form.tagExpired"),
@@ -573,8 +579,8 @@ export function InventoryItemForm({
       ? t("cooked.leftovers.keepDays", { count: leftoverKeepDays(leftoverRecipe, "fridge") })
       : t("cookMode.fridgeRange");
   // Anything else can be kept in any of the three, editing too (Matt, Dec 1 2026: vol-au-vent
-  // shells live in the pantry even though the USDA only gives them a fridge and a freezer time).
-  // A place with no USDA time just shows no range.
+  // shells live in the pantry even though the lists only give them a fridge and a freezer time).
+  // A place with no time just shows no range.
   const cards = leftover ? storage.filter((s) => s.id === "fridge" || s.id === "freezer") : storage;
   const canFreeze = edit && item.location !== "freezer" && (leftover || !!opts.freezer);
   const canThaw = edit && leftover && item.location === "freezer";
@@ -752,7 +758,6 @@ export function InventoryItemForm({
     <div className="riso-itemform-block">
       <Step n={edit ? null : 3}>
         {edit ? t("inventory.form.stepKept") : t("inventory.form.stepWhere")}
-        {leftover || edit ? "" : ` · ${t("same.usda")}`}
       </Step>
       <div className={`riso-itemform-locs${edit ? " wide" : ""}`}>
         {cards.map((s) => (
@@ -835,7 +840,7 @@ export function InventoryItemForm({
           />
         </label>
       </div>
-      <p className="riso-itemform-note">{note}</p>
+      <p className="riso-itemform-note">{tip ? `${note} ${tip}` : note}</p>
     </div>
   );
 
@@ -1006,7 +1011,7 @@ export function InventoryItemForm({
               <input type="date" aria-label={t("inventory.useByDate")} value={expiresAt} onChange={(e) => setUseBy(e.target.value)} />
             </label>
           </div>
-          <p className="riso-itemform-note">{note}</p>
+          <p className="riso-itemform-note">{tip ? `${note} ${tip}` : note}</p>
         </div>
       )}
 

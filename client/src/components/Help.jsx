@@ -36,6 +36,9 @@ const SOURCES = [
     hrefKey: "help.sources.statcan.tableUrl",
     licence: true,
   },
+  { id: "healthCanada", name: "help.sources.healthCanada.name", hrefKey: "help.sources.healthCanada.url", licence: true },
+  { id: "cpma", name: "help.sources.cpma.name", href: "https://www.halfyourplate.ca/wp-content/uploads/2022/08/cpma_fruits_and_vegetables_storage_guide-final2.pdf" },
+  { id: "foodGuide", name: "help.sources.foodGuide.name", hrefKey: "help.sources.foodGuide.url" },
   { id: "usda", name: "same.usdaName", href: "https://www.foodsafety.gov/keep-food-safe/foodkeeper-app" },
   { id: "mealdb", name: "same.mealdb", href: "https://www.themealdb.com/" },
   { id: "flipp", name: "same.flipp", href: "https://flipp.com/" },
@@ -171,10 +174,10 @@ export function Help({ isAdmin = false }) {
             <li key={source.id} className="riso-help-source">
               <h3 className="riso-help-source-name">{t(source.name)}</h3>
               <p>{t(`help.sources.${source.id}.use`)}</p>
-              {source.licence && <p className="riso-help-licence">{t("help.sources.statcan.credit")}</p>}
+              {source.licence && <p className="riso-help-licence">{t(`help.sources.${source.id}.credit`)}</p>}
               <div className="riso-help-source-links">
                 <SourceLink href={source.hrefKey ? t(source.hrefKey) : source.href} label={t("help.visit", { name: t(source.name) })} />
-                {source.licence && <SourceLink href={t("help.sources.statcan.licenceUrl")} label={t("help.sources.statcan.licenceLink")} />}
+                {source.licence && <SourceLink href={t(`help.sources.${source.id}.licenceUrl`)} label={t(`help.sources.${source.id}.licenceLink`)} />}
               </div>
             </li>
           ))}

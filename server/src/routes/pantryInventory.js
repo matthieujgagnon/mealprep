@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { prisma } from "../lib/prisma.js";
-import { suggestExpiration, suggestAllLocations, suggestCategory, suggestLocation, CATEGORIES } from "../lib/foodkeeper.js";
+import { suggestExpiration, suggestAllLocations, suggestCategory, suggestLocation, storageTimes, CATEGORIES } from "../lib/foodkeeper.js";
 import { fail } from "../lib/i18n.js";
 import { mergeRecent } from "../lib/recentItems.js";
 import { planTakeOut, portionsDue, validTakes } from "../lib/inventoryTakeOut.js";
@@ -17,10 +17,10 @@ export const pantryInventoryRouter = Router();
 
 const LOCATIONS = ["pantry", "fridge", "freezer"];
 
-// Adds `locations` (the USDA range for every storage spot, keyed by
+// Adds `locations` (how long it keeps in every storage spot, keyed by
 // location - null where the matched product has no data for that spot) and
 // `shelfLifeDays` (that same range's day count for the item's *current*
-// location) - both computed fresh from the bundled FoodKeeper data on every
+// location) - both computed fresh from the bundled lists on every
 // read rather than stored, same as suggestCategory/suggestExpiration
 // already are elsewhere in this file. The Inventory page uses `locations`
 // to render the storage picker's per-location day ranges without a lookup
@@ -83,7 +83,8 @@ pantryInventoryRouter.get("/suggest", async (req, res) => {
   // Add item form can show its shelf cards before anything is saved. `readyMeal`: the
   // name looks like a ready meal (« lasagne », "perogies"), so the form starts its
   // "Prepared meal" switch on for a new item; the person can switch it off.
-  res.json({ expiresAt, category, location, locations: suggestAllLocations(name, purchasedAt), readyMeal: looksLikeReadyMeal(name) });
+  // `tips`: a short tip key for each place, or null ("ripeFirst": the app words them, `storageTip`).
+  res.json({ expiresAt, category, location, locations: suggestAllLocations(name, purchasedAt), tips: storageTimes(name).tips, readyMeal: looksLikeReadyMeal(name) });
 });
 
 // GET /api/pantry-inventory/recent - the foods the Add item form offers as
@@ -112,7 +113,7 @@ pantryInventoryRouter.post("/from-link", async (req, res) => {
 
 // POST /api/pantry-inventory { name, quantity?, unit?, location?, category?, purchasedAt?, expiresAt?, imageUrl? }
 // If expiresAt/category aren't given, they're suggested from the bundled
-// USDA data - still just a starting point, edited later via PUT like any
+// storage times (lib/foodkeeper.js) - still just a starting point, edited later via PUT like any
 // other field. `core` is derived from `name` rather than taken from the
 // client - nothing here needs the fuller ingredient-parser canonicalization
 // the grocery list uses.

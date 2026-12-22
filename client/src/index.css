@@ -2421,6 +2421,11 @@ button.inv-qty:focus-visible {
   color: var(--riso-muted);
 }
 
+.riso-confirm-tip {
+  font: 500 13px/1.35 var(--riso-font-body);
+  color: var(--riso-muted);
+}
+
 .riso-confirm input[type="text"],
 .riso-confirm input[type="date"],
 .riso-confirm select {

@@ -95,7 +95,7 @@ describe("on the use-by day itself", () => {
     expect(expiryTag(days)).toEqual({ kind: "today", tone: "hot" });
     // The life-left bar: a pink stub on the use-by day, not the full expired bar.
     expect(lineForDays(days)).toEqual({ color: "pink", height: "8%", width: "8%" });
-    expect(useByKind({ days, custom: true, usda: false })).toBe("custom");
+    expect(useByKind({ days, custom: true, known: false })).toBe("custom");
     expect(formatExpiry(savedDay)).toBe("Expires today");
 
     // Home's Use it up still lists it.

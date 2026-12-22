@@ -34,14 +34,14 @@ async function signUp(page, lang) {
 
 async function expectCredits(page) {
   const credits = page.locator("#help-credits");
-  await expect(credits.locator(".riso-help-source")).toHaveCount(6);
-  for (const name of ["Statistics Canada|Statistique Canada", "USDA FoodKeeper", "TheMealDB", "Flipp", "Le Rabais", "Google Gemini"]) {
+  await expect(credits.locator(".riso-help-source")).toHaveCount(9);
+  for (const name of ["Statistics Canada|Statistique Canada", "Health Canada|Santé Canada", "Canadian Produce Marketing Association|Association canadienne de la distribution", "Canada's Food Guide|Guide alimentaire canadien", "USDA FoodKeeper", "TheMealDB", "Flipp", "Le Rabais", "Google Gemini"]) {
     await expect(credits.locator(".riso-help-source-name", { hasText: new RegExp(name) })).toHaveCount(1);
   }
-  // The credit is the Statistics Canada Open Licence's "adapted" wording; the
-  // Open Government Licence – Canada line isn't used by any source.
-  await expect(credits.locator(".riso-help-licence")).toHaveCount(1);
-  await expect(credits).not.toContainText(/Open Government Licen[cs]e|Licence du gouvernement ouvert/);
+  // Two licences ask for their own words: the Statistics Canada Open Licence ("adapted") and the
+  // Open Government Licence – Canada (Health Canada's storage times).
+  await expect(credits.locator(".riso-help-licence")).toHaveCount(2);
+  await expect(credits.locator(".riso-help-licence").nth(1)).toContainText(/Open Government Licence – Canada|Licence du gouvernement ouvert – Canada/);
   await expect(credits).not.toContainText(/\[[^\]]*\]/); // no placeholders left
 }
 
@@ -49,7 +49,7 @@ async function expectCredits(page) {
 // the arrow on the right and level with the words (never alone on a line).
 async function expectCreditLinks(page) {
   const links = page.locator("#help-credits .riso-help-source-link");
-  expect(await links.count()).toBe(7); // six sources, Statistics Canada has two
+  expect(await links.count()).toBe(11); // nine sources, Statistics Canada and Health Canada have two
   for (const box of await links.evaluateAll((els) =>
     els.map((el) => {
       const card = el.closest(".riso-help-source").getBoundingClientRect();
@@ -91,7 +91,7 @@ test.describe("desktop, English", () => {
     await expect(page.getByRole("heading", { level: 2, name: "Questions and answers" })).toBeVisible();
     await expect(page.getByRole("heading", { level: 2, name: "Sources and credits" })).toBeVisible();
     await expectCredits(page);
-    await expect(page.locator("#help-credits .riso-help-licence")).toHaveText(
+    await expect(page.locator("#help-credits .riso-help-licence").first()).toHaveText(
       "Adapted from Statistics Canada, Monthly average retail prices for selected products, 18-10-0245-01, most recent monthly data published. This does not constitute an endorsement by Statistics Canada of this product."
     );
     const credits = page.locator("#help-credits");
@@ -242,7 +242,7 @@ test.describe("phone, Quebec French", () => {
     await page.getByRole("navigation", { name: "Sections de l'aide" }).getByRole("button", { name: "Sources et crédits" }).tap();
     await expect(page.locator("#help-credits")).toBeInViewport();
     await expectCredits(page);
-    await expect(page.locator("#help-credits .riso-help-licence")).toHaveText(
+    await expect(page.locator("#help-credits .riso-help-licence").first()).toHaveText(
       "Adapté de Statistique Canada, « Prix de détail moyens mensuels pour certains produits » (tableau 18-10-0245-01), données mensuelles les plus récentes publiées. Cela ne constitue pas une approbation de ce produit par Statistique Canada."
     );
     const credits = page.locator("#help-credits");
@@ -270,7 +270,7 @@ test.describe("desktop, switching language on the Help page", () => {
     await langSwitch(page).getByRole("button", { name: "Français" }).click();
     await expect(links.nth(0)).toHaveAttribute("href", STATCAN.fr.table);
     await expect(links.nth(1)).toHaveAttribute("href", STATCAN.fr.licence);
-    await expect(credits.locator(".riso-help-licence")).toContainText("« Prix de détail moyens mensuels pour certains produits » (tableau 18-10-0245-01)");
+    await expect(credits.locator(".riso-help-licence").first()).toContainText("« Prix de détail moyens mensuels pour certains produits » (tableau 18-10-0245-01)");
 
     await langSwitch(page).getByRole("button", { name: "English" }).click();
     await expect(links.nth(0)).toHaveAttribute("href", STATCAN.en.table);
