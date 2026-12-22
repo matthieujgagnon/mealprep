@@ -1,8 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { api } from "../api.js";
 import { parseQuantityInput } from "../lib/units.js";
-import { expiryDay } from "../lib/quebecDay.js";
+import { expiryDay, quebecDay } from "../lib/quebecDay.js";
+import { formatMonthDayKey } from "../lib/dates.js";
+import { formatAmount } from "../lib/groceryList.js";
+import { ItemPhoto } from "./ItemPhoto.jsx";
 import { UnitSelect } from "./UnitSelect.jsx";
 import { PreparedTag } from "./RisoPills.jsx";
 import { STORAGES, followHidden, isStorage } from "../lib/shelves.js";
@@ -11,13 +14,14 @@ import { t } from "../i18n/index.js";
 // The one confirmation sheet in front of everything that adds to Inventory
 // (Done shopping in Grocery and Store mode, a grocery item's "To inventory"
 // button, a receipt import, "I have it" on a recipe, leftovers from Cook
-// mode). Nothing reaches Inventory until it's confirmed here: each row shows
-// what would be added - name, amount, shelf and use-by date - and any of
-// them can be changed or the row switched off. Cancel adds nothing. (Typing
-// an item into Inventory's own add form already counts as confirming.)
+// mode). Nothing reaches Inventory until it's confirmed here: each row says
+// what would be added - name, amount, shelf and use-by date - on one line, and
+// opens to change any of them, or is switched off with its tick. A sheet with
+// one item has it open already. Cancel adds nothing. (Typing an item into
+// Inventory's own add form already counts as confirming.)
 //
 // `drafts`: [{ ref, name, quantity?, unit?, location?, shelf?, expiresAt?, category?, isPreparedMeal?, imageUrl?, on? }].
-// `imageUrl` (a store link's product photo) is shown on the row and saved as the item's photo.
+// `imageUrl` (a store link's product photo) is the row's picture and saved as the item's photo.
 // `ref` is handed back for each row that was added. `location` is where it is KEPT (fridge,
 // freezer, pantry: the use-by comes from it) and `shelf` the shelf it shows on (lib/shelves.js);
 // a row's Shelf choice is one control, and a second "Stored in" choice appears under it when the
@@ -55,7 +59,16 @@ function toRow(draft) {
   };
 }
 
-function ConfirmRow({ row, sections, shelfIds, onChange }) {
+// "Dec 24", with the year when it isn't this one (a freezer date).
+function shortDay(key) {
+  const day = formatMonthDayKey(key);
+  const year = key.slice(0, 4);
+  return year === quebecDay().slice(0, 4) ? day : t("inventoryConfirm.dayYear", { day, year });
+}
+
+function ConfirmRow({ row, sections, shelfIds, startOpen, onChange }) {
+  const [open, setOpen] = useState(startOpen);
+  const ids = useId();
   const [suggesting, setSuggesting] = useState(false);
   const [tips, setTips] = useState({});
   const latest = useRef(row);
@@ -110,69 +123,112 @@ function ConfirmRow({ row, sections, shelfIds, onChange }) {
     onChange({ location: id, shelf: "", locationTouched: true });
   }
 
+  // What goes in, on one line: "2 bunches · Fridge · Use by Dec 24".
+  const typed = row.quantity.trim();
+  const quantity = parseQuantityInput(row.quantity);
+  const line = [
+    quantity != null ? formatAmount([{ quantity, unit: row.unit || null }]) : typed,
+    sections.find((l) => l.id === shown)?.label,
+    showKept && row.location ? t(`inventory.storage.short.${row.location}`) : null,
+    row.expiresAt ? t("inventoryConfirm.useBy", { date: shortDay(row.expiresAt) }) : suggesting ? "…" : t("inventoryConfirm.noDate"),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const summary = (
+    <>
+      <ItemPhoto item={row} />
+      <span className="riso-confirm-text">
+        <span className="riso-confirm-title">{row.name.trim() || "…"}</span>
+        <span className="riso-confirm-line">{row.on ? line : t("inventoryConfirm.notGoingIn")}</span>
+        {row.prepared && <PreparedTag size="s" className="riso-confirm-prepared" />}
+      </span>
+    </>
+  );
+
   return (
-    <li className={`riso-confirm-row${row.on ? "" : " off"}`}>
+    <li className={`riso-confirm-row${row.on ? "" : " off"}${row.on && open ? " open" : ""}`}>
       <input
         type="checkbox"
+        id={`${ids}-on`}
         className="riso-confirm-on"
         checked={row.on}
         onChange={(e) => onChange({ on: e.target.checked })}
         aria-label={t("inventoryConfirm.include", { name: row.name })}
       />
-      <span className="riso-confirm-namecell">
-        {row.imageUrl && <img className="riso-confirm-photo" src={row.imageUrl} alt="" />}
-        <input
-          type="text"
-          className="riso-confirm-name"
-          aria-label={t("inventoryConfirm.nameAria", { name: row.name })}
-          value={row.name}
-          disabled={!row.on}
-          onChange={(e) => onChange({ name: e.target.value })}
-        />
-      </span>
-      {row.prepared && (
-        <span className="riso-confirm-tagcell">
-          <PreparedTag size="s" className="riso-confirm-prepared" />
-        </span>
-      )}
-      <span className="riso-confirm-field riso-confirm-amountcell">
-        <span className="riso-confirm-label" aria-hidden="true">{t("inventoryConfirm.colAmount")}</span>
-        <span className="riso-confirm-amount">
-        <input
-          type="text"
-          inputMode="decimal"
-          aria-label={t("inventoryConfirm.amountAria", { name: row.name })}
-          placeholder={t("inventoryConfirm.amount")}
-          value={row.quantity}
-          disabled={!row.on}
-          onChange={(e) => onChange({ quantity: e.target.value })}
-        />
-        <UnitSelect
-          aria-label={t("inventoryConfirm.unitAria", { name: row.name })}
-          value={row.unit}
-          onChange={(unit) => onChange({ unit })}
-          emptyLabel={t("inventory.unitEmpty")}
-          disabled={!row.on}
-        />
-        </span>
-      </span>
-      <span className="riso-confirm-shelfcell">
-        <span className="riso-confirm-field">
-        <span className="riso-confirm-label" aria-hidden="true">{t("inventoryConfirm.colShelf")}</span>
-        <select
-          className="riso-confirm-shelf"
-          aria-label={t("inventoryConfirm.shelfAria", { name: row.name })}
-          value={shown}
-          disabled={!row.on}
-          onChange={(e) => pickShelf(e.target.value)}
+      {/* A row that is off has nothing to change: pressing it ticks it. */}
+      {row.on ? (
+        <button
+          type="button"
+          className="riso-confirm-open"
+          aria-expanded={open}
+          aria-controls={`${ids}-fields`}
+          onClick={() => setOpen((o) => !o)}
         >
-          {!row.shelf && !row.location && <option value="">…</option>}
-          {sections.map((l) => (
-            <option key={l.id} value={l.id}>
-              {l.label}
-            </option>
-          ))}
-        </select>
+          {summary}
+          <svg className="riso-confirm-chevron" width="14" height="9" viewBox="0 0 12 8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M1 1.5l5 5 5-5" />
+          </svg>
+        </button>
+      ) : (
+        <label className="riso-confirm-open" htmlFor={`${ids}-on`}>
+          {summary}
+        </label>
+      )}
+      <div className="riso-confirm-fields" id={`${ids}-fields`} hidden={!row.on || !open}>
+        <span className="riso-confirm-field wide">
+          <span className="riso-confirm-label" aria-hidden="true">{t("inventoryConfirm.colName")}</span>
+          <input
+            type="text"
+            className="riso-confirm-name"
+            aria-label={t("inventoryConfirm.nameAria", { name: row.name })}
+            value={row.name}
+            onChange={(e) => onChange({ name: e.target.value })}
+          />
+        </span>
+        <span className="riso-confirm-field">
+          <span className="riso-confirm-label" aria-hidden="true">{t("inventoryConfirm.colAmount")}</span>
+          <span className="riso-confirm-amount">
+            <input
+              type="text"
+              inputMode="decimal"
+              aria-label={t("inventoryConfirm.amountAria", { name: row.name })}
+              placeholder={t("inventoryConfirm.amount")}
+              value={row.quantity}
+              onChange={(e) => onChange({ quantity: e.target.value })}
+            />
+            <UnitSelect
+              aria-label={t("inventoryConfirm.unitAria", { name: row.name })}
+              value={row.unit}
+              onChange={(unit) => onChange({ unit })}
+              emptyLabel={t("inventory.unitEmpty")}
+            />
+          </span>
+        </span>
+        <span className="riso-confirm-field">
+          <span className="riso-confirm-label" aria-hidden="true">{t("inventoryConfirm.colDate")}</span>
+          <input
+            type="date"
+            aria-label={t("inventoryConfirm.dateAria", { name: row.name })}
+            title={suggesting ? t("inventory.lookingUp") : t("inventory.expirationDate")}
+            value={row.expiresAt}
+            onChange={(e) => onChange({ expiresAt: e.target.value, dateTouched: true })}
+          />
+        </span>
+        <span className={`riso-confirm-field${showKept ? "" : " wide"}`}>
+          <span className="riso-confirm-label" aria-hidden="true">{t("inventoryConfirm.colShelf")}</span>
+          <select
+            className="riso-confirm-shelf"
+            aria-label={t("inventoryConfirm.shelfAria", { name: row.name })}
+            value={shown}
+            onChange={(e) => pickShelf(e.target.value)}
+          >
+            {!row.shelf && !row.location && <option value="">…</option>}
+            {sections.map((l) => (
+              <option key={l.id} value={l.id}>
+                {l.label}
+              </option>
+            ))}
+          </select>
         </span>
         {showKept && (
           <span className="riso-confirm-field riso-confirm-kept">
@@ -180,7 +236,6 @@ function ConfirmRow({ row, sections, shelfIds, onChange }) {
             <select
               aria-label={t("inventory.form.keptAria", { name: row.name })}
               value={row.location}
-              disabled={!row.on}
               onChange={(e) => onChange({ location: e.target.value, locationTouched: true })}
             >
               {!row.location && <option value="">…</option>}
@@ -192,19 +247,8 @@ function ConfirmRow({ row, sections, shelfIds, onChange }) {
             </select>
           </span>
         )}
-      </span>
-      <span className="riso-confirm-field riso-confirm-date">
-      <span className="riso-confirm-label" aria-hidden="true">{t("inventoryConfirm.colDate")}</span>
-      <input
-        type="date"
-        aria-label={t("inventoryConfirm.dateAria", { name: row.name })}
-        title={suggesting ? t("inventory.lookingUp") : t("inventory.expirationDate")}
-        value={row.expiresAt}
-        disabled={!row.on}
-        onChange={(e) => onChange({ expiresAt: e.target.value, dateTouched: true })}
-      />
-      {tip && <span className="riso-confirm-tip">{t(`storageTip.${tip}`)}</span>}
-      </span>
+        {tip && <span className="riso-confirm-tip wide">{t(`storageTip.${tip}`)}</span>}
+      </div>
     </li>
   );
 }
@@ -270,17 +314,10 @@ export function InventoryConfirmSheet({ drafts, sections, shelfIds, title, intro
           ×
         </button>
         <h3 className="riso-inv-form-title">{title || t("inventoryConfirm.title")}</h3>
-        <p className="riso-confirm-intro">{intro || t("inventoryConfirm.intro")}</p>
-        <div className="riso-confirm-head" aria-hidden="true">
-          <span />
-          <span>{t("inventoryConfirm.colName")}</span>
-          <span>{t("inventoryConfirm.colAmount")}</span>
-          <span>{t("inventoryConfirm.colShelf")}</span>
-          <span>{t("inventoryConfirm.colDate")}</span>
-        </div>
+        <p className="riso-confirm-intro">{intro || t(drafts.length === 1 ? "inventoryConfirm.introOne" : "inventoryConfirm.intro")}</p>
         <ul className="riso-confirm-list">
           {rows.map((row) => (
-            <ConfirmRow key={row.id} row={row} sections={sections} shelfIds={shelfIds} onChange={(patch) => patchRow(row.id, patch)} />
+            <ConfirmRow key={row.id} row={row} sections={sections} shelfIds={shelfIds} startOpen={drafts.length === 1} onChange={(patch) => patchRow(row.id, patch)} />
           ))}
         </ul>
         {error && <p className="riso-confirm-error">{error}</p>}

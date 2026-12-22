@@ -2298,109 +2298,166 @@ button.inv-qty:focus-visible {
   z-index: 300;
 }
 
-/* One layout on every screen (Matt, Dec 12 2026: the computer sheet should match the phone's):
-   each item is a stacked card, the name on top, then the amount, then shelf and use-by side by side. */
+/* The same sheet on every screen: the title stays on top and the buttons at the bottom, and only
+   the foods between them scroll. Each food is one line (tick, picture, name, what goes in) with a
+   dashed line between two, and opens to its fields (Matt, Dec 22 2026). */
 .riso-confirm {
+  position: relative;
+  display: flex;
+  flex-direction: column;
   width: 100%;
 }
 
 .riso-confirm.modal-content {
   max-width: 540px;
+  padding: 24px 0 0;
+  overflow: hidden;
 }
 
-/* Type and controls follow Inventory's own Add item form (.riso-itemform): display font, round
-   white fields with a 2 px ink border, 11 px mono labels. */
+.riso-confirm > .modal-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 40px;
+  height: 40px;
+}
+
 .riso-confirm .riso-inv-form-title {
-  font: 800 30px/1.05 var(--riso-font-display);
+  font: 800 26px/1.05 var(--riso-font-display);
   letter-spacing: -0.02em;
-  margin: 0 40px 8px 0;
+  margin: 0 64px 8px 24px;
 }
 
 .riso-confirm-intro {
-  margin: 0 0 20px;
-  font-family: var(--riso-font-body);
-  font-size: 14px;
-  line-height: 1.5;
+  margin: 0 24px 16px;
+  font: 500 14px/1.45 var(--riso-font-body);
   color: var(--riso-soft);
-}
-
-/* One layout on every screen (Matt, Dec 12 2026: the computer sheet should match the phone's).
-   Each item is a card: the tick and the name on top, then Amount and Use by side by side, then
-   Shelf (and Stored in beside it when the shelf is not Fridge, Freezer or Pantry). Every field has
-   a small label over it, and every control is the same 44 px height. */
-.riso-confirm-head {
-  display: none;
 }
 
 .riso-confirm-list {
   list-style: none;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  padding: 0 24px;
+  border-top: 2px solid var(--riso-ink);
 }
 
 .riso-confirm-row {
   display: grid;
-  grid-template-columns: 24px minmax(0, 1fr) minmax(0, 1fr);
-  grid-template-areas:
-    "on name name"
-    ". tag tag"
-    ". amount date"
-    ". shelf shelf";
-  gap: 16px 12px;
-  align-items: start;
-  padding: 18px 18px 20px;
+  grid-template-columns: 28px minmax(0, 1fr);
+  column-gap: 12px;
+  align-items: center;
+  padding: 4px 0;
+}
+
+.riso-confirm-row + .riso-confirm-row {
+  border-top: 1.5px dashed var(--riso-dash-strong);
+}
+
+/* The tick, in Inventory's blue. */
+.riso-confirm .riso-confirm-on {
+  appearance: none;
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  margin: 0;
   border: 2px solid var(--riso-ink);
-  border-radius: 20px;
-  background: var(--riso-canvas);
+  border-radius: 9px;
+  background: var(--riso-surface) center / 16px 12px no-repeat;
+  cursor: pointer;
 }
 
-.riso-confirm-row.off {
-  opacity: 0.45;
+.riso-confirm .riso-confirm-on:checked {
+  background-color: var(--riso-accent);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 12' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 6.5l4 3.5 8-8'/%3E%3C/svg%3E");
 }
 
-.riso-confirm-on { grid-area: on; margin-top: 16px !important; }
-.riso-confirm-namecell { grid-area: name; }
-.riso-confirm-tagcell { grid-area: tag; display: flex; margin-top: -6px; }
-.riso-confirm-amountcell { grid-area: amount; }
-.riso-confirm-shelfcell { grid-area: shelf; }
-.riso-confirm-date { grid-area: date; }
+.riso-confirm-open {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  min-height: 60px;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: var(--riso-ink);
+  text-align: left;
+  cursor: pointer;
+}
 
-.riso-confirm-namecell {
+.riso-confirm .inv-card-photo {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  font-size: 24px;
+}
+
+.riso-confirm .inv-card-photo.generic {
+  padding: 3px;
+}
+
+.riso-confirm-text {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
-  min-width: 0;
+  gap: 4px;
 }
 
-.riso-confirm .riso-confirm-namecell .riso-confirm-name {
-  align-self: stretch;
-  height: 52px;
-  padding: 0 16px;
-  border-radius: 16px;
-  font: 800 20px var(--riso-font-display);
-  letter-spacing: -0.01em;
+.riso-confirm-title {
+  font: 800 16px/1.2 var(--riso-font-display);
+  overflow-wrap: anywhere;
 }
 
-
-.riso-confirm-photo {
-  width: 72px;
-  height: 72px;
-  object-fit: contain;
-  border: 1.5px solid var(--riso-ink);
-  border-radius: 12px;
-  background: #fff;
+.riso-confirm-line {
+  font: 500 14px/1.35 var(--riso-font-body);
+  color: var(--riso-soft);
 }
 
-.riso-confirm-on {
-  width: 20px;
-  height: 20px;
-  margin: 0;
-  accent-color: var(--riso-accent);
-  cursor: pointer;
+.riso-confirm-chevron {
+  flex: none;
+  margin-right: 4px;
+  transition: transform 0.15s;
+}
+
+.riso-confirm-row.open .riso-confirm-chevron {
+  transform: rotate(180deg);
+}
+
+.riso-confirm-row.off .riso-confirm-title {
+  color: var(--riso-muted);
+}
+
+.riso-confirm-row.off .inv-card-photo {
+  opacity: 0.45;
+}
+
+/* A row's fields, in a box of their own under it. */
+.riso-confirm-fields {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 12px;
+  align-items: start;
+  margin: 4px 0 16px;
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--riso-canvas);
+}
+
+.riso-confirm-fields[hidden] {
+  display: none;
+}
+
+.riso-confirm-fields > .wide {
+  grid-column: 1 / -1;
 }
 
 .riso-confirm-field {
@@ -2418,8 +2475,8 @@ button.inv-qty:focus-visible {
 }
 
 .riso-confirm-tip {
-  font: 500 13px/1.35 var(--riso-font-body);
-  color: var(--riso-muted);
+  font: 500 14px/1.35 var(--riso-font-body);
+  color: var(--riso-soft);
 }
 
 .riso-confirm input[type="text"],
@@ -2428,33 +2485,30 @@ button.inv-qty:focus-visible {
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  height: 44px;
-  padding: 0 14px;
+  height: 40px;
+  padding: 0 16px;
   border: 2px solid var(--riso-ink);
-  border-radius: 22px;
-  background: #fff;
+  border-radius: 20px;
+  background: var(--riso-surface);
   color: var(--riso-ink);
-  font: 700 15px var(--riso-font-display);
+  font: 700 14px var(--riso-font-display);
 }
 
 /* The app's own chevron, with room around it, instead of the browser's arrow against the border. */
 .riso-confirm select {
   appearance: none;
   -webkit-appearance: none;
-  padding-right: 40px;
+  padding-right: 36px;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none' stroke='%2316181f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
-  background-position: right 16px center;
+  background-position: right 14px center;
   background-size: 12px 8px;
   text-overflow: ellipsis;
 }
 
-.riso-confirm input[type="date"] {
-  padding-right: 16px;
-}
-
 .riso-confirm input:focus-visible,
-.riso-confirm select:focus-visible {
+.riso-confirm select:focus-visible,
+.riso-confirm-open:focus-visible {
   outline: 2px solid var(--riso-accent);
   outline-offset: 2px;
 }
@@ -2466,39 +2520,23 @@ button.inv-qty:focus-visible {
 }
 
 .riso-confirm .riso-confirm-amount input {
-  flex: 0 0 76px;
-  width: 76px;
+  flex: 0 0 64px;
+  width: 64px;
   padding: 0 8px;
   text-align: center;
-  font: 800 18px var(--riso-font-display);
 }
 
 .riso-confirm-amount select {
   flex: 1;
 }
 
-/* The shelf, and beside it "Stored in" when the shelf is not Fridge, Freezer or Pantry. */
-.riso-confirm-shelfcell {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  min-width: 0;
-}
-
-.riso-confirm-shelfcell > .riso-confirm-field:only-child {
-  grid-column: 1 / -1;
-}
-
 .riso-confirm-actions {
-  position: sticky;
-  bottom: -28px;
+  flex: none;
   display: flex;
   justify-content: flex-end;
   align-items: center;
-  gap: 10px;
-  margin-top: 18px;
-  padding: 16px 0 0;
-  background: var(--riso-surface);
+  gap: 12px;
+  padding: 16px 24px;
   border-top: 2px solid var(--riso-ink);
 }
 
@@ -2506,15 +2544,25 @@ button.inv-qty:focus-visible {
   height: 48px;
   padding: 0 24px;
   border-radius: 24px;
-  font: 700 15px var(--riso-font-display);
+  font: 700 16px var(--riso-font-display);
 }
 
 .riso-confirm-error {
-  margin: 10px 0 0;
-  font-family: var(--riso-font-body);
-  font-size: 13px;
-  font-weight: 600;
+  margin: 0;
+  padding: 12px 24px 0;
+  border-top: 2px solid var(--riso-ink);
+  font: 600 14px/1.4 var(--riso-font-body);
   color: var(--riso-danger);
+}
+
+.riso-confirm-error + .riso-confirm-actions {
+  border-top: 0;
+}
+
+/* The receipt popup says its error in the same red, without the sheet's line. */
+.riso-receipt .riso-confirm-error {
+  padding: 0;
+  border-top: 0;
 }
 
 .riso-receipt {
@@ -2627,75 +2675,35 @@ button.inv-qty:focus-visible {
 }
 
 @media (max-width: 767px) {
-  .riso-confirm {
-    padding: 22px 16px;
+  .riso-confirm.modal-content {
     max-height: 92vh;
+    max-height: 92dvh;
   }
 
+  .riso-confirm-list,
   .riso-confirm-actions {
-    bottom: -22px;
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .riso-confirm .riso-inv-form-title,
+  .riso-confirm-intro {
+    margin-left: 16px;
   }
 
   .riso-confirm .riso-confirm-actions .btn {
     flex: 1;
-    padding: 0 14px;
+    padding: 0 12px;
     white-space: nowrap;
   }
 
   .riso-confirm .riso-confirm-actions .riso-confirm-go {
-    flex: 1.6;
+    flex: 1.8;
   }
 
-  /* On a phone: the tick beside the name, then every field under it at the card's full width (no
-     empty column under the tick), so nothing is cut ("Prepared meals", the units). The type steps
-     down one size so the sheet fits the screen. */
-  .riso-confirm .riso-inv-form-title {
-    font-size: 26px;
-  }
-
-  .riso-confirm-intro {
-    font-size: 13.5px;
-    margin-bottom: 16px;
-  }
-
-  .riso-confirm-row {
-    grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas:
-      "on name name"
-      "tag tag tag"
-      "amount amount amount"
-      "shelf shelf shelf"
-      "date date date";
-    gap: 16px 12px;
-    padding: 16px;
-    border-radius: 18px;
-  }
-
-  .riso-confirm-on { margin-top: 13px !important; }
-
-  .riso-confirm .riso-confirm-namecell .riso-confirm-name {
-    height: 48px;
-    padding: 0 16px;
-    font-size: 18px;
-  }
-
-  /* Shelf and Stored in one under the other: side by side, « Plats préparés » / "Prepared meals"
-     is cut off. */
-  .riso-confirm-shelfcell {
+  /* One field per line, so nothing is cut ("Prepared meals", the units). */
+  .riso-confirm-fields {
     grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
-  }
-
-  .riso-confirm input[type="text"],
-  .riso-confirm input[type="date"],
-  .riso-confirm select {
-    padding-left: 16px;
-    font-size: 14px;
-  }
-
-  .riso-confirm select {
-    padding-right: 36px;
-    background-position: right 14px center;
   }
 }
 
