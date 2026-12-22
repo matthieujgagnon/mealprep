@@ -219,10 +219,9 @@ select {
 }
 
 .tab.active {
-  background: var(--riso-accent);
-  color: var(--riso-on-accent);
+  background: var(--riso-ink);
+  color: var(--riso-canvas);
   border-color: var(--riso-ink);
-  box-shadow: var(--riso-shadow);
 }
 
 /* .btn.subtle is styled for a dark page (light card, dark text on a dark
@@ -13902,7 +13901,8 @@ button.account-menu-row:hover {
   }
 
   .tab.active {
-    background: var(--riso-accent);
+    background: var(--riso-ink);
+    color: var(--riso-canvas);
   }
 }
 
@@ -20475,9 +20475,9 @@ span.riso-deal-detail-list {
 }
 
 .rv2-tab.active {
-  background: var(--riso-accent);
-  border-bottom-color: var(--riso-accent);
-  color: var(--riso-on-accent);
+  background: var(--riso-ink);
+  border-bottom-color: var(--riso-ink);
+  color: var(--riso-canvas);
 }
 
 .rv2-tab-count {
