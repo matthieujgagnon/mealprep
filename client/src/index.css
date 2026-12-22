@@ -4469,19 +4469,8 @@ button.riso-pill:disabled {
 }
 
 .riso-switch.on {
-  border-color: var(--riso-accent);
-  background: var(--riso-accent);
-}
-
-/* The Prepared meal switch is ink when on: its knob is the cream one, its outline ink. */
-.riso-switch.tone-ink.on {
-  border-color: var(--riso-ink-fixed);
-  background: var(--riso-ink-fixed);
-}
-
-.riso-switch.tone-ink.on .riso-switch-knob {
-  background: var(--riso-knob);
-  border-color: var(--riso-ink-fixed);
+  border-color: var(--riso-ink);
+  background: var(--riso-ink);
 }
 
 .riso-switch-knob {
@@ -6579,7 +6568,7 @@ button.riso-table-group-head:disabled {
 }
 
 .riso-rc-prices.on .riso-rc-prices-track {
-  background: var(--riso-accent);
+  background: var(--riso-ink);
 }
 
 .riso-rc-prices-knob {
@@ -7596,7 +7585,7 @@ button.riso-table-group-head:disabled {
 }
 
 .cm-awake.on .cm-awake-track {
-  background: var(--riso-accent);
+  background: var(--riso-ink);
 }
 
 .cm-awake.on .cm-awake-track span {
@@ -33757,7 +33746,7 @@ button.bn-pill {
   flex: none;
   width: 24px;
   height: 24px;
-  accent-color: var(--riso-accent);
+  accent-color: var(--riso-ink);
 }
 .fp-person {
   display: flex;
@@ -34617,7 +34606,7 @@ button.bn-pill {
   box-sizing: border-box;
   transition: left 0.15s;
 }
-.fp-toggle:checked { background: var(--riso-accent); }
+.fp-toggle:checked { background: var(--riso-ink); }
 .fp-toggle:checked::after { left: 22px; }
 .fp-toggle:focus-visible { outline: 3px solid var(--riso-accent); outline-offset: 2px; }
 .group-ideas {

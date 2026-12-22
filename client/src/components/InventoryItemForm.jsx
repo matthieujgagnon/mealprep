@@ -1018,7 +1018,7 @@ export function InventoryItemForm({
       {!leftover && (
         <div className="riso-itemedit-toggle">
           <span>{t("preparedMeal.switch")}</span>
-          <Switch tone="ink" on={prepared} onToggle={togglePrepared} label={t("preparedMeal.switch")} />
+          <Switch on={prepared} onToggle={togglePrepared} label={t("preparedMeal.switch")} />
         </div>
       )}
 
