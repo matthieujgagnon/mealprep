@@ -203,7 +203,7 @@ test("an empty slot's card opens under its row and pushes the rows down; Nothing
   await expect(page.locator(".pmb-cell.selected")).toHaveCSS("outline-color", BLUE);
   await expect(card.locator(".pmi-notch")).toBeVisible();
   // The tiles use the desktop's colours.
-  await expect(card.getByRole("button", { name: "Recipe" })).toHaveCSS("background-color", INK);
+  await expect(card.getByRole("button", { name: "Recipe" })).toHaveCSS("background-color", BLUE);
   await expect(card.getByRole("button", { name: "Note" })).toHaveCSS("background-color", PAPER);
 
   // Nothing planned: the first tap turns the tile ink with a pink shadow and says ✓ Confirm; nothing is saved yet.
@@ -284,7 +284,7 @@ test("a planned meal's card: the status steps plain -> leftovers -> already have
   const card = page.getByRole("dialog", { name: "Roast chicken" });
   await expect(card).toBeVisible();
   await expect(card.locator(".pmi-name")).toHaveText("Roast chicken");
-  await expect(card.getByRole("button", { name: "Cook", exact: true })).toHaveCSS("background-color", INK);
+  await expect(card.getByRole("button", { name: "Cook", exact: true })).toHaveCSS("background-color", BLUE);
   // The same buttons as a computer's card: Cook blue beside I cooked this yellow, then two quiet links.
   await expect(card.getByRole("button", { name: "I cooked Roast chicken" })).toHaveCSS("background-color", PAPER);
   await expect(card.getByRole("button", { name: "Use as a base" })).toHaveClass(/riso-plannedcard-link/);

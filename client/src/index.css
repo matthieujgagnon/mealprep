@@ -416,18 +416,20 @@ select {
   width: 100%;
   border: 2px solid var(--riso-ink);
   border-radius: 999px;
-  background: var(--riso-ink);
-  color: var(--riso-canvas);
+  background: var(--riso-accent);
+  color: #fff;
   display: flex;
   align-items: center;
   justify-content: center;
   font: 800 17px var(--riso-font-display);
   cursor: pointer;
+  box-shadow: 3px 3px 0 var(--riso-ink);
   text-decoration: none;
 }
 
 .riso-auth-submit:active {
   transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--riso-ink);
 }
 
 .riso-auth-submit:disabled {
@@ -1002,10 +1004,11 @@ select {
 
 .riso-inv-btn.primary {
   padding: 0 18px;
-  background: var(--riso-ink);
-  color: var(--riso-canvas);
+  background: var(--riso-accent);
+  color: var(--riso-on-accent);
   font-weight: 700;
   font-size: 13px;
+  box-shadow: var(--riso-shadow);
 }
 
 /* The shared Segmented control at its "inset" size (Inventory's Compact / Tiles):
@@ -2236,8 +2239,9 @@ button.inv-qty:focus-visible {
 
 .riso-inv .btn.primary,
 .riso-inv-form-modal .btn.primary {
-  background: var(--riso-ink);
-  color: var(--riso-canvas);
+  background: var(--riso-accent);
+  color: var(--riso-on-accent);
+  box-shadow: var(--riso-shadow);
 }
 
 .riso-inv .btn.subtle,
@@ -4008,8 +4012,9 @@ input[type="date"].planner-week-picker {
 /* ---------- "Riso Poster" theme tokens (full-app redesign) ----------
    Two-ink risograph print look: thick black borders, hard offset shadows,
    a cream surface on a warm off-white page, saturated accent blocks. One colour, one job (Matt, Dec 21 2026): blue =
-   Inventory, green = the grocery list, yellow = deals, pink = hurry (today,
-   expiring), ink = act here (main buttons, what is selected). Two kept on
+   Inventory, and the main buttons, with the ink hard shadow (Matt, Dec 22 2026;
+   white on the blue block, ink on the green and pink cards), green = the grocery list, yellow = deals, pink = hurry
+   (today, expiring), ink = what is selected. Two kept on
    purpose: Home's grocery card is pink and the tilted sticker is yellow. Token names/values mirror design_handoff_riso/README.md's
    "Design system" table exactly, prefixed --riso- per this file's usual
    scoping (--vp-, --inv-, --hm-). Applied screen by screen - a screen not
@@ -4626,12 +4631,14 @@ button.riso-pill:disabled {
 }
 
 .riso-btn.primary {
-  background: var(--riso-ink);
-  color: var(--riso-canvas);
+  background: var(--riso-accent);
+  color: var(--riso-on-accent);
+  box-shadow: var(--riso-shadow);
 }
 
 .riso-btn.primary:hover:not(:disabled) {
   transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--riso-ink);
 }
 
 .riso-btn.small {
@@ -4639,6 +4646,13 @@ button.riso-pill:disabled {
   padding: 0 13px;
   font-size: 12.5px;
   border-radius: 16px;
+}
+
+/* On the blue block (Home's Tonight card) a blue button would vanish: it is white, with the same
+   hard shadow. */
+.riso-home-hero .riso-btn.primary {
+  background: var(--riso-surface);
+  color: var(--riso-ink);
 }
 
 /* Secondary button meant to sit on a --blue block - a transparent fill
@@ -5475,8 +5489,9 @@ button.riso-table-group-head:disabled {
 
 .riso-recipes-searchbar-btn.primary {
   padding: 0 22px;
-  background: var(--riso-ink);
-  color: var(--riso-canvas);
+  background: var(--riso-accent);
+  color: var(--riso-on-accent);
+  box-shadow: var(--riso-shadow);
   font-weight: 700;
   font-size: 15px;
 }
@@ -6518,9 +6533,10 @@ button.riso-table-group-head:disabled {
   padding: 0 26px;
   border: 2px solid var(--riso-ink);
   border-radius: 24px;
-  background: var(--riso-ink);
-  color: var(--riso-canvas);
+  background: var(--riso-accent);
+  color: var(--riso-on-accent);
   font: 800 16.5px var(--riso-font-display);
+  box-shadow: var(--riso-shadow);
   cursor: pointer;
 }
 
@@ -8097,9 +8113,10 @@ button.riso-table-group-head:disabled {
 
 .cm-next {
   padding: 0 30px;
-  background: var(--riso-ink);
-  color: var(--riso-canvas);
+  background: var(--riso-accent);
+  color: var(--riso-on-accent);
   font: 800 18px var(--riso-font-display);
+  box-shadow: var(--riso-shadow);
 }
 
 .cm-up-next {
@@ -8315,8 +8332,9 @@ button.riso-table-group-head:disabled {
 
 .cm-btn.primary {
   padding: 0 24px;
-  background: var(--riso-ink);
-  color: var(--riso-canvas);
+  background: var(--riso-accent);
+  color: var(--riso-on-accent);
+  box-shadow: var(--riso-shadow);
   font-weight: 800;
   font-size: 16px;
 }
@@ -8719,8 +8737,9 @@ button.riso-table-group-head:disabled {
 
 .ck-btn.primary {
   flex: 2 1 0%;
-  background: var(--riso-ink);
-  color: var(--riso-canvas);
+  background: var(--riso-accent);
+  color: var(--riso-on-accent);
+  box-shadow: var(--riso-shadow);
   font-weight: 800;
 }
 
@@ -10736,8 +10755,9 @@ button.riso-table-group-head:disabled {
   padding: 0 12px;
   border: 2px solid var(--riso-ink);
   border-radius: 20px;
-  background: var(--riso-ink);
-  color: var(--riso-canvas);
+  background: var(--riso-accent);
+  color: var(--riso-on-accent);
+  box-shadow: 2px 2px 0 var(--riso-ink);
   font: 800 13px var(--riso-font-display);
   white-space: nowrap;
   cursor: pointer;
@@ -11504,9 +11524,10 @@ body.riso-copy-drag .riso-planner-note.dragging {
   height: 40px;
   padding: 0 20px;
   border-radius: 20px;
-  background: var(--riso-ink);
-  color: var(--riso-canvas);
+  background: var(--riso-accent);
+  color: var(--riso-on-accent);
   border: 2px solid var(--riso-ink);
+  box-shadow: 2px 2px 0 var(--riso-ink);
   font-family: var(--riso-font-display);
   font-weight: 700;
   font-size: 14.5px;
@@ -14915,14 +14936,16 @@ body.no-select {
 }
 
 .re-btn.primary {
-  background: var(--riso-ink);
-  color: var(--riso-canvas);
+  background: var(--riso-accent);
+  color: var(--riso-on-accent);
+  box-shadow: var(--riso-shadow);
   font-weight: 800;
 }
 
 .re-btn.primary:hover:not(:disabled) {
-  background: var(--riso-ink);
-  color: var(--riso-canvas);
+  background: var(--riso-accent);
+  color: var(--riso-on-accent);
+  filter: brightness(1.12);
 }
 
 .re-btn.big {
@@ -16415,9 +16438,10 @@ body.no-select {
   min-height: 46px;
   padding: 6px 18px;
   border-radius: 23px;
-  background: var(--riso-ink);
-  color: var(--riso-canvas);
+  background: var(--riso-accent);
+  color: var(--riso-on-accent);
   border: 2px solid var(--riso-ink);
+  box-shadow: var(--riso-shadow);
   font: 800 15px var(--riso-font-display);
   cursor: pointer;
 }
@@ -17414,8 +17438,8 @@ span.riso-deal-detail-list {
   padding: 0 10px;
   border-radius: 13px;
   border: 2px solid var(--riso-ink);
-  background: var(--riso-ink);
-  color: var(--riso-canvas);
+  background: var(--riso-accent);
+  color: #fff;
   font: 800 11px var(--riso-font-display);
   cursor: pointer;
   white-space: nowrap;
@@ -20152,13 +20176,14 @@ span.riso-deal-detail-list {
 
 .riso-itemform-btn.primary {
   padding: 0 28px;
-  background: var(--riso-ink);
-  color: var(--riso-canvas);
+  background: var(--riso-accent);
+  color: var(--riso-on-accent);
+  box-shadow: 3px 3px 0 var(--riso-ink);
   font-size: 16px;
 }
 
 .riso-itemform-btn.primary:hover:not(:disabled) {
-  background: var(--riso-ink);
+  background: var(--riso-accent);
 }
 
 .riso-itemform-btn.primary:disabled {
@@ -20328,6 +20353,7 @@ span.riso-deal-detail-list {
     flex: 1.4 1 0;
     padding: 0 12px;
     font-size: 14px;
+    box-shadow: 2px 2px 0 var(--riso-ink);
   }
 
   .riso-itemform-footer .riso-itemform-btn.quiet {
@@ -20399,8 +20425,9 @@ span.riso-deal-detail-list {
   justify-content: center;
   border-radius: 22px;
   border: 2px solid var(--riso-ink);
-  background: var(--riso-ink);
-  color: var(--riso-canvas);
+  background: var(--riso-accent);
+  color: var(--riso-on-accent);
+  box-shadow: var(--riso-shadow-xs);
   font: 800 15px var(--riso-font-display);
   white-space: nowrap;
   cursor: pointer;
@@ -21629,8 +21656,9 @@ span.riso-deal-detail-list {
   padding: 0 24px;
   border: 2px solid var(--riso-ink);
   border-radius: 20px;
-  background: var(--riso-ink);
-  color: var(--riso-canvas);
+  background: var(--riso-accent);
+  color: var(--riso-on-accent);
+  box-shadow: var(--riso-shadow-xs);
   font: 800 15px var(--riso-font-display);
   cursor: pointer;
 }
@@ -21778,8 +21806,9 @@ span.riso-deal-detail-list {
 }
 
 .riso-ask-btn.primary {
-  background: var(--riso-ink);
-  color: var(--riso-canvas);
+  background: var(--riso-accent);
+  color: var(--riso-on-accent);
+  box-shadow: var(--riso-shadow-xs);
 }
 
 .riso-sheet .fnd {
@@ -22725,8 +22754,9 @@ span.riso-deal-detail-list {
   padding: 0 18px;
   border: 2px solid var(--riso-ink);
   border-radius: 19px;
-  background: var(--riso-ink);
-  color: var(--riso-canvas);
+  background: var(--riso-accent);
+  color: var(--riso-on-accent);
+  box-shadow: var(--riso-shadow);
   font: 800 14px var(--riso-font-display);
   cursor: pointer;
 }
@@ -22984,8 +23014,9 @@ span.riso-deal-detail-list {
 }
 
 .riso-slotcard-btn.recipe {
-  background: var(--riso-ink);
-  color: var(--riso-canvas);
+  background: var(--riso-accent);
+  color: var(--riso-on-accent);
+  box-shadow: var(--riso-shadow-xs);
 }
 
 .riso-slotcard-btn.note {
@@ -23065,6 +23096,7 @@ span.riso-deal-detail-list {
   border-radius: 24px;
   background: var(--riso-track);
   color: var(--riso-muted);
+  box-shadow: var(--riso-shadow);
   font: 800 16px var(--riso-font-display);
   white-space: nowrap;
   cursor: default;
@@ -23072,8 +23104,8 @@ span.riso-deal-detail-list {
 
 /* Blue only when the box has text. */
 .riso-slotcard-save.ready {
-  background: var(--riso-ink);
-  color: var(--riso-canvas);
+  background: var(--riso-accent);
+  color: var(--riso-on-accent);
   cursor: pointer;
 }
 
@@ -23148,8 +23180,9 @@ span.riso-deal-detail-list {
 }
 
 .riso-plannedcard-btn.primary {
-  background: var(--riso-ink);
-  color: var(--riso-canvas);
+  background: var(--riso-accent);
+  color: var(--riso-on-accent);
+  box-shadow: var(--riso-shadow-xs);
 }
 
 /* ---------- The slot picker ---------- */
@@ -23330,8 +23363,9 @@ span.riso-deal-detail-list {
   height: 50px;
   border: 2px solid var(--riso-ink);
   border-radius: 25px;
-  background: var(--riso-ink);
-  color: var(--riso-canvas);
+  background: var(--riso-accent);
+  color: var(--riso-on-accent);
+  box-shadow: var(--riso-shadow);
   font: 800 16px var(--riso-font-display);
   cursor: pointer;
 }
@@ -25277,8 +25311,8 @@ span.riso-deal-detail-list {
     align-items: center;
     border: 2px solid var(--riso-ink);
     border-radius: 17px;
-    background: var(--riso-ink);
-    color: var(--riso-canvas);
+    background: var(--riso-accent);
+    color: var(--riso-on-accent);
     font: 800 13.5px var(--riso-font-display);
     cursor: pointer;
   }
@@ -26204,8 +26238,9 @@ span.riso-deal-detail-list {
   justify-content: center;
   border: 2px solid var(--riso-ink);
   border-radius: 50%;
-  background: var(--riso-ink);
-  color: var(--riso-canvas);
+  background: var(--riso-accent);
+  color: var(--riso-on-accent);
+  box-shadow: 3px 3px 0 var(--riso-ink);
   font: 700 20px/1 var(--riso-font-display);
   cursor: pointer;
 }
@@ -26470,8 +26505,9 @@ span.riso-deal-detail-list {
 }
 
 .mkc-btn.main {
-  background: var(--riso-ink);
-  color: var(--riso-canvas);
+  background: var(--riso-accent);
+  color: var(--riso-on-accent);
+  box-shadow: var(--riso-shadow-xs);
 }
 
 .mkc-btn.done {
@@ -28898,8 +28934,9 @@ span.riso-deal-detail-list {
 }
 
 .fo-choice.primary {
-  background: var(--riso-ink);
-  color: var(--riso-canvas);
+  background: var(--riso-accent);
+  color: var(--riso-surface);
+  box-shadow: var(--riso-shadow);
 }
 
 .fo-choice-text {
@@ -29092,10 +29129,11 @@ span.riso-deal-detail-list {
   align-items: center;
   justify-content: center;
   gap: 10px;
-  background: var(--riso-ink);
-  color: var(--riso-canvas);
+  background: var(--riso-accent);
+  color: var(--riso-surface);
   border: 2px solid var(--riso-ink);
   border-radius: 99px;
+  box-shadow: var(--riso-shadow);
   font: 800 19px var(--riso-font-display);
 }
 
@@ -30098,9 +30136,10 @@ button.riso-compare-open:hover .riso-compare-text b {
   padding: 0 14px;
   border: 2px solid var(--riso-ink);
   border-radius: 999px;
-  background: var(--riso-ink);
-  color: var(--riso-canvas);
+  background: var(--riso-accent);
+  color: var(--riso-on-accent);
   font: 700 14px var(--riso-font-display);
+  box-shadow: 2px 2px 0 var(--riso-ink);
   cursor: pointer;
   white-space: nowrap;
 }
@@ -31559,9 +31598,10 @@ button.bn-pill {
   margin: 4px 0 6px;
   border-radius: 999px;
   border: 2px solid var(--riso-ink);
-  background: var(--riso-ink);
-  color: var(--riso-canvas);
+  background: var(--riso-accent);
+  color: #fff;
   font: 700 14px var(--riso-font-display);
+  box-shadow: 2px 2px 0 var(--riso-ink);
   cursor: pointer;
 }
 
@@ -32005,8 +32045,9 @@ button.bn-pill {
 
 .riso-itemedit-btn.primary {
   flex: 2;
-  background: var(--riso-ink);
-  color: var(--riso-canvas);
+  background: var(--riso-accent);
+  color: var(--riso-on-accent);
+  box-shadow: var(--riso-shadow);
 }
 
 .riso-itemedit-footer {
@@ -32222,6 +32263,10 @@ button.bn-pill {
   font-size: 15px;
 }
 
+.riso-plannedcard-main .riso-plannedcard-btn.primary {
+  box-shadow: var(--riso-shadow);
+}
+
 .riso-plannedcard-main .riso-plannedcard-btn.cooked {
   background: var(--riso-surface);
   color: var(--riso-ink);
@@ -32272,8 +32317,9 @@ button.bn-pill {
   height: 48px;
   border: 2px solid var(--riso-ink);
   border-radius: 24px;
-  background: var(--riso-ink);
-  color: var(--riso-canvas);
+  background: var(--riso-accent);
+  color: var(--riso-on-accent);
+  box-shadow: var(--riso-shadow);
   font: 800 16px var(--riso-font-display);
   cursor: pointer;
 }
@@ -32364,8 +32410,9 @@ button.bn-pill {
   padding: 0 12px;
   border: var(--riso-border-thin) solid var(--riso-ink);
   border-radius: 15px;
-  background: var(--riso-ink);
-  color: var(--riso-canvas);
+  background: var(--riso-accent);
+  color: var(--riso-on-accent);
+  box-shadow: var(--riso-shadow-xs);
   font: 800 12.5px var(--riso-font-display);
   white-space: nowrap;
   cursor: pointer;
@@ -32836,14 +32883,16 @@ button.bn-pill {
   padding: 0 16px;
   border: 2px solid var(--riso-ink);
   border-radius: 999px;
-  background: var(--riso-ink);
-  color: var(--riso-canvas);
+  background: var(--riso-accent);
+  color: var(--riso-on-accent);
   font: 800 14px var(--riso-font-display);
   cursor: pointer;
+  box-shadow: 2px 2px 0 var(--riso-ink);
 }
 
 .share-send:active:not(:disabled) {
   transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--riso-ink);
 }
 
 .share-send.done {
@@ -33018,8 +33067,8 @@ button.bn-pill {
 
 .rv2-friend-add:hover,
 .rv2-friend-add:focus-visible {
-  background: var(--riso-ink);
-  color: var(--riso-canvas);
+  background: var(--riso-accent);
+  color: var(--riso-on-accent);
 }
 
 /* Three tabs on a phone (From friends has something): smaller, and a long name wraps beside its count. */
@@ -33233,8 +33282,8 @@ button.bn-pill {
 }
 
 .rv2-friend-add.primary {
-  background: var(--riso-ink);
-  color: var(--riso-canvas);
+  background: var(--riso-accent);
+  color: var(--riso-on-accent);
 }
 
 .group-shelf-kept {
@@ -34173,8 +34222,9 @@ button.bn-pill {
 }
 .cook-week-btn {
   flex: none;
-  background: var(--riso-ink);
-  color: var(--riso-canvas);
+  background: var(--riso-accent);
+  color: var(--riso-on-accent);
+  box-shadow: var(--riso-shadow);
 }
 @media (max-width: 767px) {
   .cook-deals {
@@ -34470,8 +34520,9 @@ button.bn-pill {
 .fp-top .fp-head { margin-top: 0; flex: 1 1 auto; }
 .fp-top .fp-back { margin-bottom: 4px; }
 .fp-invite-top {
-  background: var(--riso-ink);
-  color: var(--riso-canvas);
+  background: var(--riso-accent);
+  color: var(--riso-on-accent);
+  box-shadow: 3px 3px 0 var(--riso-ink);
 }
 .fp-friend-cards {
   margin: 0;
@@ -34849,8 +34900,9 @@ button.bn-pill {
   margin: -36px 0 0 -36px;
   border: 2.5px solid var(--riso-ink);
   border-radius: 50%;
-  background: var(--riso-ink);
-  color: var(--riso-canvas);
+  background: var(--riso-accent);
+  color: var(--riso-on-accent);
+  box-shadow: var(--riso-shadow);
   display: grid;
   place-items: center;
   cursor: pointer;
@@ -34894,8 +34946,9 @@ button.bn-pill {
 }
 
 .tour-next.on {
-  background: var(--riso-ink);
-  color: var(--riso-canvas);
+  background: var(--riso-accent);
+  color: var(--riso-on-accent);
+  box-shadow: var(--riso-shadow);
 }
 
 .fo-tour .fo-page {
@@ -35176,8 +35229,8 @@ button.bn-pill {
 }
 
 /* ---------- "Add to Inventory" ----------
-   The one blue button (Matt, Dec 21 2026): add `inventory` to a main button whose tap puts food in
-   Inventory. Every other main button is ink. The grocery list's "+ Add N to inventory"
+   Add `inventory` to a main button whose tap puts food in Inventory. It is blue with the ink hard
+   shadow, like every main button (Matt, Dec 22 2026), and keeps its shadow on a phone. The grocery list's "+ Add N to inventory"
    (.riso-group-foot-btn) is blue by itself. */
 .riso-itemform-btn.primary.inventory:not(:disabled),
 .riso-inv-form-modal .btn.primary.inventory,
