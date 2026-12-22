@@ -22790,7 +22790,6 @@ span.riso-deal-detail-list {
   background: var(--riso-ink);
   color: var(--riso-canvas);
   border-radius: 999px;
-  box-shadow: 4px 4px 0 var(--riso-accent);
   font: 700 14px var(--riso-font-display);
   pointer-events: none;
 }
@@ -22843,7 +22842,7 @@ span.riso-deal-detail-list {
   height: 28px;
   padding: 0 12px;
   border-radius: 14px;
-  background: var(--riso-yellow);
+  background: var(--riso-surface);
   color: var(--riso-ink);
   font: 800 13px var(--riso-font-display);
   display: flex;
