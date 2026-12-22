@@ -33964,17 +33964,27 @@ button.bn-pill {
 .cook-deal-photo {
   position: relative;
   display: block;
-  height: 72px;
+  height: 96px;
   border-radius: 10px;
   border: 1.5px solid var(--riso-ink);
   overflow: hidden;
   background: #fff;
   margin-bottom: 4px;
 }
+.cook-deal-cost {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+}
 .cook-deal-off {
-  position: absolute;
-  top: 6px;
-  left: 6px;
+  background: var(--riso-yellow);
+  color: var(--riso-ink-fixed);
+  border: 1.5px solid var(--riso-ink);
+  border-radius: 999px;
+  padding: 1px 7px;
+  font: 800 12px var(--riso-font-display);
+  white-space: nowrap;
 }
 .cook-deal-price {
   font: 800 18px var(--riso-font-display);
@@ -34136,7 +34146,7 @@ button.bn-pill {
   }
   .cook-deal {
     flex: none;
-    width: 138px;
+    width: 160px;
   }
   .cook-recipes {
     grid-template-columns: 1fr;
