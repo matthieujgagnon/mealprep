@@ -31,7 +31,7 @@ export function salePercentText(percent) {
   return Number.isFinite(n) && n > 0 ? t("pills.salePercent", { n }) : "";
 }
 
-// "-40 % Metro 5,99 $": what the green sale tag says. Any part can be missing.
+// "-40 % Metro 5,99 $": what the yellow sale tag says. Any part can be missing.
 export function salePillText({ percent, store, price } = {}) {
   return [salePercentText(percent), store, price ? localizePrice(price) : ""].filter(Boolean).join(" ");
 }

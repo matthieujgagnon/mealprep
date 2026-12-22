@@ -26,7 +26,7 @@ import { isStorage } from "../lib/shelves.js";
 //                     `on` = on the grocery list, a small cart in a green circle; not on = a white
 //                     circle with +, tap to add. Only the glyph and its class: the button around it,
 //                     its size and its label are the caller's. In Inventory is the blue ✓ (InStockPill).
-//   <SalePill>        green "-40 % Metro 5,99 $". Any of percent, store, price.
+//   <SalePill>        yellow "-40 % Metro 5,99 $". Any of percent, store, price.
 //                     Only a label; SaleTag is the one that opens the deal.
 //   <CountPill>       round count. tone: green (ready), yellow (nearly), none (the rest),
 //                     blue; outlineBlue for the In your week group.
@@ -167,7 +167,7 @@ export function SalePill({ percent, store, price, size = "tag", ...rest }) {
   const text = salePillText({ percent, store, price });
   if (!text) return null;
   return (
-    <Pill size={size} tone="green" {...rest}>
+    <Pill size={size} tone="yellow" {...rest}>
       {text}
     </Pill>
   );

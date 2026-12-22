@@ -5660,7 +5660,7 @@ button.riso-table-group-head:disabled {
 }
 
 .riso-recipe-chip.sale {
-  background: var(--riso-green);
+  background: var(--riso-yellow);
 }
 
 .riso-recipe-card-body {
@@ -16129,7 +16129,7 @@ body.no-select {
   left: 16px;
   top: 16px;
   transform: rotate(-4deg);
-  background: var(--riso-green);
+  background: var(--riso-yellow);
   border: 2px solid var(--riso-ink);
   border-radius: 999px;
   padding: 5px 13px;
@@ -17097,7 +17097,7 @@ span.riso-deal-detail-list {
 
 .riso-ing-low {
   right: 10px;
-  background: var(--riso-green);
+  background: var(--riso-yellow);
 }
 
 /* The best real saving on this ingredient this week ("41% OFF"). */
@@ -17890,7 +17890,7 @@ span.riso-deal-detail-list {
   flex: none;
   border: 2px solid var(--riso-ink);
   border-radius: 999px;
-  background: var(--riso-green-tint);
+  background: var(--riso-yellow);
   padding: 1px 8px;
   font: 700 11.5px var(--riso-font-display);
   color: var(--riso-ink);
@@ -17900,7 +17900,7 @@ span.riso-deal-detail-list {
 
 .riso-sale-tag:hover,
 .riso-sale-tag:focus-visible {
-  background: var(--riso-yellow);
+  background: var(--riso-flash);
 }
 
 .riso-sale-tag-price {
@@ -26416,13 +26416,14 @@ span.riso-deal-detail-list {
 .mkc-sale {
   width: 16px;
   height: 16px;
-  border: 1.5px solid var(--riso-green);
-  background: var(--riso-surface);
+  border: 1.5px solid var(--riso-ink);
+  background: var(--riso-yellow);
   font-size: 9px;
 }
 
 .mkc-sale.open {
-  background: var(--riso-green);
+  background: var(--riso-ink);
+  color: var(--riso-yellow);
 }
 
 .mkc-more {
@@ -26497,7 +26498,7 @@ span.riso-deal-detail-list {
   align-items: center;
   justify-content: center;
   border-radius: 8px;
-  background: var(--riso-green);
+  background: var(--riso-yellow);
   color: var(--riso-ink);
   font: 800 9px/1 var(--riso-font-display);
 }
@@ -29155,7 +29156,7 @@ span.riso-deal-detail-list {
   vertical-align: 1px;
 }
 .riso-compare-key i.sale {
-  background: var(--riso-green);
+  background: var(--riso-yellow);
 }
 .riso-compare-key i.est {
   border: 1.5px dashed var(--riso-muted);
@@ -29324,7 +29325,7 @@ button.riso-compare-open:hover .riso-compare-text b {
   display: none;
 }
 .riso-compare-price.sale b::before {
-  background: var(--riso-green);
+  background: var(--riso-yellow);
 }
 .riso-compare-price.est b {
   border-bottom: 1.5px dashed var(--riso-muted);
@@ -30061,7 +30062,7 @@ button.riso-compare-open:hover .riso-compare-text b {
 }
 
 .riso-flyers .riso-ing-save.low {
-  background: var(--riso-green);
+  background: var(--riso-yellow);
   color: var(--riso-ink);
 }
 
@@ -31677,7 +31678,7 @@ button.bn-pill {
 }
 
 .riso-ing-variant-price small.per.low {
-  background: var(--riso-green);
+  background: var(--riso-yellow);
 }
 
 .riso-ing-kin-links {
@@ -34122,7 +34123,7 @@ button.bn-pill {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--riso-green);
+  background: var(--riso-yellow);
   border: 1px solid var(--riso-ink);
 }
 
