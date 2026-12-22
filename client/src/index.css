@@ -35082,3 +35082,16 @@ button.bn-pill {
 .riso-admin-flipp-warn.watch {
   background: var(--riso-yellow);
 }
+
+/* ---------- "Add to Inventory" ----------
+   The one blue button (Matt, Dec 21 2026): add `inventory` to a main button whose tap puts food in
+   Inventory. Every other main button is ink. The grocery list's "+ Add N to inventory"
+   (.riso-group-foot-btn) is blue by itself. */
+.riso-itemform-btn.primary.inventory:not(:disabled),
+.riso-inv-form-modal .btn.primary.inventory,
+.ck-btn.primary.inventory,
+.fo-next.inventory {
+  background: var(--riso-accent);
+  color: var(--riso-on-accent);
+  box-shadow: var(--riso-shadow);
+}

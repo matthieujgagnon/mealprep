@@ -288,7 +288,7 @@ export function InventoryConfirmSheet({ drafts, sections, shelfIds, title, intro
           <button type="button" className="btn subtle" onClick={onCancel} disabled={saving}>
             {t("common.cancel")}
           </button>
-          <button type="button" className="btn primary riso-confirm-go" onClick={confirm} disabled={saving || (count === 0 && !confirmNone)}>
+          <button type="button" className="btn primary inventory riso-confirm-go" onClick={confirm} disabled={saving || (count === 0 && !confirmNone)}>
             {saving ? t("inventoryConfirm.adding") : count === 0 && confirmNone ? confirmNone : t("inventoryConfirm.confirm", { count })}
           </button>
         </div>

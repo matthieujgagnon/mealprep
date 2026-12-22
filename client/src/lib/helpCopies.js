@@ -77,7 +77,7 @@ export const HELP_COPIES = {
   startStepOne: { kind: "pill", cls: "cm-next", label: "cookMode.prep.start", strong: true },
   // The finished view ("I cooked this", components/CookedView.jsx)
   iCookedThis: { kind: "pill", cls: "cm-next", label: "cooked.button", strong: true },
-  addLeftovers: { kind: "pill", cls: "ck-btn primary", label: "cooked.leftovers.add", strong: true },
+  addLeftovers: { kind: "pill", cls: "ck-btn primary inventory", label: "cooked.leftovers.add", strong: true },
   noLeftovers: { kind: "pill", cls: "ck-btn", label: "cooked.leftovers.none" },
   removeFromInventory: { kind: "pill", cls: "ck-btn primary", label: "cooked.inventory.remove", strong: true },
   notNow: { kind: "pill", cls: "ck-btn", label: "cooked.inventory.notNow" },
@@ -172,7 +172,7 @@ export const HELP_COPIES = {
   scanReceipt: { kind: "pill", cls: "riso-inv-btn", label: "inventory.scanReceipt" },
   storeLink: { kind: "pill", cls: "riso-inv-btn", label: "inventory.storeLink.button" },
   addAndNext: { kind: "pill", cls: "riso-itemform-btn", label: "inventory.form.addAndNext" },
-  addToInventory: { kind: "pill", cls: "riso-itemform-btn primary", label: "inventory.form.addToInventory", strong: true },
+  addToInventory: { kind: "pill", cls: "riso-itemform-btn primary inventory", label: "inventory.form.addToInventory", strong: true },
   saveChanges: { kind: "pill", cls: "riso-itemform-btn primary", label: "inventory.form.saveChanges", strong: true },
   usedUp: { kind: "pill", cls: "inv-action-btn", label: "inventory.usedUp", dark: true },
   tossed: { kind: "pill", cls: "inv-action-btn", label: "inventory.tossed", dark: true },

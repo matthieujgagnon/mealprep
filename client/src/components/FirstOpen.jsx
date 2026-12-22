@@ -221,7 +221,7 @@ export function FirstOpen({ start = "welcome", name, onChoose, addItem, onClose 
             </div>
             <div className="fo-foot stacked">
               {failed && <p className="fo-error" role="alert">{t("firstOpen.failed")}</p>}
-              <button type="button" className="fo-next wide" disabled={count === 0 || busy} onClick={addAll}>
+              <button type="button" className="fo-next wide inventory" disabled={count === 0 || busy} onClick={addAll}>
                 {count === 0 ? t("firstOpen.addNone") : t("firstOpen.add", { count })}
               </button>
             </div>
