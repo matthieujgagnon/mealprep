@@ -11757,10 +11757,13 @@ body.riso-copy-drag .riso-planner-note.dragging {
 }
 
 .riso-row-check.on {
-  background: var(--riso-accent);
+  background: var(--riso-green);
+  color: var(--riso-ink-fixed);
 }
 
 .riso-row-check.queued {
+  background: var(--riso-accent);
+  color: var(--riso-on-accent);
   font-size: 22px;
 }
 
@@ -13268,7 +13271,13 @@ button.riso-deal-detail-other:focus-visible {
 }
 
 .riso-ghint-box.filled {
+  background: var(--riso-green);
+  color: var(--riso-ink-fixed);
+}
+
+.riso-ghint-box.filled.queued {
   background: var(--riso-accent);
+  color: var(--riso-on-accent);
 }
 
 .riso-ghint-step-title {
