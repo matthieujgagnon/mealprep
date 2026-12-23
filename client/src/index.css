@@ -35216,7 +35216,7 @@ button.bn-pill {
   height: 40px;
   box-sizing: border-box;
   border: 2px solid var(--riso-ink);
-  border-radius: 10px;
+  border-radius: var(--riso-radius-small);
   background: var(--riso-canvas);
   display: flex;
   align-items: center;
@@ -35253,7 +35253,7 @@ button.bn-pill {
   gap: 8px;
   background: var(--riso-surface);
   border: 2px solid var(--riso-ink);
-  border-radius: 18px;
+  border-radius: var(--riso-radius-card);
   box-shadow: var(--riso-shadow-card);
 }
 
@@ -35261,7 +35261,7 @@ button.bn-pill {
   width: 100%;
   padding: 24px 16px;
   border: 2px dashed var(--riso-ink);
-  border-radius: 14px;
+  border-radius: var(--riso-radius-inner);
   background: var(--riso-canvas);
   color: var(--riso-ink);
   display: flex;
@@ -35376,9 +35376,9 @@ button.bn-pill {
 
 /* The design system's big button: 48 high, 14 bold. */
 .riso-btn.rimp-main {
-  height: 48px;
+  height: var(--riso-button-large);
   padding: 0 24px;
-  border-radius: 24px;
+  border-radius: var(--riso-radius-pill);
   justify-content: center;
   font-size: 14px;
   font-weight: 700;
@@ -35398,7 +35398,7 @@ button.bn-pill {
   position: relative;
   aspect-ratio: 3 / 4;
   border: 2px solid var(--riso-ink);
-  border-radius: 14px;
+  border-radius: var(--riso-radius-inner);
   overflow: hidden;
   background: var(--riso-track);
 }
@@ -35442,7 +35442,7 @@ button.bn-pill {
   width: 100%;
   aspect-ratio: 3 / 4;
   border: 2px dashed var(--riso-ink);
-  border-radius: 14px;
+  border-radius: var(--riso-radius-inner);
   background: none;
   color: var(--riso-ink);
   display: flex;
@@ -35458,7 +35458,7 @@ button.bn-pill {
   display: flex;
   gap: 12px;
   padding: 12px 16px;
-  border-radius: 14px;
+  border-radius: var(--riso-radius-inner);
   background: var(--riso-track);
 }
 
@@ -35497,7 +35497,7 @@ button.bn-pill {
   box-sizing: border-box;
   object-fit: cover;
   border: 2px solid var(--riso-ink);
-  border-radius: 14px;
+  border-radius: var(--riso-radius-inner);
   background: var(--riso-track);
   transform: rotate(-4deg);
   z-index: 1;
@@ -35553,7 +35553,7 @@ button.bn-pill {
   width: 120px;
   height: 160px;
   border: 2px solid var(--riso-ink);
-  border-radius: 14px;
+  border-radius: var(--riso-radius-inner);
   overflow: hidden;
 }
 
@@ -35622,7 +35622,7 @@ button.bn-pill {
 .rimp-check.two {
   display: grid;
   grid-template-columns: 400px minmax(0, 1fr);
-  border-radius: 24px;
+  border-radius: var(--riso-radius-card-lg);
   overflow: hidden;
 }
 
@@ -35672,7 +35672,7 @@ button.bn-pill {
   flex: none;
   padding: 8px 12px;
   border: 2px solid var(--riso-ink);
-  border-radius: 14px;
+  border-radius: var(--riso-radius-inner);
   background: var(--riso-canvas);
   color: var(--riso-ink);
   display: flex;
@@ -35738,7 +35738,7 @@ button.bn-pill {
 
 .rimp-viewer-tabs .re-slot,
 .rimp-chips .re-slot {
-  height: 40px;
+  height: var(--riso-button);
   padding: 0 16px;
   font-size: 14px;
 }
@@ -35748,7 +35748,7 @@ button.bn-pill {
   min-height: 0;
   overflow: auto;
   border: 2px solid var(--riso-ink);
-  border-radius: 14px;
+  border-radius: var(--riso-radius-inner);
   background: var(--riso-surface);
 }
 
@@ -35792,11 +35792,11 @@ button.bn-pill {
 .rimp-box textarea {
   width: 100%;
   min-width: 0;
-  height: 48px;
+  height: var(--riso-button-large);
   box-sizing: border-box;
   padding: 0 16px;
   border: 2px solid var(--riso-ink);
-  border-radius: 14px;
+  border-radius: var(--riso-radius-inner);
   background: var(--riso-box);
   color: var(--riso-ink);
   font: 500 16px var(--riso-font-display);
@@ -35924,7 +35924,7 @@ button.bn-pill {
   margin: 8px 0;
   padding: 12px;
   border: 2px solid var(--riso-ink);
-  border-radius: 14px;
+  border-radius: var(--riso-radius-inner);
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -35952,13 +35952,13 @@ button.bn-pill {
 .rimp-box select {
   height: 44px;
   padding: 0 12px;
-  border-radius: 10px;
+  border-radius: var(--riso-radius-small);
 }
 
 .rimp-box textarea {
   height: auto;
   padding: 12px;
-  border-radius: 10px;
+  border-radius: var(--riso-radius-small);
   line-height: 24px;
   resize: vertical;
 }
@@ -36001,14 +36001,14 @@ button.bn-pill {
 
   .rimp-wrap .rv2-new,
   .rv2-searchbar > .rv2-new {
-    height: 48px;
+    height: var(--riso-button-large);
     padding: 0 8px;
-    border-radius: 24px;
+    border-radius: var(--riso-radius-pill);
   }
 
   .riso-btn:not(.rimp-main):where(.rimp-box *) {
     height: 44px;
-    border-radius: 22px;
+    border-radius: var(--riso-radius-pill);
   }
 }
 
