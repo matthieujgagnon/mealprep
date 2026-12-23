@@ -1,6 +1,10 @@
 import { Router } from "express";
+import multer from "multer";
+import { GoogleGenAI, ApiError } from "@google/genai";
 import { prisma } from "../lib/prisma.js";
 import { scrapeRecipe, recipeFromFile, parseIngredientText } from "../lib/scrapeRecipe.js";
+import { MAX_RECIPE_PHOTOS, RECIPE_PHOTO_TYPES, RECIPE_PROMPT, RECIPE_SCHEMA, readRecipeAnswer } from "../lib/recipeFromPhotos.js";
+import { aiLimitFailure, callGemini, takeAiUse } from "../lib/aiLimit.js";
 import { estimateFridgeLifeDays } from "../lib/fridgeLife.js";
 import { recordUsage } from "../lib/usage.js";
 import { fail } from "../lib/i18n.js";
@@ -128,6 +132,67 @@ recipesRouter.post("/import-file", async (req, res) => {
   res.status(201).json(await saveImported(req, parsed));
 });
 
+// POST /api/recipes/from-photos (multipart `photos`, 1 to 4) - reads one recipe from photos of a
+// cookbook page or screenshots, with Gemini (lib/recipeFromPhotos.js). It saves nothing and keeps
+// no photo: the answer goes to the check screen (client/src/components/RecipePhotoImport.jsx), and
+// "Save to Imported" there is POST / with inImported. One reading of the day's limit, however
+// many photos. The browser shrinks them first, so the cap here is only a backstop.
+const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
+const photoUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_PHOTO_BYTES, files: MAX_RECIPE_PHOTOS } }).array("photos", MAX_RECIPE_PHOTOS);
+
+function readPhotos(req, res, next) {
+  photoUpload(req, res, (err) => {
+    if (!err) return next();
+    if (!(err instanceof multer.MulterError)) return next(err);
+    if (err.code === "LIMIT_FILE_SIZE") return res.status(413).json(fail(req, "recipePhotos.tooBig"));
+    return res.status(400).json(fail(req, "recipePhotos.tooMany", { max: MAX_RECIPE_PHOTOS }));
+  });
+}
+
+recipesRouter.post("/from-photos", readPhotos, async (req, res) => {
+  const files = req.files || [];
+  if (files.length === 0) return res.status(400).json(fail(req, "recipePhotos.none"));
+  if (files.some((f) => !RECIPE_PHOTO_TYPES.includes(f.mimetype))) return res.status(400).json(fail(req, "recipePhotos.type"));
+
+  // Taken after the checks above, so a request that never reaches Gemini doesn't use one up.
+  const use = await takeAiUse(req.userId);
+  if (!use.ok) return res.status(429).json(aiLimitFailure(req, use));
+
+  const failed = (status, body, detail = "other") => {
+    recordUsage(req.userId, "recipe_import_failed", { detail });
+    return res.status(status).json(body);
+  };
+  try {
+    const client = new GoogleGenAI({});
+    const response = await callGemini(use, () => client.models.generateContent({
+      model: "gemini-3.6-flash",
+      contents: [
+        ...files.map((f) => ({ inlineData: { data: f.buffer.toString("base64"), mimeType: f.mimetype } })),
+        RECIPE_PROMPT,
+      ],
+      config: { responseMimeType: "application/json", responseJsonSchema: RECIPE_SCHEMA },
+    }));
+    let answer = null;
+    try {
+      answer = JSON.parse(response.text);
+    } catch {
+      // Cut short or not JSON: the same as a page that couldn't be read.
+    }
+    const recipe = readRecipeAnswer(answer);
+    if (!recipe) return failed(422, fail(req, "recipePhotos.unreadable"), "noData");
+    res.json({ recipe });
+  } catch (err) {
+    if (err instanceof ApiError) {
+      console.error("Gemini API error:", err.status, err.message);
+      if (err.status === 401 || err.status === 403) return failed(502, fail(req, "geminiKey"));
+      if (err.status === 429) return failed(429, fail(req, "geminiRate"));
+      return failed(502, fail(req, "geminiError", { detail: err.message }));
+    }
+    console.error("Recipe photo reading failed:", err);
+    return failed(500, fail(req, "recipePhotos.failed"));
+  }
+});
+
 function importFailed(req, res, err) {
   // Why it failed, in one fixed word (lib/usage.js): never the link itself.
   const text = String(err.message);
@@ -203,9 +268,12 @@ recipesRouter.post("/parse-ingredients", async (req, res) => {
   res.json({ ingredients: parseIngredientText(text.slice(0, 20000)) });
 });
 
-// POST /api/recipes - manual entry (fallback when import fails, or add-your-own)
+// POST /api/recipes - manual entry (fallback when import fails, or add-your-own). With
+// `inImported: true` it is a recipe read from photos, checked by the person: it goes to Imported
+// instead of the Cookbook, with the same fridge life guess as the other imports.
 recipesRouter.post("/", async (req, res) => {
-  const { title, photoUrl, photos, notes, sourceUrl, baseServings, prepTimeMinutes, cookTimeMinutes, fridgeLifeDays, instructions, ingredients, tags } = req.body;
+  const { title, photoUrl, photos, notes, sourceUrl, baseServings, prepTimeMinutes, cookTimeMinutes, fridgeLifeDays, instructions, ingredients, tags, inImported } = req.body;
+  const imported = inImported === true;
 
   if (!title || !Array.isArray(ingredients)) {
     return res.status(400).json(fail(req, "required", { fields: "title, ingredients[]" }));
@@ -222,11 +290,11 @@ recipesRouter.post("/", async (req, res) => {
       notes: notes || null,
       sourceUrl: sourceUrl || null,
       baseServings: baseServings || 4,
-      inCookbook: true,
-      inImported: false,
+      inCookbook: !imported,
+      inImported: imported,
       prepTimeMinutes: prepTimeMinutes || null,
       cookTimeMinutes: cookTimeMinutes || null,
-      fridgeLifeDays: fridgeLifeDays || null,
+      fridgeLifeDays: fridgeLifeDays || (imported ? estimateFridgeLifeDays(ingredients.map((i) => i.name)) : null),
       ...typeFields.data,
       instructions: JSON.stringify(instructions || []),
       ...(Array.isArray(tags) && { tags: JSON.stringify(tags) }),
@@ -244,6 +312,7 @@ recipesRouter.post("/", async (req, res) => {
     include: { ingredients: true },
   });
 
+  if (imported) recordUsage(req.userId, "recipe_imported", { props: { ingredients: recipe.ingredients.length } });
   res.status(201).json(serializeRecipe(recipe));
 });
 

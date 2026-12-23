@@ -23,7 +23,7 @@ export function sourceFiles(dir = SRC) {
 // Attributes that are never shown to anyone.
 const SILENT_ATTRS = new Set([
   "className", "type", "role", "id", "name", "href", "src", "rel", "target", "inputMode", "autoComplete",
-  "key", "style", "accept", "method", "htmlFor", "viewBox", "d", "fill", "stroke", "strokeWidth", "loading",
+  "key", "style", "accept", "read", "method", "htmlFor", "viewBox", "d", "fill", "stroke", "strokeWidth", "loading",
   "width", "height", "xmlns", "points", "cx", "cy", "r", "x", "y", "x1", "x2", "y1", "y2", "pattern", "step",
   "min", "max", "lang", "dir", "draggable", "tabIndex", "enterKeyHint", "capture", "autoCapitalize", "spellCheck",
   "referrerPolicy", "decoding", "crossOrigin", "screenKey", "tone", "kicker", "variant", "size", "mode", "layout", "value",

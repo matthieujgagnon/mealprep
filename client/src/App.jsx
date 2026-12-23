@@ -683,6 +683,16 @@ export default function App({ user, onLogout }) {
   function handleImported(recipe) {
     addRecipe(recipe);
   }
+  // Undo right after a recipe was saved from photos: it is deleted again.
+  async function undoImport(recipe) {
+    hideRecipe(recipe.id);
+    try {
+      await api.deleteRecipe(recipe.id);
+    } catch {
+      showRecipe(recipe.id);
+      showToast(t("recipeCard.deleteFailed", { title: recipe.title }));
+    }
+  }
 
   function openRecipeEditor(recipe) {
     editorDirty.current = false;
@@ -2144,6 +2154,7 @@ export default function App({ user, onLogout }) {
             onOpenFriends={() => goToTab("friends")}
             showFriendsTab={friendsTab}
             onImported={handleImported}
+            onUndoImport={undoImport}
             onRecipeUpdated={handleRecipeUpdated}
             onNewRecipe={() => openRecipeEditor(null)}
             onPlan={requestPlan}

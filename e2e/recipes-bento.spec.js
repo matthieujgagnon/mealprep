@@ -221,7 +221,7 @@ test.describe("at 1280 px", () => {
     await goRecipes(page);
     await expect(page.locator("#recipes-cookbook .riso-recipes-empty")).toHaveText("Nothing in your Cookbook yet. Add a recipe by hand, or move one here from Imported.");
     await jumpButton(page, /^Imported/).click();
-    await expect(page.locator("#recipes-imported .riso-recipes-empty")).toHaveText("Nothing imported yet. Paste a link above to import a recipe.");
+    await expect(page.locator("#recipes-imported .riso-recipes-empty")).toHaveText("Nothing imported yet. Press Import to add a recipe from a photo or a link.");
 
     await imported(page, "Only imported", 2);
     await goRecipes(page);
