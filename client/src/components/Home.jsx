@@ -459,7 +459,7 @@ export function Home({
                   <div className="riso-home-hero-info">
                     <div className="riso-eyebrow on-accent">
                       {t(hero.eyebrow)}
-                      {tonightEntry.cookedAt && <span className="riso-home-cooked">{t("cooked.status")}</span>}
+                      {tonightEntry.cookedAt && <span className="riso-home-cooked">{t(tonightEntry.isLeftover ? "planner.ate.status" : "cooked.status")}</span>}
                     </div>
                     <h2 className="riso-home-hero-title">{tonightEntry.recipe.title}</h2>
                     <p className="riso-home-hero-blurb">

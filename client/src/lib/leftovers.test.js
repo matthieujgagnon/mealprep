@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { leftoverExpiry, leftoverIsStale, leftoverItem, plannableMeals, thawPatch } from "./leftovers.js";
+import { leftoverExpiry, leftoverIsStale, leftoverItem, mealEating, plannableMeals, thawPatch } from "./leftovers.js";
 import { buildAddPayload, dateFromDays, expiryTag, lineForDays, useByKind } from "./inventoryForm.js";
 import { daysUntil, formatExpiry } from "./pantryInventory.js";
 import { toUseItems } from "./homeWeek.js";
@@ -137,5 +137,24 @@ describe("on the use-by day itself", () => {
     expect(formatExpiry(savedDay)).toBe("Expire aujourd'hui");
     expect(t("days.today")).toBe("Aujourd'hui");
     expect(t("home.todayBang")).toBe("aujourd'hui!");
+  });
+});
+
+describe("mealEating (How many did you eat?)", () => {
+  const items = [{ id: "i1", quantity: 6, location: "freezer", isLeftover: true }];
+  const meal = { isLeftover: true, leftoverItemId: "i1", weekStart: "2026-12-21", dayOfWeek: 1, cookedAt: null, servings: null };
+  it("asks on the day and after, not before", () => {
+    expect(mealEating(meal, items, "2026-12-22")).toEqual({ eat: { left: 6, place: "freezer" } });
+    expect(mealEating(meal, items, "2026-12-23")).toEqual({ eat: { left: 6, place: "freezer" } });
+    expect(mealEating(meal, items, "2026-12-21")).toBeNull();
+  });
+  it("says how many were eaten once answered, and one when the day passed", () => {
+    expect(mealEating({ ...meal, cookedAt: "x", servings: 2 }, items, "2026-12-22")).toEqual({ eaten: { portions: 2, left: 6, place: "freezer" } });
+    expect(mealEating({ ...meal, cookedAt: "x" }, [], "2026-12-22").eaten).toMatchObject({ portions: 1, left: 0 });
+  });
+  it("asks nothing without Inventory leftovers to eat from", () => {
+    expect(mealEating({ ...meal, leftoverItemId: null }, items, "2026-12-22")).toBeNull();
+    expect(mealEating(meal, [], "2026-12-22")).toBeNull();
+    expect(mealEating({ ...meal, isLeftover: false }, items, "2026-12-22")).toBeNull();
   });
 });

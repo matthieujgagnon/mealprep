@@ -36240,3 +36240,86 @@ button.bn-pill {
 .al-note .new-dot {
   margin-top: 3px;
 }
+
+/* "How many did you eat?" on a planned leftover's card (PlannerCards.jsx EatLeftovers). */
+.riso-eat {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.riso-eat-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.riso-eat-question,
+.riso-eat-left-text {
+  font: 700 16px/20px var(--riso-font-display);
+}
+
+.riso-eat-stepper {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.riso-eat-stepper button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 2px solid var(--riso-ink);
+  border-radius: 999px;
+  background: var(--riso-surface);
+  color: var(--riso-ink);
+  font: 700 20px/1 var(--riso-font-display);
+  cursor: pointer;
+}
+
+.riso-eat-stepper button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.riso-eat-stepper output {
+  min-width: 40px;
+  text-align: center;
+  font: 800 26px/30px var(--riso-font-display);
+}
+
+.riso-eat-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 16px;
+  border: 2px solid var(--riso-ink);
+  border-radius: 18px;
+  background: var(--riso-accent-tint);
+  color: var(--riso-ink-fixed);
+}
+
+.riso-eat-left-n {
+  font: 800 40px/42px var(--riso-font-display);
+  letter-spacing: -0.035em;
+}
+
+.riso-plannedcard-btn.riso-eat-save {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 999px;
+  box-shadow: var(--riso-shadow);
+}
+
+.riso-eat-note {
+  margin: 0;
+  text-align: center;
+  font: 500 12px/16px var(--riso-font-body);
+  color: var(--riso-muted);
+}
+
+.riso-eat-status {
+  font: 500 14px/20px var(--riso-font-body);
+}

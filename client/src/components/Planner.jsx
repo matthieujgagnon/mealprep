@@ -12,7 +12,8 @@ import { useFinder } from "../hooks/useFinder.js";
 import { useIsPhone } from "../hooks/useIsPhone.js";
 import { api } from "../api.js";
 import { useLiveEntries } from "../lib/recipeStore.js";
-import { currentWeekStart, formatDayLabel, isCurrentWeek, shiftWeek } from "../lib/dates.js";
+import { currentWeekStart, formatDayLabel, isCurrentWeek, shiftWeek, toDateKey } from "../lib/dates.js";
+import { mealEating } from "../lib/leftovers.js";
 import { MEAL_LABEL, DAY_SHORT, isCustomNote, pageOfDay, slotLabel, todayIndex } from "../lib/plannerSlots.js";
 import { clampPage } from "../lib/plannerPhone.js";
 import { nextWeekNudge } from "../lib/homeWeek.js";
@@ -280,6 +281,9 @@ export function Planner({
   const openEntry = overlay?.type === "planned" ? entries.find((e) => e.id === overlay.entry.id) || overlay.entry : null;
   const openState = openEntry?.alreadyHave ? "have" : openEntry?.isLeftover ? "leftover" : "none";
 
+  // "How many did you eat?": the leftovers in Inventory this meal eats from (lib/leftovers.js mealEating).
+  const eating = openEntry ? mealEating(openEntry, pantryInventory, toDateKey(new Date())) : null;
+
   // "Wed 7 · Breakfast", the title of the card under a slot's row on a phone.
   const inlineTitle = (slot) =>
     t("planner.slotInlineTitle", {
@@ -341,6 +345,8 @@ export function Planner({
         grocery={grocery}
         state={openState}
         cooked={!!openEntry?.cookedAt}
+        eat={eating?.eat ? { ...eating.eat, onEat: (n) => actions.eatLeftovers(openEntry, n) } : null}
+        eaten={eating?.eaten || null}
         onCycle={() => actions.cycleState(openEntry.id, { toast: true })}
         onCooked={
           openEntry?.isLeftover
