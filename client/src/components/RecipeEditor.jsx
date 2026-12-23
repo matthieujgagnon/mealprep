@@ -697,7 +697,7 @@ export function RecipeEditor({ recipe, kitchen, onSaved, onCancel, onDirtyChange
             <div className="re-field">
               <span className="re-label">{t("editor.hideLabel")}</span>
               <div className="re-switch-row">
-                <Switch tone="ink" on={state.hiddenFromMakeable} onToggle={() => set((s) => ({ hiddenFromMakeable: !s.hiddenFromMakeable }))} label={t("editor.hideSwitch")} />
+                <Switch on={state.hiddenFromMakeable} onToggle={() => set((s) => ({ hiddenFromMakeable: !s.hiddenFromMakeable }))} label={t("editor.hideSwitch")} />
                 <span className="re-switch-text">{t("editor.hideSwitch")}</span>
               </div>
               <span className="re-help">{t("editor.hideHelp")}</span>

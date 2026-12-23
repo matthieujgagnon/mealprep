@@ -219,10 +219,9 @@ select {
 }
 
 .tab.active {
-  background: var(--riso-accent);
-  color: var(--riso-on-accent);
+  background: var(--riso-ink);
+  color: var(--riso-canvas);
   border-color: var(--riso-ink);
-  box-shadow: var(--riso-shadow);
 }
 
 /* .btn.subtle is styled for a dark page (light card, dark text on a dark
@@ -348,8 +347,9 @@ select {
 }
 
 .auth-mode-tab.active {
-  background: var(--riso-yellow);
+  background: var(--riso-ink);
   border-color: var(--riso-ink);
+  color: var(--riso-canvas);
 }
 
 .auth-form {
@@ -2302,109 +2302,166 @@ button.inv-qty:focus-visible {
   z-index: 300;
 }
 
-/* One layout on every screen (Matt, Dec 12 2026: the computer sheet should match the phone's):
-   each item is a stacked card, the name on top, then the amount, then shelf and use-by side by side. */
+/* The same sheet on every screen: the title stays on top and the buttons at the bottom, and only
+   the foods between them scroll. Each food is one line (tick, picture, name, what goes in) with a
+   dashed line between two, and opens to its fields (Matt, Dec 22 2026). */
 .riso-confirm {
+  position: relative;
+  display: flex;
+  flex-direction: column;
   width: 100%;
 }
 
 .riso-confirm.modal-content {
   max-width: 540px;
+  padding: 24px 0 0;
+  overflow: hidden;
 }
 
-/* Type and controls follow Inventory's own Add item form (.riso-itemform): display font, round
-   white fields with a 2 px ink border, 11 px mono labels. */
+.riso-confirm > .modal-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 40px;
+  height: 40px;
+}
+
 .riso-confirm .riso-inv-form-title {
-  font: 800 30px/1.05 var(--riso-font-display);
+  font: 800 26px/1.05 var(--riso-font-display);
   letter-spacing: -0.02em;
-  margin: 0 40px 8px 0;
+  margin: 0 64px 8px 24px;
 }
 
 .riso-confirm-intro {
-  margin: 0 0 20px;
-  font-family: var(--riso-font-body);
-  font-size: 14px;
-  line-height: 1.5;
+  margin: 0 24px 16px;
+  font: 500 14px/1.45 var(--riso-font-body);
   color: var(--riso-soft);
-}
-
-/* One layout on every screen (Matt, Dec 12 2026: the computer sheet should match the phone's).
-   Each item is a card: the tick and the name on top, then Amount and Use by side by side, then
-   Shelf (and Stored in beside it when the shelf is not Fridge, Freezer or Pantry). Every field has
-   a small label over it, and every control is the same 44 px height. */
-.riso-confirm-head {
-  display: none;
 }
 
 .riso-confirm-list {
   list-style: none;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  padding: 0 24px;
+  border-top: 2px solid var(--riso-ink);
 }
 
 .riso-confirm-row {
   display: grid;
-  grid-template-columns: 24px minmax(0, 1fr) minmax(0, 1fr);
-  grid-template-areas:
-    "on name name"
-    ". tag tag"
-    ". amount date"
-    ". shelf shelf";
-  gap: 16px 12px;
-  align-items: start;
-  padding: 18px 18px 20px;
+  grid-template-columns: 28px minmax(0, 1fr);
+  column-gap: 12px;
+  align-items: center;
+  padding: 4px 0;
+}
+
+.riso-confirm-row + .riso-confirm-row {
+  border-top: 1.5px dashed var(--riso-dash-strong);
+}
+
+/* The tick, in Inventory's blue. */
+.riso-confirm .riso-confirm-on {
+  appearance: none;
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  margin: 0;
   border: 2px solid var(--riso-ink);
-  border-radius: 20px;
-  background: var(--riso-canvas);
+  border-radius: 9px;
+  background: var(--riso-surface) center / 16px 12px no-repeat;
+  cursor: pointer;
 }
 
-.riso-confirm-row.off {
-  opacity: 0.45;
+.riso-confirm .riso-confirm-on:checked {
+  background-color: var(--riso-accent);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 12' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 6.5l4 3.5 8-8'/%3E%3C/svg%3E");
 }
 
-.riso-confirm-on { grid-area: on; margin-top: 16px !important; }
-.riso-confirm-namecell { grid-area: name; }
-.riso-confirm-tagcell { grid-area: tag; display: flex; margin-top: -6px; }
-.riso-confirm-amountcell { grid-area: amount; }
-.riso-confirm-shelfcell { grid-area: shelf; }
-.riso-confirm-date { grid-area: date; }
+.riso-confirm-open {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  min-height: 60px;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: var(--riso-ink);
+  text-align: left;
+  cursor: pointer;
+}
 
-.riso-confirm-namecell {
+.riso-confirm .inv-card-photo {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  font-size: 24px;
+}
+
+.riso-confirm .inv-card-photo.generic {
+  padding: 3px;
+}
+
+.riso-confirm-text {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
-  min-width: 0;
+  gap: 4px;
 }
 
-.riso-confirm .riso-confirm-namecell .riso-confirm-name {
-  align-self: stretch;
-  height: 52px;
-  padding: 0 16px;
-  border-radius: 16px;
-  font: 800 20px var(--riso-font-display);
-  letter-spacing: -0.01em;
+.riso-confirm-title {
+  font: 800 16px/1.2 var(--riso-font-display);
+  overflow-wrap: anywhere;
 }
 
-
-.riso-confirm-photo {
-  width: 72px;
-  height: 72px;
-  object-fit: contain;
-  border: 1.5px solid var(--riso-ink);
-  border-radius: 12px;
-  background: #fff;
+.riso-confirm-line {
+  font: 500 14px/1.35 var(--riso-font-body);
+  color: var(--riso-soft);
 }
 
-.riso-confirm-on {
-  width: 20px;
-  height: 20px;
-  margin: 0;
-  accent-color: var(--riso-accent);
-  cursor: pointer;
+.riso-confirm-chevron {
+  flex: none;
+  margin-right: 4px;
+  transition: transform 0.15s;
+}
+
+.riso-confirm-row.open .riso-confirm-chevron {
+  transform: rotate(180deg);
+}
+
+.riso-confirm-row.off .riso-confirm-title {
+  color: var(--riso-muted);
+}
+
+.riso-confirm-row.off .inv-card-photo {
+  opacity: 0.45;
+}
+
+/* A row's fields, in a box of their own under it. */
+.riso-confirm-fields {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 12px;
+  align-items: start;
+  margin: 4px 0 16px;
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--riso-canvas);
+}
+
+.riso-confirm-fields[hidden] {
+  display: none;
+}
+
+.riso-confirm-fields > .wide {
+  grid-column: 1 / -1;
 }
 
 .riso-confirm-field {
@@ -2422,8 +2479,8 @@ button.inv-qty:focus-visible {
 }
 
 .riso-confirm-tip {
-  font: 500 13px/1.35 var(--riso-font-body);
-  color: var(--riso-muted);
+  font: 500 14px/1.35 var(--riso-font-body);
+  color: var(--riso-soft);
 }
 
 .riso-confirm input[type="text"],
@@ -2432,33 +2489,30 @@ button.inv-qty:focus-visible {
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  height: 44px;
-  padding: 0 14px;
+  height: 40px;
+  padding: 0 16px;
   border: 2px solid var(--riso-ink);
-  border-radius: 22px;
-  background: #fff;
+  border-radius: 20px;
+  background: var(--riso-surface);
   color: var(--riso-ink);
-  font: 700 15px var(--riso-font-display);
+  font: 700 14px var(--riso-font-display);
 }
 
 /* The app's own chevron, with room around it, instead of the browser's arrow against the border. */
 .riso-confirm select {
   appearance: none;
   -webkit-appearance: none;
-  padding-right: 40px;
+  padding-right: 36px;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none' stroke='%2316181f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
-  background-position: right 16px center;
+  background-position: right 14px center;
   background-size: 12px 8px;
   text-overflow: ellipsis;
 }
 
-.riso-confirm input[type="date"] {
-  padding-right: 16px;
-}
-
 .riso-confirm input:focus-visible,
-.riso-confirm select:focus-visible {
+.riso-confirm select:focus-visible,
+.riso-confirm-open:focus-visible {
   outline: 2px solid var(--riso-accent);
   outline-offset: 2px;
 }
@@ -2470,39 +2524,23 @@ button.inv-qty:focus-visible {
 }
 
 .riso-confirm .riso-confirm-amount input {
-  flex: 0 0 76px;
-  width: 76px;
+  flex: 0 0 64px;
+  width: 64px;
   padding: 0 8px;
   text-align: center;
-  font: 800 18px var(--riso-font-display);
 }
 
 .riso-confirm-amount select {
   flex: 1;
 }
 
-/* The shelf, and beside it "Stored in" when the shelf is not Fridge, Freezer or Pantry. */
-.riso-confirm-shelfcell {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  min-width: 0;
-}
-
-.riso-confirm-shelfcell > .riso-confirm-field:only-child {
-  grid-column: 1 / -1;
-}
-
 .riso-confirm-actions {
-  position: sticky;
-  bottom: -28px;
+  flex: none;
   display: flex;
   justify-content: flex-end;
   align-items: center;
-  gap: 10px;
-  margin-top: 18px;
-  padding: 16px 0 0;
-  background: var(--riso-surface);
+  gap: 12px;
+  padding: 16px 24px;
   border-top: 2px solid var(--riso-ink);
 }
 
@@ -2510,15 +2548,25 @@ button.inv-qty:focus-visible {
   height: 48px;
   padding: 0 24px;
   border-radius: 24px;
-  font: 700 15px var(--riso-font-display);
+  font: 700 16px var(--riso-font-display);
 }
 
 .riso-confirm-error {
-  margin: 10px 0 0;
-  font-family: var(--riso-font-body);
-  font-size: 13px;
-  font-weight: 600;
+  margin: 0;
+  padding: 12px 24px 0;
+  border-top: 2px solid var(--riso-ink);
+  font: 600 14px/1.4 var(--riso-font-body);
   color: var(--riso-danger);
+}
+
+.riso-confirm-error + .riso-confirm-actions {
+  border-top: 0;
+}
+
+/* The receipt popup says its error in the same red, without the sheet's line. */
+.riso-receipt .riso-confirm-error {
+  padding: 0;
+  border-top: 0;
 }
 
 .riso-receipt {
@@ -2631,75 +2679,35 @@ button.inv-qty:focus-visible {
 }
 
 @media (max-width: 767px) {
-  .riso-confirm {
-    padding: 22px 16px;
+  .riso-confirm.modal-content {
     max-height: 92vh;
+    max-height: 92dvh;
   }
 
+  .riso-confirm-list,
   .riso-confirm-actions {
-    bottom: -22px;
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .riso-confirm .riso-inv-form-title,
+  .riso-confirm-intro {
+    margin-left: 16px;
   }
 
   .riso-confirm .riso-confirm-actions .btn {
     flex: 1;
-    padding: 0 14px;
+    padding: 0 12px;
     white-space: nowrap;
   }
 
   .riso-confirm .riso-confirm-actions .riso-confirm-go {
-    flex: 1.6;
+    flex: 1.8;
   }
 
-  /* On a phone: the tick beside the name, then every field under it at the card's full width (no
-     empty column under the tick), so nothing is cut ("Prepared meals", the units). The type steps
-     down one size so the sheet fits the screen. */
-  .riso-confirm .riso-inv-form-title {
-    font-size: 26px;
-  }
-
-  .riso-confirm-intro {
-    font-size: 13.5px;
-    margin-bottom: 16px;
-  }
-
-  .riso-confirm-row {
-    grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas:
-      "on name name"
-      "tag tag tag"
-      "amount amount amount"
-      "shelf shelf shelf"
-      "date date date";
-    gap: 16px 12px;
-    padding: 16px;
-    border-radius: 18px;
-  }
-
-  .riso-confirm-on { margin-top: 13px !important; }
-
-  .riso-confirm .riso-confirm-namecell .riso-confirm-name {
-    height: 48px;
-    padding: 0 16px;
-    font-size: 18px;
-  }
-
-  /* Shelf and Stored in one under the other: side by side, « Plats préparés » / "Prepared meals"
-     is cut off. */
-  .riso-confirm-shelfcell {
+  /* One field per line, so nothing is cut ("Prepared meals", the units). */
+  .riso-confirm-fields {
     grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
-  }
-
-  .riso-confirm input[type="text"],
-  .riso-confirm input[type="date"],
-  .riso-confirm select {
-    padding-left: 16px;
-    font-size: 14px;
-  }
-
-  .riso-confirm select {
-    padding-right: 36px;
-    background-position: right 14px center;
   }
 }
 
@@ -2742,8 +2750,8 @@ button.inv-qty:focus-visible {
 }
 
 .inv-action-btn.primary {
-  background: var(--riso-yellow);
-  border-color: var(--riso-yellow);
+  background: var(--riso-canvas);
+  border-color: var(--riso-canvas);
   color: var(--riso-ink);
 }
 
@@ -4003,9 +4011,11 @@ input[type="date"].planner-week-picker {
 
 /* ---------- "Riso Poster" theme tokens (full-app redesign) ----------
    Two-ink risograph print look: thick black borders, hard offset shadows,
-   a cream surface on a warm off-white page, saturated accent blocks (blue
-   for action, pink for urgency/today, green for sale, yellow for
-   stickers). Token names/values mirror design_handoff_riso/README.md's
+   a cream surface on a warm off-white page, saturated accent blocks. One colour, one job (Matt, Dec 21 2026): blue =
+   Inventory, and the main buttons, with the ink hard shadow (Matt, Dec 22 2026;
+   white on the blue block, ink on the green and pink cards), green = the grocery list, yellow = deals, pink = hurry
+   (today, expiring), ink = what is selected. Two kept on
+   purpose: Home's grocery card is pink and the tilted sticker is yellow. Token names/values mirror design_handoff_riso/README.md's
    "Design system" table exactly, prefixed --riso- per this file's usual
    scoping (--vp-, --inv-, --hm-). Applied screen by screen - a screen not
    yet migrated keeps its own look until its turn. "Black paper" dark mode
@@ -4149,17 +4159,17 @@ input[type="date"].planner-week-picker {
      .size-mini 15px   the line of a tile or row (« Congél. »)
      .size-badge 26px  a round count
      .sticker          tilted -3deg, for a label laid on an edge or photo
-     .tone-yellow      a measure or something to deal with: time, to buy, leftovers
-     .tone-pink        when: planned day, expiring soon (light pink; black text)
+     .tone-yellow      a deal; the tilted sticker
+     .tone-pink        hurry: expiring soon (light pink; black text)
      .tone-hot         today (vivid pink)
-     .tone-green       all good: ready, nothing to buy, on sale, in stock
-     .tone-blue        the main action or choice (white text)
+     .tone-green       the grocery list: to buy, nothing to buy
+     .tone-blue        Inventory (white text)
      .tone-ink         what you picked (paper text)
      .tone-canvas      meal type
      .tone-dash        a secondary action (dashed outline)
-     .is-selected      light blue fill and a small blue shadow
-   Colour roles: pink = when, yellow = measure / to buy, green = good, blue =
-   action / selected. Black text on yellow, pink and green. */
+     .is-selected      ink fill
+   Colour roles: blue = Inventory, green = grocery list, yellow = deals, pink =
+   hurry, ink = selected. Black text on yellow, pink and green. */
 .riso-pill {
   display: inline-flex;
   align-items: center;
@@ -4271,9 +4281,8 @@ input[type="date"].planner-week-picker {
 
 /* Selected: light blue fill with a small blue shadow. Beats the tone. */
 .riso-pill.is-selected {
-  background: var(--riso-accent-tint);
-  color: var(--riso-ink);
-  box-shadow: var(--riso-shadow-pill-selected);
+  background: var(--riso-ink);
+  color: var(--riso-canvas);
 }
 
 /* Clickable pills (rendered as buttons). */
@@ -4473,19 +4482,8 @@ button.riso-pill:disabled {
 }
 
 .riso-switch.on {
-  border-color: var(--riso-accent);
-  background: var(--riso-accent);
-}
-
-/* The Prepared meal switch is ink when on: its knob is the cream one, its outline ink. */
-.riso-switch.tone-ink.on {
-  border-color: var(--riso-ink-fixed);
-  background: var(--riso-ink-fixed);
-}
-
-.riso-switch.tone-ink.on .riso-switch-knob {
-  background: var(--riso-knob);
-  border-color: var(--riso-ink-fixed);
+  border-color: var(--riso-ink);
+  background: var(--riso-ink);
 }
 
 .riso-switch-knob {
@@ -4650,19 +4648,11 @@ button.riso-pill:disabled {
   border-radius: 16px;
 }
 
-/* Urgency accent (--pink) - ink text, never white, per the handoff's "One
-   meaning per color" rule. Used for the primary call-to-action inside a
-   --blue block (e.g. Home's "Start cooking"), where --blue itself is
-   already the block's own background. */
-.riso-btn.hot {
-  background: var(--riso-hot);
+/* On the blue block (Home's Tonight card) a blue button would vanish: it is white, with the same
+   hard shadow. */
+.riso-home-hero .riso-btn.primary {
+  background: var(--riso-surface);
   color: var(--riso-ink);
-  box-shadow: var(--riso-shadow);
-}
-
-.riso-btn.hot:hover:not(:disabled) {
-  transform: translate(-1px, -1px);
-  box-shadow: 4px 4px 0 var(--riso-ink);
 }
 
 /* Secondary button meant to sit on a --blue block - a transparent fill
@@ -4708,7 +4698,6 @@ button.riso-pill:disabled {
 .riso-chip.active {
   background: var(--riso-ink);
   color: var(--riso-canvas);
-  box-shadow: 3px 3px 0 var(--riso-accent);
 }
 
 .riso-chip.small {
@@ -5597,7 +5586,6 @@ button.riso-table-group-head:disabled {
 .riso-filter-chip.active {
   background: var(--riso-ink);
   color: var(--riso-canvas);
-  box-shadow: 3px 3px 0 var(--riso-accent);
 }
 
 .riso-filter-chip-count {
@@ -5666,7 +5654,7 @@ button.riso-table-group-head:disabled {
 
 .riso-recipe-chip.time {
   font-size: 12px;
-  background: var(--riso-yellow);
+  background: var(--riso-surface);
 }
 
 .riso-recipe-chip.time.unset {
@@ -5684,7 +5672,7 @@ button.riso-table-group-head:disabled {
 }
 
 .riso-recipe-chip.sale {
-  background: var(--riso-green);
+  background: var(--riso-yellow);
 }
 
 .riso-recipe-card-body {
@@ -6063,7 +6051,7 @@ button.riso-table-group-head:disabled {
   padding: 4px 12px;
   border: 2px solid var(--riso-ink);
   border-radius: var(--riso-radius-pill);
-  background: var(--riso-yellow);
+  background: var(--riso-green);
   color: var(--riso-ink-fixed);
   font: 800 15px var(--riso-font-display);
   box-shadow: var(--riso-shadow);
@@ -6604,7 +6592,7 @@ button.riso-table-group-head:disabled {
 }
 
 .riso-rc-prices.on .riso-rc-prices-track {
-  background: var(--riso-accent);
+  background: var(--riso-ink);
 }
 
 .riso-rc-prices-knob {
@@ -7621,7 +7609,7 @@ button.riso-table-group-head:disabled {
 }
 
 .cm-awake.on .cm-awake-track {
-  background: var(--riso-accent);
+  background: var(--riso-ink);
 }
 
 .cm-awake.on .cm-awake-track span {
@@ -8128,6 +8116,7 @@ button.riso-table-group-head:disabled {
   background: var(--riso-accent);
   color: var(--riso-on-accent);
   font: 800 18px var(--riso-font-display);
+  box-shadow: var(--riso-shadow);
 }
 
 .cm-up-next {
@@ -8650,14 +8639,12 @@ button.riso-table-group-head:disabled {
 .ck-place.on {
   background: var(--riso-ink);
   color: var(--riso-surface);
-  box-shadow: 3px 3px 0 var(--riso-accent);
 }
 
 .riso-theme[data-theme="dark"] .ck-place.on {
-  background: var(--riso-accent);
-  color: var(--riso-on-accent);
-  border: 2px solid var(--riso-on-accent);
-  box-shadow: 3px 3px 0 var(--riso-canvas);
+  background: var(--riso-ink);
+  color: var(--riso-surface);
+  border: 2px solid var(--riso-ink);
 }
 
 .ck-place-range {
@@ -11788,10 +11775,13 @@ body.riso-copy-drag .riso-planner-note.dragging {
 }
 
 .riso-row-check.on {
-  background: var(--riso-accent);
+  background: var(--riso-green);
+  color: var(--riso-ink-fixed);
 }
 
 .riso-row-check.queued {
+  background: var(--riso-accent);
+  color: var(--riso-on-accent);
   font-size: 22px;
 }
 
@@ -12777,6 +12767,15 @@ button.riso-deal-detail-other:focus-visible {
   background: var(--riso-surface);
 }
 
+/* The name, and beside it how and when. */
+.riso-removed-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
 .riso-removed-name {
   flex: 0 1 auto;
   min-width: 0;
@@ -12799,12 +12798,10 @@ button.riso-deal-detail-other:focus-visible {
 
 /* On a phone the row keeps its name and the button: the Inventory label would squeeze both. */
 @media (max-width: 767px) {
-  .riso-grocery-athome .riso-removed-meta,
   .mk-hidden .riso-removed-meta {
     display: none;
   }
 
-  .riso-grocery-athome .riso-removed-putback,
   .mk-hidden .riso-removed-putback {
     margin-left: auto;
   }
@@ -13299,7 +13296,13 @@ button.riso-deal-detail-other:focus-visible {
 }
 
 .riso-ghint-box.filled {
+  background: var(--riso-green);
+  color: var(--riso-ink-fixed);
+}
+
+.riso-ghint-box.filled.queued {
   background: var(--riso-accent);
+  color: var(--riso-on-accent);
 }
 
 .riso-ghint-step-title {
@@ -13504,8 +13507,8 @@ button.riso-deal-detail-other:focus-visible {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: var(--riso-accent);
-  color: var(--riso-on-accent);
+  background: var(--riso-ink);
+  color: var(--riso-canvas);
   border: 2px solid var(--riso-ink);
   box-sizing: border-box;
   display: grid;
@@ -13928,7 +13931,8 @@ button.account-menu-row:hover {
   }
 
   .tab.active {
-    background: var(--riso-accent);
+    background: var(--riso-ink);
+    color: var(--riso-canvas);
   }
 }
 
@@ -14624,11 +14628,6 @@ body.no-select {
   background: var(--riso-hot);
 }
 
-.riso-home-grocery.done .riso-btn.hot {
-  border-color: var(--riso-hot);
-  box-shadow: none;
-}
-
 /* Home: the quiet "All meals" switch and the all-meals week view. */
 .riso-home-week-toggle {
   border: none;
@@ -15014,7 +15013,6 @@ body.no-select {
 .re-slot.on {
   background: var(--riso-ink);
   color: var(--riso-canvas);
-  box-shadow: 3px 3px 0 var(--riso-accent);
 }
 
 /* Photos */
@@ -16158,7 +16156,7 @@ body.no-select {
   left: 16px;
   top: 16px;
   transform: rotate(-4deg);
-  background: var(--riso-green);
+  background: var(--riso-yellow);
   border: 2px solid var(--riso-ink);
   border-radius: 999px;
   padding: 5px 13px;
@@ -16457,8 +16455,8 @@ span.riso-deal-detail-list {
 }
 
 .riso-deal-detail-list.on {
-  background: #e4e4ff;
-  color: #16181f;
+  background: var(--riso-green-tint);
+  color: var(--riso-ink);
 }
 
 .riso-deal-detail-watch {
@@ -16813,8 +16811,9 @@ span.riso-deal-detail-list {
 }
 
 .riso-store-switch button.active {
-  background: var(--riso-yellow);
+  background: var(--riso-ink);
   border-color: var(--riso-ink);
+  color: var(--riso-canvas);
 }
 
 .riso-flyer-controls-label {
@@ -16841,7 +16840,6 @@ span.riso-deal-detail-list {
 .riso-slice-chip.active {
   background: var(--riso-ink);
   color: var(--riso-canvas);
-  box-shadow: 3px 3px 0 var(--riso-accent);
 }
 
 /* "Sales only": yellow like the savings badges, and set apart from the
@@ -17127,7 +17125,7 @@ span.riso-deal-detail-list {
 
 .riso-ing-low {
   right: 10px;
-  background: var(--riso-green);
+  background: var(--riso-yellow);
 }
 
 /* The best real saving on this ingredient this week ("41% OFF"). */
@@ -17449,7 +17447,7 @@ span.riso-deal-detail-list {
 }
 
 .riso-ing-list.on {
-  background: #e4e4ff;
+  background: var(--riso-green-tint);
   color: var(--riso-ink);
 }
 
@@ -17920,7 +17918,7 @@ span.riso-deal-detail-list {
   flex: none;
   border: 2px solid var(--riso-ink);
   border-radius: 999px;
-  background: var(--riso-green-tint);
+  background: var(--riso-yellow);
   padding: 1px 8px;
   font: 700 11.5px var(--riso-font-display);
   color: var(--riso-ink);
@@ -17930,7 +17928,7 @@ span.riso-deal-detail-list {
 
 .riso-sale-tag:hover,
 .riso-sale-tag:focus-visible {
-  background: var(--riso-yellow);
+  background: var(--riso-flash);
 }
 
 .riso-sale-tag-price {
@@ -19867,9 +19865,8 @@ span.riso-deal-detail-list {
 }
 
 .riso-itemform-loc.on {
-  background: var(--riso-accent);
-  color: var(--riso-on-accent);
-  box-shadow: 3px 3px 0 var(--riso-ink);
+  background: var(--riso-ink);
+  color: var(--riso-canvas);
 }
 
 .riso-itemform-loc-name {
@@ -20512,9 +20509,9 @@ span.riso-deal-detail-list {
 }
 
 .rv2-tab.active {
-  background: var(--riso-accent);
-  border-bottom-color: var(--riso-accent);
-  color: var(--riso-on-accent);
+  background: var(--riso-ink);
+  border-bottom-color: var(--riso-ink);
+  color: var(--riso-canvas);
 }
 
 .rv2-tab-count {
@@ -20563,7 +20560,8 @@ span.riso-deal-detail-list {
 }
 
 .rv2-drop.set {
-  background: var(--riso-yellow);
+  background: var(--riso-ink);
+  color: var(--riso-canvas);
 }
 
 .rv2-drop-label {
@@ -20573,7 +20571,7 @@ span.riso-deal-detail-list {
 }
 
 .rv2-drop.set .rv2-drop-label {
-  color: var(--riso-ink);
+  color: var(--riso-canvas);
 }
 
 .rv2-drop-caret {
@@ -20633,10 +20631,6 @@ span.riso-deal-detail-list {
   font-size: 13.5px;
 }
 
-.rv2-chip.active {
-  box-shadow: 2px 2px 0 var(--riso-accent);
-}
-
 /* The two menus in that row look like the chips beside them. */
 .rv2-drop.chip {
   height: 36px;
@@ -20663,7 +20657,6 @@ span.riso-deal-detail-list {
 .rv2-drop.chip.set {
   background: var(--riso-ink);
   color: var(--riso-canvas);
-  box-shadow: 2px 2px 0 var(--riso-accent);
 }
 
 .rv2-drop.chip.set .rv2-drop-label {
@@ -20836,10 +20829,6 @@ span.riso-deal-detail-list {
     padding: 0 30px 0 16px;
     border-radius: 22px;
     font-size: 14px;
-  }
-
-  .rv2-drop.set.phone {
-    box-shadow: var(--riso-shadow-xs);
   }
 
   .rv2-drop.phone .rv2-drop-label {
@@ -21096,7 +21085,6 @@ span.riso-deal-detail-list {
   border-radius: 14px;
   background: var(--riso-ink);
   color: #fff;
-  box-shadow: 2px 2px 0 var(--riso-accent);
   font: 700 12.5px var(--riso-font-display);
   white-space: nowrap;
   cursor: pointer;
@@ -21610,8 +21598,8 @@ span.riso-deal-detail-list {
 }
 
 .fnd-main-btn.on {
-  background: var(--riso-accent);
-  color: var(--riso-on-accent);
+  background: var(--riso-ink);
+  color: var(--riso-canvas);
 }
 
 /* Results */
@@ -21904,8 +21892,8 @@ span.riso-deal-detail-list {
 }
 
 .phd-date.open {
-  background: var(--riso-accent);
-  color: var(--riso-on-accent);
+  background: var(--riso-ink);
+  color: var(--riso-canvas);
 }
 
 .phd-date-caret {
@@ -22729,7 +22717,6 @@ span.riso-deal-detail-list {
 .riso-weekendmenu-preset.on {
   background: var(--riso-ink);
   color: var(--riso-canvas);
-  box-shadow: 2px 2px 0 var(--riso-accent);
 }
 
 .riso-weekendmenu-presets {
@@ -22749,10 +22736,6 @@ span.riso-deal-detail-list {
   white-space: nowrap;
   cursor: pointer;
   box-sizing: border-box;
-}
-
-.riso-weekendmenu-preset.on {
-  box-shadow: 3px 3px 0 var(--riso-accent);
 }
 
 .riso-weekendmenu-note {
@@ -22852,7 +22835,6 @@ span.riso-deal-detail-list {
   background: var(--riso-ink);
   color: var(--riso-canvas);
   border-radius: 999px;
-  box-shadow: 4px 4px 0 var(--riso-accent);
   font: 700 14px var(--riso-font-display);
   pointer-events: none;
 }
@@ -22905,7 +22887,7 @@ span.riso-deal-detail-list {
   height: 28px;
   padding: 0 12px;
   border-radius: 14px;
-  background: var(--riso-yellow);
+  background: var(--riso-surface);
   color: var(--riso-ink);
   font: 800 13px var(--riso-font-display);
   display: flex;
@@ -23034,10 +23016,12 @@ span.riso-deal-detail-list {
 .riso-slotcard-btn.recipe {
   background: var(--riso-accent);
   color: var(--riso-on-accent);
+  box-shadow: var(--riso-shadow-xs);
 }
 
 .riso-slotcard-btn.note {
-  background: var(--riso-yellow);
+  background: var(--riso-surface);
+  color: var(--riso-ink);
 }
 
 .riso-slotcard-btn.selected {
@@ -23410,7 +23394,6 @@ span.riso-deal-detail-list {
 .fnd-filters .riso-pill.is-selected {
   background: var(--riso-ink);
   color: var(--riso-canvas);
-  box-shadow: 2px 2px 0 var(--riso-accent);
 }
 
 .fnd-seg {
@@ -24571,7 +24554,8 @@ span.riso-deal-detail-list {
   }
 
   .phd-date.open {
-    box-shadow: 3px 3px 0 var(--riso-ink);
+    background: var(--riso-ink);
+    color: var(--riso-canvas);
   }
 
   .phd-date-caret {
@@ -24743,7 +24727,8 @@ span.riso-deal-detail-list {
   }
 
   .wcal-btn.go {
-    background: var(--riso-yellow);
+    background: var(--riso-surface);
+    color: var(--riso-ink);
   }
 
   /* ---------- The board ---------- */
@@ -25136,7 +25121,8 @@ span.riso-deal-detail-list {
   }
 
   .pmi .riso-plannedcard-btn.base {
-    background: var(--riso-yellow);
+    background: var(--riso-surface);
+    color: var(--riso-ink);
   }
 
   .pmi-rec {
@@ -25332,7 +25318,7 @@ span.riso-deal-detail-list {
   }
 
   .fnd-panel .fnd-bar-toggle.open {
-    background: var(--riso-yellow);
+    background: var(--riso-surface);
     color: var(--riso-ink);
   }
 
@@ -25374,9 +25360,8 @@ span.riso-deal-detail-list {
 
   .fnd-panel .fnd-seg-btn.active,
   .fnd-panel .fnd-filters .riso-pill.is-selected {
-    background: var(--riso-accent);
-    color: var(--riso-on-accent);
-    box-shadow: none;
+    background: var(--riso-ink);
+    color: var(--riso-canvas);
   }
 
   .fnd-panel .fnd-seg-btn:nth-child(2) {
@@ -25417,8 +25402,8 @@ span.riso-deal-detail-list {
 
   /* A menu with a choice made is blue, like the other filters, and says the choice. */
   .fnd-panel .fnd-menus .rv2-drop.set {
-    background: var(--riso-accent);
-    color: var(--riso-on-accent);
+    background: var(--riso-ink);
+    color: var(--riso-canvas);
   }
 
   .fnd-panel .fnd-menus .rv2-drop.set .rv2-drop-value {
@@ -26469,13 +26454,14 @@ span.riso-deal-detail-list {
 .mkc-sale {
   width: 16px;
   height: 16px;
-  border: 1.5px solid var(--riso-green);
-  background: var(--riso-surface);
+  border: 1.5px solid var(--riso-ink);
+  background: var(--riso-yellow);
   font-size: 9px;
 }
 
 .mkc-sale.open {
-  background: var(--riso-green);
+  background: var(--riso-ink);
+  color: var(--riso-yellow);
 }
 
 .mkc-more {
@@ -26521,6 +26507,7 @@ span.riso-deal-detail-list {
 .mkc-btn.main {
   background: var(--riso-accent);
   color: var(--riso-on-accent);
+  box-shadow: var(--riso-shadow-xs);
 }
 
 .mkc-btn.done {
@@ -26550,7 +26537,7 @@ span.riso-deal-detail-list {
   align-items: center;
   justify-content: center;
   border-radius: 8px;
-  background: var(--riso-green);
+  background: var(--riso-yellow);
   color: var(--riso-ink);
   font: 800 9px/1 var(--riso-font-display);
 }
@@ -29210,7 +29197,7 @@ span.riso-deal-detail-list {
   vertical-align: 1px;
 }
 .riso-compare-key i.sale {
-  background: var(--riso-green);
+  background: var(--riso-yellow);
 }
 .riso-compare-key i.est {
   border: 1.5px dashed var(--riso-muted);
@@ -29379,7 +29366,7 @@ button.riso-compare-open:hover .riso-compare-text b {
   display: none;
 }
 .riso-compare-price.sale b::before {
-  background: var(--riso-green);
+  background: var(--riso-yellow);
 }
 .riso-compare-price.est b {
   border-bottom: 1.5px dashed var(--riso-muted);
@@ -29887,9 +29874,9 @@ button.riso-compare-open:hover .riso-compare-text b {
 }
 
 .riso-mystores-pick.on {
-  border-color: var(--riso-accent);
-  background: var(--riso-accent);
-  color: #fff;
+  border-color: var(--riso-ink);
+  background: var(--riso-ink);
+  color: var(--riso-canvas);
 }
 
 .riso-mystores-done {
@@ -30032,12 +30019,12 @@ button.riso-compare-open:hover .riso-compare-text b {
 }
 
 .riso-kind-chip.active {
-  background: var(--riso-yellow);
-  box-shadow: 2px 2px 0 var(--riso-ink);
+  background: var(--riso-ink);
+  color: var(--riso-canvas);
 }
 
 .riso-kind-chip.active span {
-  color: var(--riso-ink);
+  color: inherit;
 }
 
 .riso-flyers .riso-store-switch {
@@ -30116,7 +30103,7 @@ button.riso-compare-open:hover .riso-compare-text b {
 }
 
 .riso-flyers .riso-ing-save.low {
-  background: var(--riso-green);
+  background: var(--riso-yellow);
   color: var(--riso-ink);
 }
 
@@ -31049,8 +31036,8 @@ button.bn-pill {
 }
 
 .riso-slotcard-btn.meal {
-  background: var(--riso-green);
-  color: var(--riso-ink-fixed);
+  background: var(--riso-surface);
+  color: var(--riso-ink);
 }
 
 .mm {
@@ -31619,7 +31606,7 @@ button.bn-pill {
 }
 
 .riso-ing-add.on {
-  background: #e4e4ff;
+  background: var(--riso-green-tint);
   color: var(--riso-ink);
 }
 
@@ -31734,7 +31721,7 @@ button.bn-pill {
 }
 
 .riso-ing-variant-price small.per.low {
-  background: var(--riso-green);
+  background: var(--riso-yellow);
 }
 
 .riso-ing-kin-links {
@@ -32002,8 +31989,8 @@ button.bn-pill {
 }
 
 .riso-itemedit-seg button.on {
-  background: var(--riso-accent);
-  color: var(--riso-on-accent);
+  background: var(--riso-ink);
+  color: var(--riso-canvas);
 }
 
 .riso-itemedit-useby {
@@ -32281,8 +32268,8 @@ button.bn-pill {
 }
 
 .riso-plannedcard-main .riso-plannedcard-btn.cooked {
-  background: var(--riso-yellow);
-  color: #16181f;
+  background: var(--riso-surface);
+  color: var(--riso-ink);
 }
 
 .riso-plannedcard-actions > .riso-plannedcard-cooked-tag {
@@ -32330,8 +32317,9 @@ button.bn-pill {
   height: 48px;
   border: 2px solid var(--riso-ink);
   border-radius: 24px;
-  background: var(--riso-yellow);
-  color: #16181f;
+  background: var(--riso-accent);
+  color: var(--riso-on-accent);
+  box-shadow: var(--riso-shadow);
   font: 800 16px var(--riso-font-display);
   cursor: pointer;
 }
@@ -32346,9 +32334,8 @@ button.bn-pill {
   padding: 8px 8px 8px 16px;
   border: 2px solid var(--riso-ink);
   border-radius: 16px;
-  background: var(--riso-yellow);
-  color: #16181f;
-  box-shadow: var(--riso-shadow);
+  background: var(--riso-ink);
+  color: var(--riso-canvas);
 }
 
 .riso-planagain-text {
@@ -32423,8 +32410,8 @@ button.bn-pill {
   padding: 0 12px;
   border: var(--riso-border-thin) solid var(--riso-ink);
   border-radius: 15px;
-  background: var(--riso-yellow);
-  color: var(--riso-ink-fixed);
+  background: var(--riso-accent);
+  color: var(--riso-on-accent);
   box-shadow: var(--riso-shadow-xs);
   font: 800 12.5px var(--riso-font-display);
   white-space: nowrap;
@@ -32922,8 +32909,9 @@ button.bn-pill {
 }
 
 .share-send.danger {
-  background: var(--riso-hot);
+  background: var(--riso-danger);
   color: #fff;
+  border-color: var(--riso-danger);
 }
 
 .share-links {
@@ -33250,8 +33238,8 @@ button.bn-pill {
 }
 
 .group-pick.on {
-  background: var(--riso-accent-tint);
-  box-shadow: 2px 2px 0 var(--riso-accent);
+  background: var(--riso-ink);
+  color: var(--riso-canvas);
 }
 
 .group-pick:focus-within {
@@ -33389,7 +33377,107 @@ button.bn-pill {
 .riso-grocery-athome .riso-removed-label,
 .riso-grocery-athome .riso-removed-toggle,
 .riso-grocery-athome .riso-removed-caret {
-  color: #ffffff;
+  color: var(--riso-on-accent);
+}
+
+/* Its title is a title, and the foods are lines in one white box: picture, name, and under it what
+   covers it, with a dashed line between two (Matt, Dec 22 2026). */
+.riso-removed.riso-grocery-athome {
+  gap: 12px;
+  padding: 16px;
+}
+
+.riso-grocery-athome .riso-removed-toggle {
+  width: 100%;
+  min-height: 32px;
+}
+
+.riso-grocery-athome .riso-removed-label {
+  font: 800 20px/1.1 var(--riso-font-display);
+  letter-spacing: -0.01em;
+  text-transform: none;
+}
+
+.riso-grocery-athome .riso-removed-count {
+  min-width: 24px;
+  height: 24px;
+  border-radius: 12px;
+  font-size: 12px;
+}
+
+.riso-grocery-athome .riso-removed-caret {
+  display: flex;
+  margin-left: auto;
+  padding: 0 4px;
+}
+
+.riso-grocery-athome .riso-removed-rows {
+  gap: 0;
+  margin: 0;
+  padding: 0 12px;
+  border: 2px solid var(--riso-ink);
+  border-radius: 14px;
+  background: var(--riso-surface);
+}
+
+.riso-grocery-athome .riso-removed-row {
+  gap: 12px;
+  min-height: 52px;
+  padding: 6px 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.riso-grocery-athome .riso-removed-row + .riso-removed-row {
+  border-top: 1.5px dashed var(--riso-dash-strong);
+}
+
+.riso-grocery-athome .inv-card-photo {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  font-size: 20px;
+}
+
+.riso-grocery-athome .inv-card-photo.generic {
+  padding: 3px;
+}
+
+.riso-grocery-athome .riso-removed-text {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.riso-grocery-athome .riso-removed-name {
+  font: 800 16px/1.2 var(--riso-font-display);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.riso-grocery-athome .riso-removed-meta {
+  flex: none;
+  max-width: 100%;
+  font: 500 14px/1.35 var(--riso-font-body);
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: normal;
+  color: var(--riso-soft);
+}
+
+.riso-grocery-athome .riso-removed-putback {
+  height: 32px;
+  padding: 0 12px;
+  border: 2px solid var(--riso-ink);
+  border-radius: 16px;
+  background: var(--riso-surface);
+  font-size: 14px;
+}
+
+.riso-grocery-athome .riso-removed-putback:hover,
+.riso-grocery-athome .riso-removed-putback:focus-visible {
+  background: var(--riso-canvas);
 }
 
 .riso-grocery-aside .riso-removed {
@@ -33821,7 +33909,7 @@ button.bn-pill {
   flex: none;
   width: 24px;
   height: 24px;
-  accent-color: var(--riso-accent);
+  accent-color: var(--riso-ink);
 }
 .fp-person {
   display: flex;
@@ -34134,8 +34222,9 @@ button.bn-pill {
 }
 .cook-week-btn {
   flex: none;
-  background: var(--riso-yellow);
-  color: #16181f;
+  background: var(--riso-accent);
+  color: var(--riso-on-accent);
+  box-shadow: var(--riso-shadow);
 }
 @media (max-width: 767px) {
   .cook-deals {
@@ -34187,7 +34276,7 @@ button.bn-pill {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--riso-green);
+  background: var(--riso-yellow);
   border: 1px solid var(--riso-ink);
 }
 
@@ -34682,7 +34771,7 @@ button.bn-pill {
   box-sizing: border-box;
   transition: left 0.15s;
 }
-.fp-toggle:checked { background: var(--riso-accent); }
+.fp-toggle:checked { background: var(--riso-ink); }
 .fp-toggle:checked::after { left: 22px; }
 .fp-toggle:focus-visible { outline: 3px solid var(--riso-accent); outline-offset: 2px; }
 .group-ideas {
@@ -35137,4 +35226,17 @@ button.bn-pill {
 
 .riso-admin-flipp-warn.watch {
   background: var(--riso-yellow);
+}
+
+/* ---------- "Add to Inventory" ----------
+   Add `inventory` to a main button whose tap puts food in Inventory. It is blue with the ink hard
+   shadow, like every main button (Matt, Dec 22 2026), and keeps its shadow on a phone. The grocery list's "+ Add N to inventory"
+   (.riso-group-foot-btn) is blue by itself. */
+.riso-itemform-btn.primary.inventory:not(:disabled),
+.riso-inv-form-modal .btn.primary.inventory,
+.ck-btn.primary.inventory,
+.fo-next.inventory {
+  background: var(--riso-accent);
+  color: var(--riso-on-accent);
+  box-shadow: var(--riso-shadow);
 }

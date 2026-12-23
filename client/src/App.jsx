@@ -1131,6 +1131,7 @@ export default function App({ user, onLogout }) {
   // confirmed with every row off (Done shopping: see InventoryConfirmSheet).
   const [inventoryAsk, setInventoryAsk] = useState(null);
   function requestInventoryAdd(drafts, { title, intro, confirmNone } = {}) {
+    hideToast(); // the last tick's message would sit on the sheet's button
     return new Promise((resolve) => {
       setInventoryAsk({ drafts, title, intro, confirmNone, added: [], resolve });
     });

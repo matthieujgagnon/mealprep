@@ -1,6 +1,6 @@
 import { expect, realNow, test } from "./spec-clock.js";
 import { PrismaClient } from "@prisma/client";
-import { cancelAdd, confirmAdd } from "./inventory-confirm.js";
+import { cancelAdd, confirmAdd, openConfirmRow } from "./inventory-confirm.js";
 
 const prisma = new PrismaClient();
 
@@ -94,6 +94,34 @@ test("Done shopping lists every item in the cart; only what's ticked goes in, an
   expect((await inventory(page)).map((i) => i.name)).toEqual(["Oats"]);
   // The shop is over: Honey was bought, just not tracked.
   await expect(row(page, "Honey")).toHaveCount(0);
+});
+
+test("with several items each is one line that opens to its fields, and a line that is off comes back on when pressed", async ({ page }) => {
+  await signUp(page);
+  await addExtra(page, { name: "Oats" });
+  await addExtra(page, { name: "Honey" });
+  await goToGrocery(page);
+  await queue(page, "Oats");
+  await queue(page, "Honey");
+  await page.getByRole("button", { name: "Done shopping · add 2 to inventory" }).click();
+  await expect(page.locator(".riso-toast")).toHaveCount(0); // the last tick's message is not on the sheet
+
+  const oats = page.locator(".riso-confirm-row", { hasText: "Oats" });
+  await expect(oats.getByLabel("Amount of Oats")).toBeHidden();
+  await openConfirmRow(page, "Oats");
+  await oats.getByLabel("Use-by date for Oats").fill("2031-01-15");
+  await oats.getByLabel("Shelf for Oats").selectOption("freezer");
+  await expect(oats.locator(".riso-confirm-line")).toContainText("Freezer · Use by Jan 15, 2031");
+  await openConfirmRow(page, "Oats"); // and closes
+  await expect(oats.getByLabel("Amount of Oats")).toBeHidden();
+
+  const honey = page.locator(".riso-confirm-row", { hasText: "Honey" });
+  await honey.getByLabel("Include Honey").uncheck();
+  await expect(honey).toContainText("Not going in");
+  await honey.locator(".riso-confirm-title").click();
+  await expect(honey.getByLabel("Include Honey")).toBeChecked();
+  await cancelAdd(page);
+  expect(await inventory(page)).toHaveLength(0);
 });
 
 test("a receipt goes through the same sheet, and cancelling it adds nothing", async ({ page }) => {

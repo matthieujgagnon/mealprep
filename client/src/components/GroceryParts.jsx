@@ -326,7 +326,7 @@ export function GroceryHowItWorks() {
         <ul className="riso-ghint-steps">
           {STEPS.map((s) => (
             <li key={s.step} className={`riso-ghint-step${reached && s.step === step ? ` on step-${s.step}` : ""}`}>
-              <span className={`riso-ghint-box${s.mark ? " filled" : ""}`} aria-hidden="true">
+              <span className={`riso-ghint-box${s.mark ? " filled" : ""}${s.step === QUEUED ? " queued" : ""}`} aria-hidden="true">
                 {s.mark}
               </span>
               <span className="riso-ghint-step-title">{t(s.title)}</span>

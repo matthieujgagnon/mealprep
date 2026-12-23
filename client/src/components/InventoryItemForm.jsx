@@ -1018,7 +1018,7 @@ export function InventoryItemForm({
       {!leftover && (
         <div className="riso-itemedit-toggle">
           <span>{t("preparedMeal.switch")}</span>
-          <Switch tone="ink" on={prepared} onToggle={togglePrepared} label={t("preparedMeal.switch")} />
+          <Switch on={prepared} onToggle={togglePrepared} label={t("preparedMeal.switch")} />
         </div>
       )}
 
@@ -1381,7 +1381,7 @@ export function InventoryItemForm({
             <button type="button" className="riso-itemform-btn" onClick={() => submitAdd(true)} disabled={busy || !trimmed}>
               {t("inventory.form.addAndNext")}
             </button>
-            <button type="button" className="riso-itemform-btn primary" onClick={() => submitAdd(false)} disabled={busy || !trimmed}>
+            <button type="button" className="riso-itemform-btn primary inventory" onClick={() => submitAdd(false)} disabled={busy || !trimmed}>
               {t("inventory.form.addToInventory")}
             </button>
           </>

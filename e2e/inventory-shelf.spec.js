@@ -1,7 +1,7 @@
 import { expect, specNow, test } from "./spec-clock.js";
 import { PrismaClient } from "@prisma/client";
 import { waitForClicksAfterDrop } from "./after-drop.js";
-import { confirmAdd } from "./inventory-confirm.js";
+import { confirmAdd, openConfirmRow } from "./inventory-confirm.js";
 import { itemForm, keptInOn, pickCompact, shelfCard } from "./inventory-form.js";
 import { asSavedDay, quebecDayIn } from "./quebec-day.js";
 
@@ -184,6 +184,8 @@ test.describe("on a computer", () => {
     const sheet = page.locator(".riso-confirm");
     await expect(sheet.locator(".riso-confirm-row")).toHaveCount(2);
 
+    await openConfirmRow(page, "Pizza");
+    await openConfirmRow(page, "Kale");
     // Kale: a shelf that is where it is kept has no "Stored in" of its own.
     await expect(sheet.getByLabel("Where Kale is kept")).toHaveCount(0);
     // Pizza: put on Prepared meals, kept in the Freezer.

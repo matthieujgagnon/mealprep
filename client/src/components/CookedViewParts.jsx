@@ -110,7 +110,7 @@ export function LeftoversCard({ userId, recipe, servings, state, portions, place
       </div>
       <LeftoverPreview recipe={recipe} portions={portions} placeLabel={placeLabel} />
       <div className="ck-actions">
-        <button type="button" className="ck-btn primary riso-press" onClick={onAdd} disabled={busy}>
+        <button type="button" className="ck-btn primary inventory riso-press" onClick={onAdd} disabled={busy}>
           {t("cooked.leftovers.add")}
         </button>
         <button type="button" className="ck-btn riso-press" onClick={onNone} disabled={busy}>

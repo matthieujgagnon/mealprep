@@ -3,7 +3,7 @@ import { saveAnswered } from "./saves.js";
 
 // The Grocery list respects Inventory: what your planned meals need that Inventory
 // already holds is folded under the list as "Already at home" (« Déjà à la maison »),
-// with "Put back on the list" for an item you need more of. It is the one matcher
+// with "Put back" for an item you need more of. It is the one matcher
 // (lib/inventoryMatch.js), so salt and oil are ordinary ingredients: at home when they
 // are in Inventory, on the list when they are not. Water from the tap is never listed.
 
@@ -54,8 +54,8 @@ test("what Inventory holds waits under Already at home; the rest stays on the li
   await expect(strip(page).locator(".riso-removed-count")).toHaveText("2");
   await expect(strip(page)).toHaveCSS("background-color", "rgb(35, 35, 255)");
   await expect(strip(page).locator(".riso-removed-name")).toHaveText(["Olive oil", "Salt"]);
-  // Each says which Inventory item covers it: "In your Inventory", or its other name.
-  await expect(strip(page).locator(".riso-removed-meta")).toHaveText(["In your Inventory", "Sea salt"]);
+  // Each says what covers it: the Inventory item's name when it is another one, and where it is kept.
+  await expect(strip(page).locator(".riso-removed-meta")).toHaveText(["Pantry", "Sea salt · Pantry"]);
   await expect(page.getByText("Water", { exact: true })).toHaveCount(0);
 
   // Put back on the list: the row joins the list, and stays after a reload. (It joins at once and the
@@ -83,17 +83,17 @@ test("a food added to Inventory moves off the list, and in French the section is
   await page.reload();
   await page.getByRole("button", { name: "Épicerie", exact: true }).click();
   await expect(strip(page).locator(".riso-removed-label")).toHaveText("Déjà à la maison");
-  await expect(strip(page).locator(".riso-removed-putback")).toContainText("Remettre sur la liste");
+  await expect(strip(page).locator(".riso-removed-putback")).toContainText("Remettre");
   // The recipe's "pepper" reads « Poivre » in French, the same as the Inventory item that covers it,
   // so the line under it says where it is rather than saying the name twice.
   await expect(strip(page).locator(".riso-removed-name")).toHaveText(["Poivre"]);
-  await expect(strip(page).locator(".riso-removed-meta")).toHaveText(["Dans votre inventaire"]);
+  await expect(strip(page).locator(".riso-removed-meta")).toHaveText(["Garde-manger"]);
 });
 
 test.describe("on a phone, in French", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("the open section and its « Remettre sur la liste » buttons fit, with no sideways scroll", async ({ page }) => {
+  test("the open section and its « Remettre » buttons fit, with no sideways scroll", async ({ page }) => {
     await setup(page, ["Olive oil", "Salt", "Vegetable oil"]);
     await page.request.patch("/api/auth/me", { data: { locale: "fr" } });
     await page.reload();

@@ -8,7 +8,8 @@ import { saveInOrder } from "../lib/saveInOrder.js";
 import { daysBetween, quebecDay } from "../lib/quebecDay.js";
 import { useDeals } from "../lib/dealsStore.js";
 import { useLiveEntries } from "../lib/recipeStore.js";
-import { buildGroceryList, capitalize } from "../lib/groceryList.js";
+import { isStorage } from "../lib/shelves.js";
+import { buildGroceryList, capitalize, formatAmount } from "../lib/groceryList.js";
 import { splitAtHome } from "../lib/groceryAtHome.js";
 import { ingredientHave } from "../lib/inventoryMatch.js";
 import {
@@ -271,6 +272,24 @@ function AddStoreForm({ onAdd }) {
       </button>
       {error && <p className="riso-grocery-add-store-error">{error}</p>}
     </form>
+  );
+}
+
+// What covers it in Inventory: its name when it is another one (it is what was typed; "Potatoes" for
+// Potato says nothing new, "Brown sugar" for Sugar does), how much there is and where it is kept:
+// "Sea salt · Pantry", "2 L · Fridge".
+const oneOf = (name) => name.trim().toLowerCase().replace(/oes$/, "o").replace(/s$/, "");
+function atHomeLine(item, by) {
+  const sameName = by && [item.label, ...(item.ingredientNames || [])].some((name) => oneOf(name) === oneOf(by.name));
+  const single = by?.quantity === 1 && (!by.unit || by.unit === "unit");
+  return (
+    [
+      by && !sameName ? by.name : null,
+      by?.quantity != null && !single ? formatAmount([{ quantity: by.quantity, unit: by.unit }]) : null,
+      isStorage(by?.location) ? t(`inventory.storage.short.${by.location}`) : null,
+    ]
+      .filter(Boolean)
+      .join(" · ") || t("grocery.atHomeInInventory")
   );
 }
 
@@ -1124,9 +1143,8 @@ export function GroceryList({
         items={atHome.map(({ item, by }) => ({
           key: item.key,
           name: item.label,
-          // Which Inventory item covers it, when it is named differently ("Poulet" for chicken); its
-          // name is what was typed.
-          meta: by && by.name.toLowerCase() !== item.label.toLowerCase() ? by.name : t("grocery.atHomeInInventory"),
+          food: { name: item.label, category: by?.category, imageUrl: by?.imageUrl },
+          meta: atHomeLine(item, by),
           putBackLabel: t("grocery.putBackOnList"),
           ariaLabel: t("grocery.putBackAria", { name: item.label }),
           onPutBack: () => setOverride(item.key, { keep: true }),

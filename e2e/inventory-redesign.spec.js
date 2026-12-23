@@ -226,7 +226,9 @@ test("sections can be renamed, dragged to move and resized by their corner to lo
   await page.mouse.move(hb2.x, top + 40, { steps: 10 });
   await expect(fridge.locator(".inv-shelf-size")).toContainText("1 row");
   await page.mouse.up();
+  await expect.poll(async () => (await savedFridge())?.height).toBeGreaterThan(0); // one short row is saved too
   await expect(fridge).toHaveClass(/fixed-height/);
+  await expect.poll(async () => (await fridge.boundingBox()).height).toBeLessThan(140); // one row, not all of them
   // Double-click: as tall as its food again.
   await handle.dblclick();
   await expect(fridge).not.toHaveClass(/fixed-height/);

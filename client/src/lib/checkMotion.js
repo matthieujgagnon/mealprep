@@ -28,7 +28,7 @@ function looks(row, store) {
   }
   return [
     { box: css(row, "--riso-surface"), row: "transparent", name: css(row, "--riso-ink"), strike: "0% 2px" },
-    { box: css(row, "--riso-accent"), row: css(row, "--riso-canvas"), name: css(row, "--riso-muted"), strike: "100% 2px" },
+    { box: css(row, "--riso-green"), row: css(row, "--riso-canvas"), name: css(row, "--riso-muted"), strike: "100% 2px" },
     { box: css(row, "--riso-accent"), row: css(row, "--riso-queued-tint"), name: css(row, "--riso-muted"), strike: "100% 2px" },
   ];
 }

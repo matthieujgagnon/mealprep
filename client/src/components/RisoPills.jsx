@@ -10,24 +10,23 @@ import { isStorage } from "../lib/shelves.js";
 //   <Pill>            the base. Props: size ("mini" 15px, "tag" 22px, "fact" 26px, "chip" 32px,
 //                     "badge" round count), tone (yellow, pink, hot, green, blue,
 //                     ink, canvas, dash; none = paper), sticker (tilted),
-//                     selected (light blue fill + small blue shadow), outlineBlue.
+//                     selected (ink), outlineBlue.
 //                     With onClick it is a <button>; with `selected` set it also
 //                     reports aria-pressed.
-//   <TimePill>        yellow, "⏱ 40 min" or "6 h". With `serves`, "⏱ 40 min | Serves 4"
+//   <TimePill>        plain, "⏱ 40 min" or "6 h". With `serves`, "⏱ 40 min | Serves 4"
 //                     in one pill (the recipe pop-out). Nothing when there is no time.
 //   <ServesPill>      "Serves 4" (FR "4 portions").
 //   <MealChip>        the meal type (breakfast, dinner...) as an outlined canvas chip.
 //                     "dinner" is written Supper / Souper.
-//   <PlannedPill>     pink "Planned Wednesday" (FR "Prévu mercredi"); dayOfWeek is
-//                     0 = Monday, as in the Planner.
-//   <ToBuyPill>       yellow "3 to buy" (FR "3 à acheter"). Nothing when 0: nothing
-//                     to buy is green, and said elsewhere.
+//   <PlannedPill>     "Planned Wednesday" (FR "Prévu mercredi"); dayOfWeek is 0 = Monday, as
+//                     in the Planner. Plain, and pink when the meal is `today`.
+//   <ToBuyPill>       green "3 to buy" (FR "3 à acheter"): green is the grocery list. Nothing when 0.
 //   <InStockPill>     "✓ Onion" for an ingredient you have: a green ✓ circle.
 //   <ListMark>        the round mark of a thing to buy, the same on every page (Matt, Dec 13 2026):
 //                     `on` = on the grocery list, a small cart in a green circle; not on = a white
 //                     circle with +, tap to add. Only the glyph and its class: the button around it,
 //                     its size and its label are the caller's. In Inventory is the blue ✓ (InStockPill).
-//   <SalePill>        green "-40 % Metro 5,99 $". Any of percent, store, price.
+//   <SalePill>        yellow "-40 % Metro 5,99 $". Any of percent, store, price.
 //                     Only a label; SaleTag is the one that opens the deal.
 //   <CountPill>       round count. tone: green (ready), yellow (nearly), none (the rest),
 //                     blue; outlineBlue for the In your week group.
@@ -48,9 +47,9 @@ import { isStorage } from "../lib/shelves.js";
 //                     card's edge; upright in a line of text or chips). Where it sits is the
 //                     caller's CSS class (`className`), never a second tag.
 //
-// Colour roles: pink = when (planned, expiring), yellow = a measure or something
-// to buy, green = good (ready, on sale, in stock), blue = the main action or
-// what is selected. Every pill has a black outline, thinner on the small ones.
+// Colour roles, one job each (the design system, Dec 2026): blue = Inventory, green = the
+// grocery list, yellow = deals, pink = hurry (today, expiring), ink = what is selected.
+// No job, no colour (time, servings, meal type). The tilted sticker stays yellow. Every pill has a black outline, thinner on the small ones.
 
 export function Pill({
   size = "tag",
@@ -82,7 +81,7 @@ export function TimePill({ minutes, serves, size = serves ? "fact" : "tag", ...r
   const time = formatRecipeTime(minutes);
   if (!time) return null;
   return (
-    <Pill size={size} tone="yellow" {...rest}>
+    <Pill size={size} {...rest}>
       <span className="riso-pill-clock" aria-hidden="true">
         ⏱
       </span>
@@ -115,11 +114,11 @@ export function MealChip({ mealType, size = "fact", ...rest }) {
   );
 }
 
-export function PlannedPill({ dayOfWeek, size = "fact", ...rest }) {
+export function PlannedPill({ dayOfWeek, today = false, size = "fact", ...rest }) {
   const day = dict().days.long[dayOfWeek];
   if (!day) return null;
   return (
-    <Pill size={size} tone="pink" {...rest}>
+    <Pill size={size} tone={today ? "hot" : undefined} {...rest}>
       {t("pills.planned", { day })}
     </Pill>
   );
@@ -128,7 +127,7 @@ export function PlannedPill({ dayOfWeek, size = "fact", ...rest }) {
 export function ToBuyPill({ count, size = "tag", ...rest }) {
   if (!count) return null;
   return (
-    <Pill size={size} tone="yellow" {...rest}>
+    <Pill size={size} tone="green" {...rest}>
       {t("pills.toBuy", { count })}
     </Pill>
   );
@@ -168,7 +167,7 @@ export function SalePill({ percent, store, price, size = "tag", ...rest }) {
   const text = salePillText({ percent, store, price });
   if (!text) return null;
   return (
-    <Pill size={size} tone="green" {...rest}>
+    <Pill size={size} tone="yellow" {...rest}>
       {text}
     </Pill>
   );

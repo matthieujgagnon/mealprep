@@ -46,7 +46,8 @@ inventoryLayoutRouter.put("/", async (req, res) => {
       movedTo: s.movedTo === null ? null : typeof s.movedTo === "string" && s.movedTo ? s.movedTo : undefined,
       position: data.length,
       size: normalizeSize(s.size),
-      height: Number.isInteger(s.height) && s.height >= 120 && s.height <= 2000 ? s.height : null,
+      // 80: a shelf locked to one row in Compact is about 106 tall.
+      height: Number.isInteger(s.height) && s.height >= 80 && s.height <= 2000 ? s.height : null,
     });
   }
   // A built-in shelf may not be renamed to the name of another shelf (a section of their own, or

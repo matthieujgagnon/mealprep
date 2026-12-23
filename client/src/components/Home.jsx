@@ -428,7 +428,7 @@ export function Home({
                     <div className="riso-home-hero-actions">
                       <button
                         type="button"
-                        className="riso-btn hot"
+                        className="riso-btn primary"
                         onClick={() =>
                           onPickRecipeFor?.({ dayOfWeek: todayIndex, mealType: nowMeal, note: tonightEntry.recipe.title })
                         }
@@ -469,7 +469,7 @@ export function Home({
                     <div className="riso-home-hero-actions">
                       <button
                         type="button"
-                        className="riso-btn hot"
+                        className="riso-btn primary"
                         onClick={() => onOpenRecipeCard(tonightEntry.recipe.id)}
                       >
                         {t("home.startCooking")}
@@ -504,7 +504,7 @@ export function Home({
                   <div className="riso-eyebrow on-accent">{t(hero.eyebrow)}</div>
                   <p>{tonightBlank ? t(hero.marked) : t(hero.nothing)}</p>
                   <div className="riso-home-hero-actions">
-                    <button type="button" className="riso-btn hot" onClick={() => onNavigate("planner")}>
+                    <button type="button" className="riso-btn primary" onClick={() => onNavigate("planner")}>
                       {t("home.addRecipe")}
                     </button>
                     {restaurantRecipe && !tonightBlank && (

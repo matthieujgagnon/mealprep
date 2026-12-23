@@ -161,6 +161,11 @@ export function plannedDayOf(recipeId, entries) {
   return days.length ? days[0][1] : null;
 }
 
+// Whether this recipe is planned today: `weekStart` and `dayOfWeek` are today's.
+export function isPlannedOn(recipeId, entries, weekStart, dayOfWeek) {
+  return entries.some((e) => e.recipe?.id === recipeId && !e.isLeftover && e.weekStart === weekStart && e.dayOfWeek === dayOfWeek);
+}
+
 // The recipes planned this week, for the Makeable page's "Meals of the week":
 // a Map of recipe id -> the soonest day (0 = Monday). `entries` is every
 // placement from today on (App's upcomingEntries, each with its weekStart);

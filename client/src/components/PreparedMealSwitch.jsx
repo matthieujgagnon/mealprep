@@ -11,7 +11,7 @@ export function PreparedMealSwitch({ on, onToggle, hint, help = t("preparedMeal.
   return (
     <div className="riso-itemform-prepared">
       <div className="riso-itemform-prepared-row">
-        <Switch tone="ink" on={on} onToggle={onToggle} label={t("preparedMeal.switch")} />
+        <Switch on={on} onToggle={onToggle} label={t("preparedMeal.switch")} />
         <span className="riso-itemform-prepared-label">
           <PreparedTag size="l" />
         </span>
