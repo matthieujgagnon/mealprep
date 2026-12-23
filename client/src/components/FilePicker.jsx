@@ -7,23 +7,30 @@ import { createPortal } from "react-dom";
 //
 //   accept    what the picker offers: extensions and types, e.g. ".html,.json,text/html"
 //   read      "text" (default) gives { name, type, size, text }; "dataUrl" gives { ..., dataUrl }
-//             for photos and other binary files
+//             for photos and other binary files; "file" hands on the File itself, unread
+//   multiple  several files at once: onFile gets an array (with read="file")
+//   capture   "environment" opens the phone's camera instead of its files (a computer ignores it)
 //   maxBytes  bigger files are refused with onError({ code: "tooBig", maxBytes })
 //   onFile    called with the read file
 //   onError   { code: "tooBig" | "unreadable" }
 //
-// Used by: Recipes' "Import from file" (.html/.htm/.json). Word files and photos are meant to
-// plug in here with their own `accept` and `read`.
-export function FilePicker({ accept, read = "text", maxBytes, onFile, onError, disabled, className, children, ariaLabel }) {
+// Used by: Recipes' Import (components/RecipeImportMenu.jsx): photos, and a saved page
+// (.html/.htm/.json). Word files are meant to plug in here with their own `accept` and `read`.
+export function FilePicker({ accept, read = "text", multiple = false, capture, maxBytes, onFile, onError, disabled, className, children, ariaLabel }) {
   const inputRef = useRef(null);
 
   function handleChange(e) {
-    const file = e.target.files?.[0];
+    const files = [...(e.target.files || [])];
+    const file = files[0];
     // Cleared at once so picking the same file again still fires a change.
     e.target.value = "";
     if (!file) return;
     if (maxBytes && file.size > maxBytes) {
       onError?.({ code: "tooBig", maxBytes, name: file.name });
+      return;
+    }
+    if (read === "file") {
+      onFile(multiple ? files : file);
       return;
     }
     const reader = new FileReader();
@@ -43,7 +50,7 @@ export function FilePicker({ accept, read = "text", maxBytes, onFile, onError, d
       </button>
       {/* The hidden input lives at the end of the page, not inside the bar or form the button
           sits in: it is never submitted with that form, and never counted as one of its fields. */}
-      {createPortal(<input ref={inputRef} type="file" accept={accept} hidden aria-label={ariaLabel} onChange={handleChange} />, document.body)}
+      {createPortal(<input ref={inputRef} type="file" accept={accept} multiple={multiple} capture={capture} hidden aria-label={ariaLabel} onChange={handleChange} />, document.body)}
     </>
   );
 }

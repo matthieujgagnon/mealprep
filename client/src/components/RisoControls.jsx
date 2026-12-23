@@ -152,7 +152,7 @@ export function PillMenu({ id, label, value, options, selected, isDefault, open,
 
 // Phone bottom sheet (Riso Mobile.dc.html): card-white, 2px top border,
 // 28px top corners, a drag handle, over a 45% ink backdrop that closes it.
-export function BottomSheet({ onClose, label, children }) {
+export function BottomSheet({ onClose, label, full = false, children }) {
   useEffect(() => {
     const onKey = (e) => e.key === "Escape" && onClose();
     document.addEventListener("keydown", onKey);
@@ -165,8 +165,8 @@ export function BottomSheet({ onClose, label, children }) {
   }, [onClose]);
   return (
     <div className="riso-theme riso-sheet-backdrop" onClick={onClose}>
-      <div className="riso-sheet" role="dialog" aria-modal="true" aria-label={label} onClick={(e) => e.stopPropagation()}>
-        <span className="riso-sheet-handle" aria-hidden="true" />
+      <div className={`riso-sheet${full ? " full" : ""}`} role="dialog" aria-modal="true" aria-label={label} onClick={(e) => e.stopPropagation()}>
+        {!full && <span className="riso-sheet-handle" aria-hidden="true" />}
         {children}
       </div>
     </div>
@@ -175,12 +175,14 @@ export function BottomSheet({ onClose, label, children }) {
 
 // The one pop-up for a form: the bottom sheet on a phone, a centred panel with a
 // round x on a computer (the Inventory item form and the Feedback form). Escape,
-// the x and a tap on the dimmed page close it; `narrow` is the smaller panel.
+// the x and a tap on the dimmed page close it; `narrow` is the smaller panel. `full` is for a
+// form with several steps: the whole screen on a phone (the caller draws its own x there).
+// `wide` is for two panes side by side on a computer: they scroll inside the panel.
 //
 //   label    what a screen reader calls it
 //   isPhone  the caller's phone test (useIsPhone), so the form and the shell agree
 //   onClose
-export function Popup({ label, onClose, isPhone, narrow = false, children }) {
+export function Popup({ label, onClose, isPhone, narrow = false, full = false, wide = false, children }) {
   // The phone sheet closes on Escape by itself.
   useEffect(() => {
     if (isPhone) return undefined;
@@ -191,14 +193,14 @@ export function Popup({ label, onClose, isPhone, narrow = false, children }) {
 
   if (isPhone) {
     return (
-      <BottomSheet label={label} onClose={onClose}>
+      <BottomSheet label={label} onClose={onClose} full={full}>
         {children}
       </BottomSheet>
     );
   }
   return (
     <div className="riso-theme riso-popup-overlay" onClick={onClose}>
-      <div className={`riso-popup${narrow ? " narrow" : ""}`} role="dialog" aria-modal="true" aria-label={label} onClick={(e) => e.stopPropagation()}>
+      <div className={`riso-popup${narrow ? " narrow" : ""}${wide ? " wide" : ""}`} role="dialog" aria-modal="true" aria-label={label} onClick={(e) => e.stopPropagation()}>
         <button type="button" className="riso-popup-close" aria-label={t("common.close")} onClick={onClose}>
           ×
         </button>

@@ -14196,6 +14196,15 @@ button.account-menu-row:hover {
   animation: riso-sheet-up 0.18s ease-out;
 }
 
+/* A form with several steps takes the whole screen (Import from photos). */
+.riso-sheet.full {
+  height: 100%;
+  max-height: none;
+  padding: 0;
+  border-top: 0;
+  border-radius: 0;
+}
+
 .riso-sheet-handle {
   align-self: center;
   width: 48px;
@@ -19344,6 +19353,14 @@ span.riso-deal-detail-list {
   font-family: var(--riso-font-display);
 }
 
+/* Two panes side by side (Check your recipe): the panel fits the window and its panes scroll. */
+.riso-popup.wide {
+  width: 1120px;
+  height: calc(100vh - 96px);
+  margin: 0 0 24px;
+  padding: 0;
+}
+
 .riso-popup-close {
   position: absolute;
   top: -16px;
@@ -20433,31 +20450,16 @@ span.riso-deal-detail-list {
   cursor: pointer;
 }
 
-/* "Import from file" (Recipes, components/FilePicker.jsx): beside "+ New recipe", the quieter of the two. */
-.rv2-fromfile {
-  background: var(--riso-canvas);
+/* "Import" (Recipes, components/RecipeImportMenu.jsx): beside "+ New recipe", the quieter of the two. */
+.rv2-import {
+  background: var(--riso-surface);
   color: var(--riso-ink);
+  box-shadow: none;
 }
 
 .rv2-new:disabled {
   opacity: 0.6;
   cursor: default;
-}
-
-/* "paste a link to import" in the search pill (not a button: typing a link
-   turns the pill into an Import button) */
-.rv2-paste {
-  flex: none;
-  height: 34px;
-  padding: 0 12px;
-  border-radius: 17px;
-  border: 2px dashed var(--riso-ink);
-  display: flex;
-  align-items: center;
-  font: 500 10.5px var(--riso-font-mono);
-  letter-spacing: 0.08em;
-  white-space: nowrap;
-  margin-right: 4px;
 }
 
 .rv2-linkfound {
@@ -20780,10 +20782,6 @@ span.riso-deal-detail-list {
     border-radius: 999px;
     background: var(--riso-surface);
     box-shadow: var(--riso-shadow-ready);
-  }
-
-  .rv2-paste {
-    display: none;
   }
 
   .rv2-new {
@@ -35239,4 +35237,841 @@ button.bn-pill {
   background: var(--riso-accent);
   color: var(--riso-on-accent);
   box-shadow: var(--riso-shadow);
+}
+
+/* ================================================================
+   Import a recipe (components/RecipeImportMenu.jsx, RecipePhotoImport.jsx): the Import
+   menu, Your photos, reading, Check your recipe. Text sizes 26 / 20 / 16 / 14 / 12 and
+   gaps 4 / 8 / 12 / 16 / 24, from the design system.
+   ================================================================ */
+.rimp-wrap {
+  position: relative;
+  flex: none;
+}
+
+.rimp-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.rimp-opt {
+  width: 100%;
+  min-height: 64px;
+  padding: 8px 0;
+  border: 0;
+  border-top: 1.5px dashed var(--riso-dash);
+  background: none;
+  color: var(--riso-ink);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rimp-opt:first-child {
+  border-top: 0;
+}
+
+.rimp-opt-icon {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  box-sizing: border-box;
+  border: 2px solid var(--riso-ink);
+  border-radius: 10px;
+  background: var(--riso-canvas);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rimp-opt-words {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rimp-opt-words b,
+.rimp-dropzone b {
+  font: 700 16px/20px var(--riso-font-display);
+}
+
+.rimp-opt-words span,
+.rimp-dropzone span {
+  font: 400 14px/20px var(--riso-font-body);
+  color: var(--riso-soft);
+}
+
+.rimp-drop {
+  position: absolute;
+  z-index: 30;
+  right: 0;
+  top: calc(100% + 24px); /* clear of the search bar's own shadow */
+  width: 400px;
+  box-sizing: border-box;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--riso-surface);
+  border: 2px solid var(--riso-ink);
+  border-radius: 18px;
+  box-shadow: var(--riso-shadow-card);
+}
+
+.rimp-dropzone {
+  width: 100%;
+  padding: 24px 16px;
+  border: 2px dashed var(--riso-ink);
+  border-radius: 14px;
+  background: var(--riso-canvas);
+  color: var(--riso-ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.rimp-dropzone.dragging,
+.rimp-add.dragging {
+  border-style: solid;
+  background: var(--riso-accent-tint);
+}
+
+.rimp-opt:focus-visible,
+.rimp-dropzone:focus-visible,
+.rimp-step :focus-visible,
+.rimp-check :focus-visible {
+  outline: 2px solid var(--riso-accent);
+  outline-offset: 2px;
+}
+
+.rimp-step h2:focus-visible,
+.rimp-check h2:focus-visible {
+  outline: none;
+}
+
+.rimp-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.rimp-title {
+  margin: 0;
+  padding: 7px 0;
+  font: 800 26px/30px var(--riso-font-display);
+  letter-spacing: -0.02em;
+}
+
+.rimp-title:focus {
+  outline: none;
+}
+
+.rimp-heading {
+  margin: 0;
+  font: 800 20px/24px var(--riso-font-display);
+  letter-spacing: -0.01em;
+}
+
+.rimp-note,
+.rimp-body {
+  margin: 0;
+  font: 400 14px/20px var(--riso-font-body);
+  color: var(--riso-soft);
+}
+
+.rimp-body {
+  color: var(--riso-ink);
+}
+
+.rimp-note.centre {
+  text-align: center;
+}
+
+.rimp-small {
+  margin: 0;
+  font: 500 12px/16px var(--riso-font-body);
+  color: var(--riso-muted);
+}
+
+.rimp-error {
+  margin: 0;
+  font: 600 14px/20px var(--riso-font-body);
+  color: var(--riso-danger);
+}
+
+.rimp-x {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 2px solid var(--riso-ink);
+  border-radius: 50%;
+  background: var(--riso-surface);
+  color: var(--riso-ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.rimp-step {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.riso-sheet.full .rimp-step {
+  padding: calc(16px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));
+}
+
+.rimp-actions {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* The design system's big button: 48 high, 14 bold. */
+.riso-btn.rimp-main {
+  height: 48px;
+  padding: 0 24px;
+  border-radius: 24px;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* ---------- Your photos ---------- */
+.rimp-pages {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 16px;
+}
+
+.rimp-page {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  border: 2px solid var(--riso-ink);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--riso-track);
+}
+
+.rimp-page img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.rimp-page-x {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--riso-ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.rimp-page-x span {
+  width: 28px;
+  height: 28px;
+  box-sizing: border-box;
+  border: 2px solid var(--riso-ink);
+  border-radius: 50%;
+  background: var(--riso-surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rimp-add {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  border: 2px dashed var(--riso-ink);
+  border-radius: 14px;
+  background: none;
+  color: var(--riso-ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font: 700 14px/16px var(--riso-font-display);
+  cursor: pointer;
+}
+
+.rimp-privacy {
+  display: flex;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--riso-track);
+}
+
+.rimp-privacy svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+.rimp-privacy p {
+  margin: 0;
+  font: 400 14px/20px var(--riso-font-body);
+}
+
+/* On a computer three pages fit across, so the main button stays in view. */
+@media (min-width: 768px) {
+  .rimp-pages {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* ---------- Reading ---------- */
+.rimp-stack {
+  align-self: center;
+  position: relative;
+  width: 270px;
+  height: 330px;
+  margin-top: 16px;
+}
+
+.rimp-stack img {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 210px;
+  height: 280px;
+  box-sizing: border-box;
+  object-fit: cover;
+  border: 2px solid var(--riso-ink);
+  border-radius: 14px;
+  background: var(--riso-track);
+  transform: rotate(-4deg);
+  z-index: 1;
+}
+
+.rimp-stack img + img {
+  left: auto;
+  right: 0;
+  bottom: auto;
+  top: 0;
+  transform: rotate(5deg);
+  z-index: 0;
+}
+
+.rimp-stack img:only-child {
+  left: 30px;
+  bottom: 25px;
+}
+
+.rimp-bar {
+  height: 16px;
+  box-sizing: border-box;
+  border: 2px solid var(--riso-ink);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.rimp-bar span {
+  display: block;
+  width: 40%;
+  height: 100%;
+  background: var(--riso-ink);
+  animation: rimp-slide 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes rimp-slide {
+  to {
+    transform: translateX(150%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rimp-bar span {
+    width: 100%;
+    opacity: 0.4;
+    animation: none;
+  }
+}
+
+/* ---------- Couldn't read it, and the day's limit ---------- */
+.rimp-blurry {
+  align-self: center;
+  width: 120px;
+  height: 160px;
+  border: 2px solid var(--riso-ink);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.rimp-blurry img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(3px);
+}
+
+.rimp-tips {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: tip;
+}
+
+.rimp-tips li {
+  counter-increment: tip;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font: 400 14px/20px var(--riso-font-body);
+}
+
+.rimp-tips li + li {
+  border-top: 1.5px dashed var(--riso-dash);
+}
+
+.rimp-tips li::before {
+  content: counter(tip);
+  width: 16px;
+  font: 700 16px/20px var(--riso-font-display);
+}
+
+.rimp-dots {
+  align-self: center;
+  max-width: 270px;
+  padding: 24px 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+.rimp-dots span {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--riso-ink);
+  color: var(--riso-surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ---------- Check your recipe ---------- */
+.rimp-check {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.rimp-check.two {
+  display: grid;
+  grid-template-columns: 400px minmax(0, 1fr);
+  border-radius: 24px;
+  overflow: hidden;
+}
+
+.rimp-check-main {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.rimp-check-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.riso-sheet.full .rimp-check-scroll {
+  padding: calc(16px + env(safe-area-inset-top)) 16px 24px;
+}
+
+.rimp-foot {
+  flex: none;
+  padding: 16px 24px;
+  border-top: 2px solid var(--riso-ink);
+  background: var(--riso-surface);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.riso-sheet.full .rimp-foot {
+  padding: 16px 16px calc(24px + env(safe-area-inset-bottom));
+}
+
+.riso-sheet.full .rimp-foot .rimp-main {
+  flex: 1;
+}
+
+.rimp-compare {
+  flex: none;
+  padding: 8px 12px;
+  border: 2px solid var(--riso-ink);
+  border-radius: 14px;
+  background: var(--riso-canvas);
+  color: var(--riso-ink);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font: 700 14px/16px var(--riso-font-display);
+  text-align: left;
+  cursor: pointer;
+}
+
+.rimp-compare img {
+  width: 42px;
+  height: 56px;
+  box-sizing: border-box;
+  border: 2px solid var(--riso-ink);
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.rimp-compare span {
+  flex: 1;
+}
+
+.rimp-viewer {
+  min-height: 0;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background: var(--riso-track);
+  border-right: 2px solid var(--riso-ink);
+}
+
+.rimp-viewer.over {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  padding: calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
+  border-right: 0;
+}
+
+.rimp-viewer-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.rimp-viewer-head .rimp-heading {
+  flex: 1;
+}
+
+.rimp-viewer-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rimp-viewer.over .rimp-viewer-tabs {
+  order: 3;
+  width: 100%;
+}
+
+.rimp-viewer-tabs .re-slot,
+.rimp-chips .re-slot {
+  height: 40px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+
+.rimp-viewer-box {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  border: 2px solid var(--riso-ink);
+  border-radius: 14px;
+  background: var(--riso-surface);
+}
+
+.rimp-viewer-photo {
+  width: 100%;
+  min-height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: zoom-in;
+}
+
+.rimp-viewer-photo.zoomed {
+  width: 250%;
+  cursor: zoom-out;
+}
+
+.rimp-viewer-photo img {
+  width: 100%;
+  display: block;
+}
+
+.rimp-field {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rimp-field > span,
+.rimp-label {
+  font: 700 14px/20px var(--riso-font-display);
+}
+
+.rimp-field input,
+.rimp-box input,
+.rimp-box select,
+.rimp-box textarea {
+  width: 100%;
+  min-width: 0;
+  height: 48px;
+  box-sizing: border-box;
+  padding: 0 16px;
+  border: 2px solid var(--riso-ink);
+  border-radius: 14px;
+  background: var(--riso-box);
+  color: var(--riso-ink);
+  font: 500 16px var(--riso-font-display);
+}
+
+.rimp-field input.dashed {
+  border-style: dashed;
+  background: none;
+}
+
+.rimp-field input::placeholder,
+.rimp-box input::placeholder {
+  color: var(--riso-muted);
+}
+
+.rimp-field input[aria-invalid],
+.rimp-box input[aria-invalid] {
+  border-color: var(--riso-danger);
+}
+
+.rimp-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rimp-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rimp-numbers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.rimp-lists {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.rimp-lists section {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rimp-check.two .rimp-lists {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+/* A tablet: a narrower photo, and the steps under the ingredients. */
+@media (max-width: 1023px) {
+  .rimp-check.two {
+    grid-template-columns: 300px minmax(0, 1fr);
+  }
+
+  .rimp-check.two .rimp-lists {
+    display: flex;
+  }
+}
+
+.rimp-row {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: var(--riso-ink);
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  text-align: left;
+  font: 400 14px/20px var(--riso-font-body);
+  cursor: pointer;
+}
+
+.rimp-rows > * + *:not(.rimp-box) {
+  border-top: 1.5px dashed var(--riso-dash);
+}
+
+.rimp-row b {
+  flex: none;
+  width: 88px;
+  font: 700 16px/20px var(--riso-font-display);
+}
+
+.rimp-row.step b {
+  width: 24px;
+}
+
+.rimp-row.step.head {
+  font-weight: 700;
+}
+
+.rimp-row span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.rimp-row small {
+  display: block;
+  font: 500 12px/16px var(--riso-font-body);
+  color: var(--riso-muted);
+}
+
+@media (hover: hover) {
+  .rimp-row:hover {
+    background: var(--riso-canvas);
+  }
+}
+
+.rimp-rowgroup {
+  padding: 12px 0 4px;
+  font: 700 14px/20px var(--riso-font-display);
+}
+
+.rimp-box {
+  margin: 8px 0;
+  padding: 12px;
+  border: 2px solid var(--riso-ink);
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.rimp-unsure {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 700 14px/16px var(--riso-font-display);
+}
+
+.rimp-box-fields {
+  display: grid;
+  grid-template-columns: 80px minmax(0, 1fr);
+  gap: 8px;
+}
+
+.rimp-box-fields .name {
+  grid-column: 1 / -1;
+}
+
+.rimp-box input,
+.rimp-box select {
+  height: 44px;
+  padding: 0 12px;
+  border-radius: 10px;
+}
+
+.rimp-box textarea {
+  height: auto;
+  padding: 12px;
+  border-radius: 10px;
+  line-height: 24px;
+  resize: vertical;
+}
+
+.rimp-box-buttons {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.rimp-remove,
+.rimp-more {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--riso-ink);
+  font: 700 14px/16px var(--riso-font-display);
+  text-align: left;
+  cursor: pointer;
+}
+
+.rimp-remove {
+  color: var(--riso-danger);
+}
+
+@media (max-width: 767px) {
+  /* Import and "+ New recipe" share one row under the search pill. */
+  .rv2-searchbar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .rv2-searchpill,
+  .rv2-searchbar > button[type="submit"] {
+    grid-column: 1 / -1;
+  }
+
+  .rimp-wrap .rv2-new,
+  .rv2-searchbar > .rv2-new {
+    height: 48px;
+    padding: 0 8px;
+    border-radius: 24px;
+  }
+
+  .riso-btn:not(.rimp-main):where(.rimp-box *) {
+    height: 44px;
+    border-radius: 22px;
+  }
 }

@@ -26,7 +26,7 @@ const SVG = (c) => `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns='ht
 test.describe("Recipes on a phone", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("the search pill and + New recipe stack; Cookbook and Imported share a line; Time and Sort share a row under them and the chips (All, Quick, Meal, Protein) one more; no sideways scroll", async ({ page }) => {
+  test("Import and + New recipe share a row under the search pill; Cookbook and Imported share a line; Time and Sort share a row under them and the chips (All, Quick, Meal, Protein) one more; no sideways scroll", async ({ page }) => {
     await signUp(page);
     await recipe(page, "Chicken curry");
     const pad = await recipe(page, "Pad thai");
@@ -34,11 +34,16 @@ test.describe("Recipes on a phone", () => {
     await goRecipes(page);
 
     const box = (loc) => loc.evaluate((e) => { const r = e.getBoundingClientRect(); return { top: Math.round(r.top), left: Math.round(r.left), w: Math.round(r.width), h: Math.round(r.height), right: Math.round(r.right) }; });
-    // The button is under the search pill, the full width of it.
+    // The button is under the search pill.
     const pill = await box(page.locator(".rv2-searchpill"));
     const add = await box(page.getByRole("button", { name: "+ New recipe" }));
     expect(add.top).toBeGreaterThan(pill.top + pill.h - 1);
-    expect(add.w).toBe(pill.w);
+    // Import and + New recipe share the row, the same size, from one end of the pill to the other.
+    const imp = await box(page.getByRole("button", { name: "Import", exact: true }));
+    expect(imp.top).toBe(add.top);
+    expect(Math.abs(imp.w - add.w)).toBeLessThanOrEqual(1);
+    expect(imp.left).toBe(pill.left);
+    expect(Math.abs(add.left + add.w - (pill.left + pill.w))).toBeLessThanOrEqual(1);
     // Cookbook and Imported side by side.
     const jump = page.locator(".rv2-tabs");
     const tabs = [await box(jump.getByRole("button", { name: /^Cookbook/ })), await box(jump.getByRole("button", { name: /^Imported/ }))];

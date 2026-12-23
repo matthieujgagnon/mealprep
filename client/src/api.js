@@ -154,6 +154,25 @@ export const api = {
   // "Import from file": a saved recipe page or schema.org JSON, read as text in the browser.
   importRecipeFile: ({ name, text }) =>
     request("/recipes/import-file", { method: "POST", body: JSON.stringify({ fileName: name, text }) }),
+  // Reads one recipe from photos (Blobs, already shrunk). Saves nothing: the check screen shows it, and
+  // createRecipe({ ..., inImported: true }) saves it. An error carries the server's `code` and `limit`.
+  readRecipePhotos: async (photos, { signal } = {}) => {
+    const form = new FormData();
+    photos.forEach((photo, i) => form.append("photos", photo, `page-${i + 1}`));
+    const res = await fetch(`${BASE}/recipes/from-photos`, {
+      method: "POST",
+      body: form,
+      credentials: "include",
+      headers: { "X-Lang": getLang() },
+      signal,
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) {
+      const err = new Error(data?.error || t("common.requestFailed", { status: res.status }));
+      throw Object.assign(err, { code: data?.code ?? null, limit: data?.limit ?? null, status: res.status });
+    }
+    return data.recipe;
+  },
   // What a title and ingredients suggest (rules only, nothing is saved): [{ slots, prepared }], one for
   // each recipe given. The editor and the sort screen show it; nothing is typed or tagged until the
   // person says so.

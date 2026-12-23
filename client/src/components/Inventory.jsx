@@ -3,6 +3,7 @@ import { useDndMonitor } from "@dnd-kit/core";
 import { arrayMove } from "@dnd-kit/sortable";
 import { api } from "../api.js";
 import { useMediaQuery } from "../hooks/useMediaQuery.js";
+import { useFileDrop } from "../hooks/useFileDrop.js";
 import { TOUCH_SCREEN } from "../lib/homeScreens.js";
 import { daysUntil } from "../lib/pantryInventory.js";
 import { leftoverExpiry } from "../lib/leftovers.js";
@@ -189,44 +190,8 @@ function ReceiptScanPanel({ onRequestInventoryAdd, onDone }) {
   // Drag and drop: the dashed zone takes a dropped photo or PDF. While the panel is
   // open, a file dropped anywhere else is ignored instead of the browser opening it
   // in place of the app.
-  const [dragging, setDragging] = useState(false);
   const touchScreen = useMediaQuery(TOUCH_SCREEN); // a phone has nothing to drag, so its hint says choose
-  const dragDepth = useRef(0);
-  useEffect(() => {
-    const stop = (e) => {
-      if (e.dataTransfer?.types?.includes("Files")) e.preventDefault();
-    };
-    window.addEventListener("dragover", stop);
-    window.addEventListener("drop", stop);
-    return () => {
-      window.removeEventListener("dragover", stop);
-      window.removeEventListener("drop", stop);
-    };
-  }, []);
-  const hasFiles = (e) => e.dataTransfer?.types?.includes("Files");
-  const dropProps = {
-    onDragEnter: (e) => {
-      if (!hasFiles(e)) return;
-      e.preventDefault();
-      dragDepth.current += 1;
-      setDragging(true);
-    },
-    onDragOver: (e) => {
-      if (!hasFiles(e)) return;
-      e.preventDefault();
-      e.dataTransfer.dropEffect = uploading ? "none" : "copy";
-    },
-    onDragLeave: () => {
-      dragDepth.current = Math.max(0, dragDepth.current - 1);
-      if (dragDepth.current === 0) setDragging(false);
-    },
-    onDrop: (e) => {
-      e.preventDefault();
-      dragDepth.current = 0;
-      setDragging(false);
-      readFile(e.dataTransfer.files?.[0]);
-    },
-  };
+  const { dragging, dropProps } = useFileDrop((files) => readFile(files[0]), { disabled: uploading });
 
   return (
     <div className="riso-receipt">
