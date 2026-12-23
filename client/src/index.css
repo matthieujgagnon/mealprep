@@ -412,18 +412,18 @@ select {
 }
 
 .riso-auth-submit {
-  height: 52px;
+  height: var(--riso-button-large);
   width: 100%;
   border: 2px solid var(--riso-ink);
-  border-radius: 999px;
+  border-radius: var(--riso-radius-pill);
   background: var(--riso-accent);
   color: #fff;
   display: flex;
   align-items: center;
   justify-content: center;
-  font: 800 17px var(--riso-font-display);
+  font: 700 14px var(--riso-font-display);
   cursor: pointer;
-  box-shadow: 3px 3px 0 var(--riso-ink);
+  box-shadow: var(--riso-shadow-button);
   text-decoration: none;
 }
 
@@ -989,15 +989,15 @@ select {
 }
 
 .riso-inv-btn {
-  height: 36px;
+  height: var(--riso-button);
   padding: 0 16px;
-  border-radius: 18px;
+  border-radius: var(--riso-radius-pill);
   border: 2px solid var(--riso-ink);
   background: var(--riso-surface);
   color: var(--riso-ink);
   font-family: var(--riso-font-display);
-  font-weight: 600;
-  font-size: 13.5px;
+  font-weight: 700;
+  font-size: 14px;
   white-space: nowrap;
   cursor: pointer;
 }
@@ -1007,8 +1007,8 @@ select {
   background: var(--riso-accent);
   color: var(--riso-on-accent);
   font-weight: 700;
-  font-size: 13px;
-  box-shadow: var(--riso-shadow);
+  font-size: 14px;
+  box-shadow: var(--riso-shadow-button);
 }
 
 /* The shared Segmented control at its "inset" size (Inventory's Compact / Tiles):
@@ -2226,14 +2226,14 @@ button.inv-qty:focus-visible {
 .riso-inv .btn,
 .riso-inv-form-modal .btn {
   font-family: var(--riso-font-display);
-  font-weight: 600;
-  font-size: 13px;
-  border-radius: 20px;
+  font-weight: 700;
+  font-size: 14px;
+  border-radius: var(--riso-radius-pill);
   border: 2px solid var(--riso-ink);
   background: var(--riso-surface);
   color: var(--riso-ink);
   padding: 0 16px;
-  height: 38px;
+  height: var(--riso-button);
   cursor: pointer;
 }
 
@@ -2241,7 +2241,7 @@ button.inv-qty:focus-visible {
 .riso-inv-form-modal .btn.primary {
   background: var(--riso-accent);
   color: var(--riso-on-accent);
-  box-shadow: var(--riso-shadow);
+  box-shadow: var(--riso-shadow-button);
 }
 
 .riso-inv .btn.subtle,
@@ -2545,9 +2545,9 @@ button.inv-qty:focus-visible {
 }
 
 .riso-confirm .riso-confirm-actions .btn {
-  height: 48px;
+  height: var(--riso-button-large);
   padding: 0 24px;
-  border-radius: 24px;
+  border-radius: var(--riso-radius-pill);
   font: 700 16px var(--riso-font-display);
 }
 
@@ -4045,6 +4045,10 @@ input[type="date"].planner-week-picker {
   --riso-danger: #c4123f; /* danger (delete text only) */
   --riso-backdrop: rgba(22, 24, 31, 0.47); /* behind the recipe card: the design's grey page (#8b8a86) as the paper seen through it */
   --riso-shadow: 3px 3px 0 var(--riso-ink); /* buttons, active nav, stickers, round icon buttons */
+  --riso-shadow-button: 3px 3px 0 var(--riso-ink); /* the main button, in light and dark: it follows the ink, so blue never sits on blue */
+  --riso-button-small: 32px; /* the three button heights: inside a row or a card */
+  --riso-button: 40px; /* the normal button */
+  --riso-button-large: 48px; /* the main button of a pop-up or a phone screen, and the fields beside it */
   --riso-shadow-ready: 5px 5px 0 var(--riso-ink); /* "ready / nothing to buy" cards */
   --riso-shadow-lg: 8px 8px 0 var(--riso-ink); /* hero/color blocks, recipe card, pop-ups */
   --riso-shadow-selected: 4px 4px 0 var(--riso-accent); /* selected inventory item */
@@ -4610,15 +4614,15 @@ button.riso-pill:disabled {
 }
 
 .riso-btn {
-  height: 40px;
+  height: var(--riso-button);
   padding: 0 18px;
-  border-radius: 20px;
+  border-radius: var(--riso-radius-pill);
   border: 2px solid var(--riso-ink);
   background: var(--riso-surface);
   color: var(--riso-ink);
   font-family: var(--riso-font-display);
-  font-weight: 600;
-  font-size: 13.5px;
+  font-weight: 700;
+  font-size: 14px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -4633,7 +4637,7 @@ button.riso-pill:disabled {
 .riso-btn.primary {
   background: var(--riso-accent);
   color: var(--riso-on-accent);
-  box-shadow: var(--riso-shadow);
+  box-shadow: var(--riso-shadow-button);
 }
 
 .riso-btn.primary:hover:not(:disabled) {
@@ -4642,10 +4646,10 @@ button.riso-pill:disabled {
 }
 
 .riso-btn.small {
-  height: 32px;
+  height: var(--riso-button-small);
   padding: 0 13px;
-  font-size: 12.5px;
-  border-radius: 16px;
+  font-size: 14px;
+  border-radius: var(--riso-radius-pill);
 }
 
 /* On the blue block (Home's Tonight card) a blue button would vanish: it is white, with the same
@@ -5472,16 +5476,16 @@ button.riso-table-group-head:disabled {
 }
 
 .riso-recipes-searchbar-btn {
-  height: 44px;
+  height: var(--riso-button);
   padding: 0 20px;
-  border-radius: 22px;
+  border-radius: var(--riso-radius-pill);
   border: 2px solid var(--riso-ink);
   background: var(--riso-surface);
   display: flex;
   align-items: center;
   font-family: var(--riso-font-display);
-  font-weight: 600;
-  font-size: 14.5px;
+  font-weight: 700;
+  font-size: 14px;
   white-space: nowrap;
   cursor: pointer;
   flex: none;
@@ -5491,9 +5495,9 @@ button.riso-table-group-head:disabled {
   padding: 0 22px;
   background: var(--riso-accent);
   color: var(--riso-on-accent);
-  box-shadow: var(--riso-shadow);
+  box-shadow: var(--riso-shadow-button);
   font-weight: 700;
-  font-size: 15px;
+  font-size: 14px;
 }
 
 .riso-recipes-searchbar-btn:disabled {
@@ -6529,28 +6533,28 @@ button.riso-table-group-head:disabled {
 }
 
 .riso-rc-start {
-  height: 48px;
+  height: var(--riso-button-large);
   padding: 0 26px;
   border: 2px solid var(--riso-ink);
-  border-radius: 24px;
+  border-radius: var(--riso-radius-pill);
   background: var(--riso-accent);
   color: var(--riso-on-accent);
-  font: 800 16.5px var(--riso-font-display);
-  box-shadow: var(--riso-shadow);
+  font: 700 14px var(--riso-font-display);
+  box-shadow: var(--riso-shadow-button);
   cursor: pointer;
 }
 
 .riso-rc-pill {
-  height: 48px;
+  height: var(--riso-button-large);
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   padding: 0 20px;
   border: 2px solid var(--riso-ink);
-  border-radius: 24px;
+  border-radius: var(--riso-radius-pill);
   background: var(--riso-surface);
   color: var(--riso-ink);
-  font: 700 14.5px var(--riso-font-display);
+  font: 700 14px var(--riso-font-display);
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
@@ -7278,9 +7282,10 @@ button.riso-table-group-head:disabled {
 }
 
 .riso-rc-card.phone .riso-rc-pill {
-  height: 38px;
+  height: var(--riso-button);
   padding: 0 14px;
   font-size: 14px;
+  border-radius: var(--riso-radius-pill);
 }
 
 .riso-rc-card.phone .riso-rc-prices {
@@ -7431,17 +7436,17 @@ button.riso-table-group-head:disabled {
 
 .riso-rc-bottombar .riso-rc-start {
   flex: 1;
-  height: 54px;
-  border-radius: 27px;
-  font-size: 17px;
+  height: var(--riso-button-large);
+  border-radius: var(--riso-radius-pill);
+  font-size: 14px;
 }
 
 .riso-rc-bottombar .riso-rc-pill {
   flex: none;
-  height: 54px;
-  border-radius: 27px;
+  height: var(--riso-button-large);
+  border-radius: var(--riso-radius-pill);
   padding: 0 20px;
-  font-size: 15px;
+  font-size: 14px;
 }
 
 .riso-rc-bottombar .riso-rc-pill:only-child {
@@ -8091,8 +8096,8 @@ button.riso-table-group-head:disabled {
 .cm-prev,
 .cm-next {
   flex: none;
-  height: 58px;
-  border-radius: 30px;
+  height: var(--riso-button-large);
+  border-radius: var(--riso-radius-pill);
   border: 2px solid var(--riso-ink);
   white-space: nowrap;
   cursor: pointer;
@@ -8103,7 +8108,7 @@ button.riso-table-group-head:disabled {
   padding: 0 24px;
   background: transparent;
   color: var(--riso-ink);
-  font: 700 17px var(--riso-font-display);
+  font: 700 16px var(--riso-font-display);
 }
 
 .cm-prev:disabled {
@@ -8115,8 +8120,8 @@ button.riso-table-group-head:disabled {
   padding: 0 30px;
   background: var(--riso-accent);
   color: var(--riso-on-accent);
-  font: 800 18px var(--riso-font-display);
-  box-shadow: var(--riso-shadow);
+  font: 700 16px var(--riso-font-display);
+  box-shadow: var(--riso-shadow-button);
 }
 
 .cm-up-next {
@@ -8319,13 +8324,13 @@ button.riso-table-group-head:disabled {
 }
 
 .cm-btn {
-  height: 52px;
+  height: var(--riso-button-large);
   padding: 0 20px;
-  border-radius: 26px;
+  border-radius: var(--riso-radius-pill);
   border: 2px solid var(--riso-ink);
   background: transparent;
   color: var(--riso-ink);
-  font: 700 15px var(--riso-font-display);
+  font: 700 14px var(--riso-font-display);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -8334,9 +8339,9 @@ button.riso-table-group-head:disabled {
   padding: 0 24px;
   background: var(--riso-accent);
   color: var(--riso-on-accent);
-  box-shadow: var(--riso-shadow);
-  font-weight: 800;
-  font-size: 16px;
+  box-shadow: var(--riso-shadow-button);
+  font-weight: 700;
+  font-size: 14px;
 }
 
 .cm-btn:disabled:not(.primary) {
@@ -8346,7 +8351,6 @@ button.riso-table-group-head:disabled {
 
 .cm-btn.wide {
   width: 100%;
-  height: 48px;
 }
 
 /* ---------- The finished view: "I cooked this" ----------
@@ -8724,13 +8728,13 @@ button.riso-table-group-head:disabled {
 .ck-btn {
   flex: 1 1 0%;
   min-width: 0;
-  height: 56px;
+  height: var(--riso-button-large);
   padding: 0 14px;
   border: 2px solid var(--riso-ink);
-  border-radius: 28px;
+  border-radius: var(--riso-radius-pill);
   background: var(--riso-box);
   color: var(--riso-ink);
-  font: 700 17px var(--riso-font-display);
+  font: 700 14px var(--riso-font-display);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -8739,8 +8743,9 @@ button.riso-table-group-head:disabled {
   flex: 2 1 0%;
   background: var(--riso-accent);
   color: var(--riso-on-accent);
-  box-shadow: var(--riso-shadow);
-  font-weight: 800;
+  box-shadow: var(--riso-shadow-button);
+  font-weight: 700;
+  font-weight: 700;
 }
 
 .ck-btn:disabled {
@@ -9416,13 +9421,8 @@ button.riso-table-group-head:disabled {
     padding-bottom: max(12px, env(safe-area-inset-bottom));
   }
 
-  .cm-prev,
-  .cm-next {
-    height: 56px;
-  }
-
   .cm-prev {
-    width: 56px;
+    width: var(--riso-button-large);
     padding: 0;
     font-size: 22px;
   }
@@ -10750,15 +10750,15 @@ button.riso-table-group-head:disabled {
 
 .riso-protein-list-btn {
   margin: 8px 12px 12px;
-  height: 40px;
+  height: var(--riso-button);
   box-sizing: border-box;
   padding: 0 12px;
   border: 2px solid var(--riso-ink);
-  border-radius: 20px;
+  border-radius: var(--riso-radius-pill);
   background: var(--riso-accent);
   color: var(--riso-on-accent);
-  box-shadow: 2px 2px 0 var(--riso-ink);
-  font: 800 13px var(--riso-font-display);
+  box-shadow: var(--riso-shadow-button);
+  font: 700 14px var(--riso-font-display);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -11521,16 +11521,16 @@ body.riso-copy-drag .riso-planner-note.dragging {
 }
 
 .riso-grocery-add-btn {
-  height: 40px;
+  height: var(--riso-button);
   padding: 0 20px;
-  border-radius: 20px;
+  border-radius: var(--riso-radius-pill);
   background: var(--riso-accent);
   color: var(--riso-on-accent);
   border: 2px solid var(--riso-ink);
-  box-shadow: 2px 2px 0 var(--riso-ink);
+  box-shadow: var(--riso-shadow-button);
   font-family: var(--riso-font-display);
   font-weight: 700;
-  font-size: 14.5px;
+  font-size: 14px;
   cursor: pointer;
   flex: none;
 }
@@ -11637,14 +11637,14 @@ body.riso-copy-drag .riso-planner-note.dragging {
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  height: 40px;
+  height: var(--riso-button);
   padding: 0 18px;
-  border-radius: 20px;
+  border-radius: var(--riso-radius-pill);
   border: 2px solid var(--riso-ink);
   background: var(--riso-accent);
   color: var(--riso-on-accent);
-  box-shadow: 3px 3px 0 var(--riso-ink);
-  font: 600 14px var(--riso-font-display);
+  box-shadow: var(--riso-shadow-button);
+  font: 700 14px var(--riso-font-display);
   white-space: nowrap;
   cursor: pointer;
   transition: transform 120ms ease-out, box-shadow 120ms ease-out;
@@ -11658,11 +11658,12 @@ body.riso-copy-drag .riso-planner-note.dragging {
 
 /* The sample in How it works and Help: the look only. */
 .riso-group-foot-btn.sample {
-  height: 30px;
+  height: var(--riso-button-small);
   padding: 0 12px;
-  font-size: 12.5px;
-  box-shadow: 2px 2px 0 var(--riso-ink);
+  font-size: 14px;
+  box-shadow: var(--riso-shadow-xs);
   cursor: default;
+  border-radius: var(--riso-radius-pill);
 }
 
 /* ================================================================
@@ -12253,8 +12254,7 @@ span.riso-row-qty {
   }
 
   .riso-group-foot-btn {
-    height: 44px;
-    border-radius: 22px;
+    height: var(--riso-button-large);
   }
 }
 
@@ -14911,9 +14911,9 @@ body.no-select {
 }
 
 .re-btn {
-  height: 40px;
+  height: var(--riso-button);
   padding: 0 18px;
-  border-radius: 20px;
+  border-radius: var(--riso-radius-pill);
   border: 2px solid var(--riso-ink);
   background: var(--riso-surface);
   color: var(--riso-ink);
@@ -14947,7 +14947,7 @@ body.no-select {
 .re-btn.primary {
   background: var(--riso-accent);
   color: var(--riso-on-accent);
-  box-shadow: var(--riso-shadow);
+  box-shadow: var(--riso-shadow-button);
   font-weight: 800;
 }
 
@@ -14958,15 +14958,15 @@ body.no-select {
 }
 
 .re-btn.big {
-  height: 48px;
+  height: var(--riso-button-large);
   padding: 0 24px;
-  border-radius: 24px;
-  font-size: 15px;
+  border-radius: var(--riso-radius-pill);
+  font-size: 14px;
 }
 
 .re-btn.primary.big {
   padding: 0 28px;
-  font-size: 16px;
+  font-size: 14px;
 }
 
 .re-btn:disabled {
@@ -15620,8 +15620,8 @@ body.no-select {
 }
 
 .re-steps-foot .re-btn {
-  height: 44px;
-  border-radius: 22px;
+  height: var(--riso-button);
+  border-radius: var(--riso-radius-pill);
   padding: 0 20px;
 }
 
@@ -16060,18 +16060,19 @@ body.no-select {
 }
 
 .riso-list-pill {
-  height: 32px;
+  height: var(--riso-button-small);
   padding: 0 12px;
-  border-radius: 16px;
+  border-radius: var(--riso-radius-pill);
   background: var(--riso-accent);
   color: var(--riso-on-accent);
   border: 2px solid var(--riso-ink);
   display: flex;
   align-items: center;
-  font: 700 12.5px var(--riso-font-display);
+  font: 700 14px var(--riso-font-display);
   white-space: nowrap;
   cursor: pointer;
   flex: none;
+  box-shadow: var(--riso-shadow-xs);
 }
 
 .riso-list-pill.on {
@@ -16444,14 +16445,14 @@ body.no-select {
 
 .riso-deal-detail-list {
   flex: 1;
-  min-height: 46px;
+  min-height: var(--riso-button-large);
   padding: 6px 18px;
-  border-radius: 23px;
+  border-radius: var(--riso-radius-pill);
   background: var(--riso-accent);
   color: var(--riso-on-accent);
   border: 2px solid var(--riso-ink);
-  box-shadow: var(--riso-shadow);
-  font: 800 15px var(--riso-font-display);
+  box-shadow: var(--riso-shadow-button);
+  font: 700 14px var(--riso-font-display);
   cursor: pointer;
 }
 
@@ -17443,16 +17444,17 @@ span.riso-deal-detail-list {
 }
 
 .riso-ing-list {
-  height: 26px;
+  height: var(--riso-button-small);
   padding: 0 10px;
-  border-radius: 13px;
+  border-radius: var(--riso-radius-pill);
   border: 2px solid var(--riso-ink);
   background: var(--riso-accent);
   color: #fff;
-  font: 800 11px var(--riso-font-display);
+  font: 700 12px var(--riso-font-display);
   cursor: pointer;
   white-space: nowrap;
   flex: none;
+  box-shadow: var(--riso-shadow-xs);
 }
 
 .riso-ing-list.on {
@@ -20172,13 +20174,13 @@ span.riso-deal-detail-list {
 }
 
 .riso-itemform-btn {
-  height: 48px;
+  height: var(--riso-button-large);
   padding: 0 22px;
   border: 2px solid var(--riso-ink);
-  border-radius: 24px;
+  border-radius: var(--riso-radius-pill);
   background: var(--riso-surface);
   color: var(--riso-ink);
-  font: 800 15px var(--riso-font-display);
+  font: 700 14px var(--riso-font-display);
   cursor: pointer;
 }
 
@@ -20195,8 +20197,8 @@ span.riso-deal-detail-list {
   padding: 0 28px;
   background: var(--riso-accent);
   color: var(--riso-on-accent);
-  box-shadow: 3px 3px 0 var(--riso-ink);
-  font-size: 16px;
+  box-shadow: var(--riso-shadow-button);
+  font-size: 14px;
 }
 
 .riso-itemform-btn.primary:hover:not(:disabled) {
@@ -20359,9 +20361,9 @@ span.riso-deal-detail-list {
   .riso-itemform-footer .riso-itemform-btn {
     flex: 1 1 0;
     min-width: 0;
-    height: 44px;
+    height: var(--riso-button-large);
     padding: 0 10px;
-    border-radius: 22px;
+    border-radius: var(--riso-radius-pill);
     font-size: 14px;
     white-space: nowrap;
   }
@@ -20370,7 +20372,7 @@ span.riso-deal-detail-list {
     flex: 1.4 1 0;
     padding: 0 12px;
     font-size: 14px;
-    box-shadow: 2px 2px 0 var(--riso-ink);
+    box-shadow: var(--riso-shadow-button);
   }
 
   .riso-itemform-footer .riso-itemform-btn.quiet {
@@ -20435,17 +20437,17 @@ span.riso-deal-detail-list {
 
 .rv2-new {
   flex: none;
-  height: 40px;
+  height: var(--riso-button);
   padding: 0 20px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 22px;
+  border-radius: var(--riso-radius-pill);
   border: 2px solid var(--riso-ink);
   background: var(--riso-accent);
   color: var(--riso-on-accent);
-  box-shadow: var(--riso-shadow-xs);
-  font: 800 15px var(--riso-font-display);
+  box-shadow: var(--riso-shadow-button);
+  font: 700 14px var(--riso-font-display);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -21651,14 +21653,14 @@ span.riso-deal-detail-list {
 
 .fnd-browse-btn {
   flex: none;
-  height: 40px;
+  height: var(--riso-button);
   padding: 0 24px;
   border: 2px solid var(--riso-ink);
-  border-radius: 20px;
+  border-radius: var(--riso-radius-pill);
   background: var(--riso-accent);
   color: var(--riso-on-accent);
-  box-shadow: var(--riso-shadow-xs);
-  font: 800 15px var(--riso-font-display);
+  box-shadow: var(--riso-shadow-button);
+  font: 700 14px var(--riso-font-display);
   cursor: pointer;
 }
 
@@ -21793,21 +21795,21 @@ span.riso-deal-detail-list {
 /* The two answers of the "are you sure?" question (components/ConfirmDialog.jsx). */
 .riso-ask-btn {
   flex: 1 1 150px;
-  min-height: 46px;
+  min-height: var(--riso-button-large);
   padding: 6px 16px;
   white-space: nowrap;
   border: 2px solid var(--riso-ink);
-  border-radius: 23px;
+  border-radius: var(--riso-radius-pill);
   background: var(--riso-surface);
   color: var(--riso-ink);
-  font: 800 14.5px var(--riso-font-display);
+  font: 700 14px var(--riso-font-display);
   cursor: pointer;
 }
 
 .riso-ask-btn.primary {
   background: var(--riso-accent);
   color: var(--riso-on-accent);
-  box-shadow: var(--riso-shadow-xs);
+  box-shadow: var(--riso-shadow-button);
 }
 
 .riso-sheet .fnd {
@@ -22749,14 +22751,14 @@ span.riso-deal-detail-list {
 
 .riso-planner-grocery {
   margin-left: auto;
-  height: 38px;
+  height: var(--riso-button);
   padding: 0 18px;
   border: 2px solid var(--riso-ink);
-  border-radius: 19px;
+  border-radius: var(--riso-radius-pill);
   background: var(--riso-accent);
   color: var(--riso-on-accent);
-  box-shadow: var(--riso-shadow);
-  font: 800 14px var(--riso-font-display);
+  box-shadow: var(--riso-shadow-button);
+  font: 700 14px var(--riso-font-display);
   cursor: pointer;
 }
 
@@ -23001,13 +23003,13 @@ span.riso-deal-detail-list {
 }
 
 .riso-slotcard-btn {
-  height: 40px;
+  height: var(--riso-button);
   padding: 0 6px;
   border: 2px solid var(--riso-ink);
-  border-radius: 16px;
+  border-radius: var(--riso-radius-pill);
   background: var(--riso-surface);
   color: var(--riso-ink);
-  font: 700 13px var(--riso-font-display);
+  font: 700 14px var(--riso-font-display);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -23015,7 +23017,7 @@ span.riso-deal-detail-list {
 .riso-slotcard-btn.recipe {
   background: var(--riso-accent);
   color: var(--riso-on-accent);
-  box-shadow: var(--riso-shadow-xs);
+  box-shadow: var(--riso-shadow-button);
 }
 
 .riso-slotcard-btn.note {
@@ -23090,13 +23092,13 @@ span.riso-deal-detail-list {
 .riso-slotcard-save {
   flex: 1 1 0;
   min-width: 0;
-  height: 48px;
+  height: var(--riso-button-large);
   border: 2px solid var(--riso-ink);
-  border-radius: 24px;
+  border-radius: var(--riso-radius-pill);
   background: var(--riso-track);
   color: var(--riso-muted);
-  box-shadow: var(--riso-shadow);
-  font: 800 16px var(--riso-font-display);
+  box-shadow: var(--riso-shadow-button);
+  font: 700 14px var(--riso-font-display);
   white-space: nowrap;
   cursor: default;
 }
@@ -23168,10 +23170,10 @@ span.riso-deal-detail-list {
 }
 
 .riso-plannedcard-btn {
-  min-height: 44px;
+  min-height: var(--riso-button);
   padding: 6px 16px;
   border: 2px solid var(--riso-ink);
-  border-radius: 22px;
+  border-radius: var(--riso-radius-pill);
   background: var(--riso-surface);
   color: var(--riso-ink);
   font: 700 14px var(--riso-font-display);
@@ -23181,7 +23183,7 @@ span.riso-deal-detail-list {
 .riso-plannedcard-btn.primary {
   background: var(--riso-accent);
   color: var(--riso-on-accent);
-  box-shadow: var(--riso-shadow-xs);
+  box-shadow: var(--riso-shadow-button);
 }
 
 /* ---------- The slot picker ---------- */
@@ -23359,13 +23361,13 @@ span.riso-deal-detail-list {
 }
 
 .riso-picker-confirm {
-  height: 50px;
+  height: var(--riso-button-large);
   border: 2px solid var(--riso-ink);
-  border-radius: 25px;
+  border-radius: var(--riso-radius-pill);
   background: var(--riso-accent);
   color: var(--riso-on-accent);
-  box-shadow: var(--riso-shadow);
-  font: 800 16px var(--riso-font-display);
+  box-shadow: var(--riso-shadow-button);
+  font: 700 14px var(--riso-font-display);
   cursor: pointer;
 }
 
@@ -25067,7 +25069,7 @@ span.riso-deal-detail-list {
     font: 700 17px/1 var(--riso-font-display);
   }
 
-  /* Three tiles in the desktop colours, a glyph over the label. */
+  /* The computer's buttons, a glyph beside the label, two on a row. */
   .riso-slotcard-buttons.inline,
   .riso-plannedcard-actions.inline {
     display: flex;
@@ -25076,7 +25078,9 @@ span.riso-deal-detail-list {
   }
 
   .riso-slotcard-buttons.inline {
-    gap: 10px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
   }
 
   .pmi.slot {
@@ -25088,23 +25092,16 @@ span.riso-deal-detail-list {
     flex: 1 1 0;
     min-width: 0;
     height: auto;
-    min-height: 60px;
-    padding: 4px 4px;
+    min-height: var(--riso-button-large);
+    padding: 4px 12px;
     box-sizing: border-box;
     display: flex;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 3px;
-    border-radius: 14px;
-    font: 800 13.5px/1.1 var(--riso-font-display);
+    gap: 8px;
+    font: 700 14px/1.1 var(--riso-font-display);
     text-align: center;
     white-space: normal;
-    box-shadow: none;
-  }
-
-  .pmi .riso-plannedcard-btn {
-    min-height: 52px;
   }
 
   .pmi .riso-plannedcard-btn .pmi-glyph {
@@ -25303,17 +25300,18 @@ span.riso-deal-detail-list {
 
   .fnd-panel .fnd-bar-toggle {
     flex: none;
-    height: 34px;
+    height: var(--riso-button-small);
     padding: 0 15px;
     box-sizing: border-box;
     display: flex;
     align-items: center;
     border: 2px solid var(--riso-ink);
-    border-radius: 17px;
+    border-radius: var(--riso-radius-pill);
     background: var(--riso-accent);
     color: var(--riso-on-accent);
-    font: 800 13.5px var(--riso-font-display);
+    font: 700 14px var(--riso-font-display);
     cursor: pointer;
+    box-shadow: var(--riso-shadow-xs);
   }
 
   .fnd-panel .fnd-bar-toggle.open {
@@ -26490,15 +26488,15 @@ span.riso-deal-detail-list {
 
 .mkc-btn {
   box-sizing: border-box;
-  height: 30px;
+  height: var(--riso-button-small);
   padding: 0 14px;
   display: flex;
   align-items: center;
   border: 2px solid var(--riso-ink);
-  border-radius: 15px;
+  border-radius: var(--riso-radius-pill);
   background: var(--riso-surface);
   color: var(--riso-ink);
-  font: 700 12px var(--riso-font-display);
+  font: 700 14px var(--riso-font-display);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -26639,9 +26637,9 @@ span.riso-deal-detail-list {
   }
 
   .mkc-btn {
-    height: 44px;
+    height: var(--riso-button);
     padding: 0 20px;
-    border-radius: 22px;
+    border-radius: var(--riso-radius-pill);
     font-size: 14px;
   }
 }
@@ -26985,7 +26983,7 @@ span.riso-deal-detail-list {
 }
 
 .riso-feedback-actions .riso-btn {
-  height: 44px;
+  height: var(--riso-button-large);
   padding: 0 22px;
 }
 
@@ -27035,7 +27033,7 @@ span.riso-deal-detail-list {
 }
 
 .riso-help-feedback .riso-btn {
-  height: 44px;
+  height: var(--riso-button-large);
 }
 
 /* The crash screen. */
@@ -27078,7 +27076,7 @@ span.riso-deal-detail-list {
 }
 
 .riso-crash-actions .riso-btn {
-  height: 44px;
+  height: var(--riso-button-large);
 }
 
 /* The Feedback inbox: one Admin-style card holding a list, newest first. */
@@ -27518,7 +27516,7 @@ span.riso-deal-detail-list {
 }
 
 .riso-namepop-actions .riso-btn {
-  height: 44px;
+  height: var(--riso-button-large);
   padding: 0 20px;
   border-radius: 22px;
 }
@@ -28935,7 +28933,7 @@ span.riso-deal-detail-list {
 .fo-choice.primary {
   background: var(--riso-accent);
   color: var(--riso-surface);
-  box-shadow: var(--riso-shadow);
+  box-shadow: var(--riso-shadow-button);
 }
 
 .fo-choice-text {
@@ -29122,7 +29120,7 @@ span.riso-deal-detail-list {
 
 .fo-next {
   cursor: pointer;
-  height: 54px;
+  height: var(--riso-button-large);
   padding: 0 24px;
   display: flex;
   align-items: center;
@@ -29131,9 +29129,9 @@ span.riso-deal-detail-list {
   background: var(--riso-accent);
   color: var(--riso-surface);
   border: 2px solid var(--riso-ink);
-  border-radius: 99px;
-  box-shadow: var(--riso-shadow);
-  font: 800 19px var(--riso-font-display);
+  border-radius: var(--riso-radius-pill);
+  box-shadow: var(--riso-shadow-button);
+  font: 700 16px var(--riso-font-display);
 }
 
 .fo-next.wide {
@@ -30131,14 +30129,14 @@ button.riso-compare-open:hover .riso-compare-text b {
 
 .riso-ing-quick {
   margin-left: auto;
-  height: 40px;
+  height: var(--riso-button);
   padding: 0 14px;
   border: 2px solid var(--riso-ink);
-  border-radius: 999px;
+  border-radius: var(--riso-radius-pill);
   background: var(--riso-accent);
   color: var(--riso-on-accent);
   font: 700 14px var(--riso-font-display);
-  box-shadow: 2px 2px 0 var(--riso-ink);
+  box-shadow: var(--riso-shadow-button);
   cursor: pointer;
   white-space: nowrap;
 }
@@ -31593,14 +31591,14 @@ button.bn-pill {
 }
 
 .riso-ing-add {
-  height: 42px;
+  height: var(--riso-button);
   margin: 4px 0 6px;
-  border-radius: 999px;
+  border-radius: var(--riso-radius-pill);
   border: 2px solid var(--riso-ink);
   background: var(--riso-accent);
   color: #fff;
   font: 700 14px var(--riso-font-display);
-  box-shadow: 2px 2px 0 var(--riso-ink);
+  box-shadow: var(--riso-shadow-button);
   cursor: pointer;
 }
 
@@ -32027,13 +32025,13 @@ button.bn-pill {
 
 .riso-itemedit-btn {
   flex: 1;
-  height: 46px;
+  height: var(--riso-button-large);
   padding: 0 18px;
   border: 2px solid var(--riso-ink);
-  border-radius: 999px;
+  border-radius: var(--riso-radius-pill);
   background: var(--riso-box);
   color: var(--riso-ink);
-  font: 700 15px var(--riso-font-body);
+  font: 700 14px var(--riso-font-body);
   cursor: pointer;
 }
 
@@ -32046,7 +32044,7 @@ button.bn-pill {
   flex: 2;
   background: var(--riso-accent);
   color: var(--riso-on-accent);
-  box-shadow: var(--riso-shadow);
+  box-shadow: var(--riso-shadow-button);
 }
 
 .riso-itemedit-footer {
@@ -32257,13 +32255,13 @@ button.bn-pill {
 }
 
 .riso-plannedcard-main .riso-plannedcard-btn {
-  min-height: 52px;
-  border-radius: 14px;
-  font-size: 15px;
+  min-height: var(--riso-button-large);
+  border-radius: var(--riso-radius-pill);
+  font-size: 14px;
 }
 
 .riso-plannedcard-main .riso-plannedcard-btn.primary {
-  box-shadow: var(--riso-shadow);
+  box-shadow: var(--riso-shadow-button);
 }
 
 .riso-plannedcard-main .riso-plannedcard-btn.cooked {
@@ -32300,8 +32298,9 @@ button.bn-pill {
 @media (max-width: 767px) {
   .pmi .riso-plannedcard-main .riso-plannedcard-btn {
     flex-direction: row;
-    min-height: 52px;
-    font-size: 15px;
+    min-height: var(--riso-button-large);
+    font-size: 14px;
+    border-radius: var(--riso-radius-pill);
   }
 }
 
@@ -32313,13 +32312,13 @@ button.bn-pill {
 .riso-slotcard-again {
   order: -1;
   flex: 1 1 100%;
-  height: 48px;
+  height: var(--riso-button-large);
   border: 2px solid var(--riso-ink);
-  border-radius: 24px;
+  border-radius: var(--riso-radius-pill);
   background: var(--riso-accent);
   color: var(--riso-on-accent);
-  box-shadow: var(--riso-shadow);
-  font: 800 16px var(--riso-font-display);
+  box-shadow: var(--riso-shadow-button);
+  font: 700 14px var(--riso-font-display);
   cursor: pointer;
 }
 
@@ -32405,14 +32404,14 @@ button.bn-pill {
 .ing-marks-addall {
   margin-left: auto;
   flex: none;
-  min-height: 30px;
+  min-height: var(--riso-button-small);
   padding: 0 12px;
   border: var(--riso-border-thin) solid var(--riso-ink);
-  border-radius: 15px;
+  border-radius: var(--riso-radius-pill);
   background: var(--riso-accent);
   color: var(--riso-on-accent);
   box-shadow: var(--riso-shadow-xs);
-  font: 800 12.5px var(--riso-font-display);
+  font: 700 14px var(--riso-font-display);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -32878,15 +32877,15 @@ button.bn-pill {
 
 .share-send {
   flex: none;
-  height: 38px;
+  height: var(--riso-button);
   padding: 0 16px;
   border: 2px solid var(--riso-ink);
-  border-radius: 999px;
+  border-radius: var(--riso-radius-pill);
   background: var(--riso-accent);
   color: var(--riso-on-accent);
-  font: 800 14px var(--riso-font-display);
+  font: 700 14px var(--riso-font-display);
   cursor: pointer;
-  box-shadow: 2px 2px 0 var(--riso-ink);
+  box-shadow: var(--riso-shadow-button);
 }
 
 .share-send:active:not(:disabled) {
@@ -33054,13 +33053,13 @@ button.bn-pill {
 
 .rv2-friend-add {
   flex: none;
-  height: 32px;
+  height: var(--riso-button-small);
   padding: 0 12px;
   border: 2px solid var(--riso-ink);
-  border-radius: 999px;
+  border-radius: var(--riso-radius-pill);
   background: var(--riso-surface);
   color: var(--riso-ink);
-  font: 800 13px var(--riso-font-display);
+  font: 700 14px var(--riso-font-display);
   cursor: pointer;
 }
 
@@ -33283,6 +33282,7 @@ button.bn-pill {
 .rv2-friend-add.primary {
   background: var(--riso-accent);
   color: var(--riso-on-accent);
+  box-shadow: var(--riso-shadow-xs);
 }
 
 .group-shelf-kept {
@@ -34223,7 +34223,7 @@ button.bn-pill {
   flex: none;
   background: var(--riso-accent);
   color: var(--riso-on-accent);
-  box-shadow: var(--riso-shadow);
+  box-shadow: var(--riso-shadow-button);
 }
 @media (max-width: 767px) {
   .cook-deals {
@@ -34521,7 +34521,7 @@ button.bn-pill {
 .fp-invite-top {
   background: var(--riso-accent);
   color: var(--riso-on-accent);
-  box-shadow: 3px 3px 0 var(--riso-ink);
+  box-shadow: var(--riso-shadow-button);
 }
 .fp-friend-cards {
   margin: 0;
@@ -34934,20 +34934,20 @@ button.bn-pill {
 }
 
 .tour-next {
-  min-height: 44px;
+  min-height: var(--riso-button-large);
   padding: 0 22px;
   border: 2px solid var(--riso-ink);
-  border-radius: 999px;
+  border-radius: var(--riso-radius-pill);
   background: var(--riso-surface);
   color: var(--riso-ink);
-  font: 700 15px var(--riso-font-body);
+  font: 700 14px var(--riso-font-body);
   cursor: pointer;
 }
 
 .tour-next.on {
   background: var(--riso-accent);
   color: var(--riso-on-accent);
-  box-shadow: var(--riso-shadow);
+  box-shadow: var(--riso-shadow-button);
 }
 
 .fo-tour .fo-page {
@@ -36239,4 +36239,38 @@ button.bn-pill {
 }
 .al-note .new-dot {
   margin-top: 3px;
+}
+
+/* On a phone the small and normal buttons keep their size and get a 44px tap area. */
+@media (max-width: 767px) {
+  .rv2-new,
+  .riso-recipes-searchbar-btn {
+    height: var(--riso-button-large);
+  }
+
+  :where(.mkc-btn, .riso-ing-quick, .riso-ing-add, .riso-protein-list-btn, .riso-grocery-add-btn, .riso-inv-btn, .riso-list-pill, .riso-ing-list, .ing-marks-addall, .share-send, .rv2-friend-add, .fnd-bar-toggle) {
+    position: relative;
+  }
+
+  .mkc-btn::after,
+  .riso-ing-quick::after,
+  .riso-ing-add::after,
+  .riso-protein-list-btn::after,
+  .riso-grocery-add-btn::after,
+  .riso-inv-btn::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+  }
+
+  .riso-list-pill::after,
+  .riso-ing-list::after,
+  .ing-marks-addall::after,
+  .share-send::after,
+  .rv2-friend-add::after,
+  .fnd-bar-toggle::after {
+    content: "";
+    position: absolute;
+    inset: -8px 0;
+  }
 }
