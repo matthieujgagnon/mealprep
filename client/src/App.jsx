@@ -340,6 +340,8 @@ export default function App({ user, onLogout }) {
   const [cookedOpen, setCookedOpen] = useState(null);
   const [burst, setBurst] = useState(null); // the confetti after "Back to the app": a timestamp while it plays
   const [pantryInventory, setPantryInventory] = useState([]);
+  // Recipes and Inventory have both arrived: until then an empty list only means "not loaded yet".
+  const [kitchenLoaded, setKitchenLoaded] = useState(false);
   const [pantryLocations, setPantryLocations] = useState([]); // user-added storage sections beyond Fridge/Pantry/Freezer
   const [inventoryLayout, setInventoryLayout] = useState([]); // section order/size/built-in names (InventorySectionLayout)
   // What is on hand, for every page that says what you have of a recipe
@@ -494,12 +496,16 @@ export default function App({ user, onLogout }) {
   // surfaced with a retry instead of just leaving the app silently empty.
   function loadInitialData() {
     setLoadError(false);
+    const recipesIn = api.listRecipes().then(loadRecipes);
+    const inventoryIn = api.listPantryInventory().then((items) => {
+      setPantryInventory(items);
+      openStillGood(items);
+    });
+    // A failed load leaves this off; the retry comes back through here.
+    Promise.all([recipesIn, inventoryIn]).then(() => setKitchenLoaded(true)).catch(() => {});
     Promise.allSettled([
-      api.listRecipes().then(loadRecipes),
-      api.listPantryInventory().then((items) => {
-        setPantryInventory(items);
-        openStillGood(items);
-      }),
+      recipesIn,
+      inventoryIn,
       api.listPantryLocations().then(setPantryLocations),
       api.getInventoryLayout().then(setInventoryLayout),
       api.listInventoryLinks().then(linkSaver.load),
@@ -2083,6 +2089,7 @@ export default function App({ user, onLogout }) {
             onSaveName={saveName}
             recipes={shownRecipes}
             pantryInventory={pantryInventory}
+            kitchenLoaded={kitchenLoaded}
             kitchen={kitchen}
             onNavigate={setTab}
             onSelectRecipe={openRecipeCard}
