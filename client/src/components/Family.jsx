@@ -285,10 +285,10 @@ export function Family({ user, recipes, deals, isPhone, onToast, onOpenRecipe, o
               </button>
               <div className="fam-card-body">
                 <div className="fam-card-tags">
-                  {row.parentsPick ? <span className="fam-tag ink">{t("family.parentsPick")}</span> : adder ? <span className="fam-tag">{t("family.addedBy", { name: adder.name })}</span> : null}
+                  {row.parentsPick ? <span className="fam-tag blue">{t("family.parentsPick")}</span> : adder ? <span className="fam-tag">{t("family.addedBy", { name: adder.name })}</span> : null}
                   {sale && <SalePill percent={sale.percent} store={sale.store} />}
                   {row.vetoed && <span className="fam-tag red">{t("family.vetoed")}</span>}
-                  {row.approvedDay != null && <span className="fam-tag ink">{t("family.approvedFor", { day: dayLong(weekStart, row.approvedDay) })}</span>}
+                  {row.approvedDay != null && <span className="fam-tag blue">{t("family.approvedFor", { day: dayLong(weekStart, row.approvedDay) })}</span>}
                 </div>
                 <button type="button" className="fam-card-title" onClick={() => onOpenRecipe(row.recipe)}>
                   {row.recipe.title}
