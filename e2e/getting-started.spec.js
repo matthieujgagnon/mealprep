@@ -55,3 +55,44 @@ test("the tour plays again over Home, and Hide keeps the card away", async ({ pa
   await expect(page.locator(".home-page")).toBeVisible();
   await expect(card(page)).toHaveCount(0);
 });
+
+test("a finished card never flashes while Home loads, and a week with nothing planned does not bring it back", async ({ page }) => {
+  await signUp(page);
+  // Seen at any moment, even for one frame, from here on (addInitScript runs again on each load).
+  await page.addInitScript(() => {
+    window.sawStart = false;
+    new MutationObserver(() => {
+      if (document.querySelector(".riso-home-start")) window.sawStart = true;
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await card(page).getByRole("button", { name: "Go: Open your grocery list" }).click();
+  await page.request.post("/api/pantry-inventory", { data: { name: "eggs", location: "fridge" } });
+  let recipe;
+  for (const title of ["Omelette", "Soup", "Salad"]) {
+    recipe = await (await page.request.post("/api/recipes", { data: { title, ingredients: [{ name: "salt" }] } })).json();
+  }
+  const meal = await (
+    await page.request.post("/api/planner", { data: { recipeId: recipe.id, weekStart: thisMonday(), dayOfWeek: todayIndex(), mealType: "dinner" } })
+  ).json();
+
+  // Each list in turn arrives last, well after Home is on screen.
+  for (const slow of ["**/api/recipes", "**/api/pantry-inventory", "**/api/planner?*", "**/api/planner/upcoming*"]) {
+    await page.route(slow, async (route) => {
+      await new Promise((r) => setTimeout(r, 700));
+      await route.continue();
+    });
+    await page.evaluate(() => localStorage.removeItem(Object.keys(localStorage).find((k) => k.endsWith("-getting-started")) || ""));
+    await page.reload();
+    await expect(page.locator(".home-page")).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    expect(await page.evaluate(() => window.sawStart), slow).toBe(false);
+    await page.unroute(slow);
+  }
+
+  // The meal is gone, so that step is open again: the card was finished once and stays away.
+  await page.request.delete(`/api/planner/${meal.id}`);
+  await page.reload();
+  await expect(page.locator(".home-page")).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  await expect(card(page)).toHaveCount(0);
+});

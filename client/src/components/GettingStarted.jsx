@@ -15,7 +15,9 @@ import { TourVideo } from "./TourVideo.jsx";
 // Home's "Getting started" card (design: "Cookbook | Startup video storyboard", the split plan):
 // four first steps that tick themselves (lib/gettingStarted.js), each with a Go button to its
 // tab, a link to watch the 45-second tour again (TourVideo) and Hide. It goes away for good
-// once all four are done, or when hidden (kept per person on this device, like the hint strips).
+// once all four are done, or when hidden (both kept per person on this device, like the hint
+// strips), so a week with nothing planned does not bring it back. Home renders it only once the
+// recipes, Inventory and planned meals have loaded.
 export function GettingStarted({ user, recipes, pantryInventory, plannerEntries, onNavigate }) {
   const [hidden, setHidden] = useState(() => isGettingStartedHidden(user.id));
   const [watching, setWatching] = useState(false);
@@ -35,7 +37,14 @@ export function GettingStarted({ user, recipes, pantryInventory, plannerEntries,
     return () => window.removeEventListener("keydown", onKey);
   }, [watching]);
 
-  if (hidden || allDone(done)) return null;
+  const finished = allDone(done);
+  useEffect(() => {
+    if (!finished) return;
+    hideGettingStarted(user.id);
+    setHidden(true);
+  }, [finished, user.id]);
+
+  if (hidden || finished) return null;
   const count = GETTING_STARTED_STEPS.filter((s) => done[s.id]).length;
   const recipeCount = Math.min(ownRecipeCount(recipes), RECIPES_GOAL);
 
