@@ -87,6 +87,7 @@ model User {
   familyWeeks           FamilyWeek[]
   aboutYou              AboutYou?
   profilePhoto          ProfilePhoto?
+  pushDevices           PushDevice[]
 
   @@index([inviteCodeId])
 }
@@ -885,6 +886,28 @@ model Friendship {
 
   @@unique([userAId, userBId])
   @@index([userBId])
+}
+
+// A phone or computer that said yes to alerts (server lib/alerts.js): the address its browser's push
+// service gave it, and the two keys that scramble what is sent. One device is one row.
+model PushDevice {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+// The app's own key for signing alerts, one row ("webPush"), made the first time it is needed.
+model PushKey {
+  id         String   @id
+  publicKey  String
+  privateKey String
+  createdAt  DateTime @default(now())
 }
 
 // A share link (/share/<token>): sent by text or any app. Whoever saves it gets their own copy of

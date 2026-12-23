@@ -6,6 +6,12 @@
     <!-- Recipe photos load straight from the recipe sites; many of them block
          images requested from another site, so don't say where we are. -->
     <meta name="referrer" content="same-origin" />
+    <!-- "Add to Home Screen": the app's name, icon and full screen (an iPhone gives alerts only then). -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" type="image/png" href="/icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="Cookbook" />
+    <meta name="theme-color" content="#f4f1ea" />
     <title>The Matt Mo Cookbook</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

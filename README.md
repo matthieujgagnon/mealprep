@@ -79,7 +79,7 @@ running app on Render — all free tiers.
     verified, set `EMAIL_FROM` to an address on it (for example
     `Matt Mo Cookbook <noreply@your-domain>`) next to your `RESEND_API_KEY`. No code change.
   - `APP_URL` → your Render URL once you have it (e.g. `https://mattmocookbook.onrender.com`) —
-    can be added/updated after the first deploy
+    can be added/updated after the first deploy (phone alerts also carry it, to say who is sending)
   - `ADMIN_EMAILS` → the email(s) of the account(s) that may open the Admin page, separated by
     commas. **Only list an email that already has an account**: signup refuses a listed email, so
     nobody else can claim it, and the server's log warns about a listed email with no account.

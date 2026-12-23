@@ -67,6 +67,10 @@ const ICONS = {
       <path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6M12 17v.5" />
     </>
   ),
+  bell: <path d="M6 17V11a6 6 0 0 1 12 0v6l2 1H4zM10 21h4M12 5V3" />,
+  // The iPhone's own Share and Add to Home Screen marks, so the steps look like the phone.
+  iosShare: <path d="M12 14V3M8 6.5 12 3l4 3.5M8 10H5v11h14V10h-3" />,
+  iosAdd: <path d="M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3zM12 8.5v7M8.5 12h7" />,
   dot: <circle cx="12" cy="12" r="4" />,
   // The account menu's own.
   fridge: (

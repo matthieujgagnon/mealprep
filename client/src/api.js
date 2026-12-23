@@ -89,6 +89,10 @@ export const api = {
   saveWeekend: (weekend) => request("/auth/me", { method: "PATCH", body: JSON.stringify(weekend) }),
   login: (email, password) =>
     request("/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }),
+  // Alerts on this device (lib/alerts.js): the key a browser needs, then on and off.
+  alertKey: () => request("/alerts/key"),
+  addAlertDevice: (device) => request("/alerts/devices", { method: "POST", body: JSON.stringify(device) }),
+  removeAlertDevice: (endpoint) => request("/alerts/devices", { method: "DELETE", body: JSON.stringify({ endpoint }) }),
   logout: () => request("/auth/logout", { method: "POST" }),
   // Any failure (401 for "not logged in" included) just means "no session" -
   // callers only need a yes/no, not a thrown exception on the expected
