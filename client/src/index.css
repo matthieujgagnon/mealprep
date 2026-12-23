@@ -4062,6 +4062,8 @@ input[type="date"].planner-week-picker {
   --riso-border: 2px; /* cards, big pills, buttons */
   --riso-border-thin: 1.5px; /* small pills, ingredient pills */
   --riso-radius-pill: 999px;
+  --riso-radius-small: 10px; /* checkboxes, small photos, the fields inside a row */
+  --riso-radius-inner: 14px; /* fields, and boxes inside a card */
   --riso-radius-card: 18px; /* cards 16 to 22 */
   --riso-radius-card-lg: 26px; /* big cards 24 to 28 */
   --riso-font-display: "Bricolage Grotesque", sans-serif;
@@ -6873,8 +6875,8 @@ button.riso-table-group-head:disabled {
   resize: vertical;
   padding: 12px 14px;
   border: 2px solid var(--riso-ink);
-  border-radius: 16px;
-  background: var(--riso-canvas);
+  border-radius: var(--riso-radius-inner);
+  background: var(--riso-surface);
   color: var(--riso-ink);
   font: 500 16px/1.45 var(--riso-font-display);
   outline: none;
@@ -8579,19 +8581,20 @@ button.riso-table-group-head:disabled {
 
 .ck-places {
   display: flex;
-  gap: 10px;
-  padding: 5px 8px 8px 5px;
+  gap: 0;
+  padding: 0;
   border: 2px solid var(--riso-ink);
   border-radius: 999px;
-  background: var(--riso-box);
+  background: var(--riso-surface);
+  overflow: hidden;
 }
 
 .ck-place {
   flex: 1;
   min-width: 0;
-  height: 42px;
+  height: 44px;
   border: 0;
-  border-radius: 999px;
+  border-radius: 0;
   background: transparent;
   color: var(--riso-ink);
   display: flex;
@@ -11250,7 +11253,7 @@ button.riso-table-group-head:disabled {
 
 /* A planned prepared meal (or leftovers typed in by hand that have a photo) is a photo card:
    a recipe card whose photo is the Inventory item's (design: docs/design/prepared-tag/). A
-   prepared meal has the 3px ink border (a recipe's is 2px, a leftover's 3px yellow), a white
+   prepared meal has the 3px ink border (a recipe's is 2px, a leftover's is the same with its own tag), a white
    well that shows the product whole, and the shared tag across the photo's bottom edge, at
    the same place « restes » goes. No photo: the striped placeholder. */
 .riso-planner-card.prepared {
@@ -14844,12 +14847,12 @@ body.no-select {
 }
 
 .re-title-input {
-  height: 52px;
+  height: var(--riso-button-large);
   border: 2px solid var(--riso-ink);
-  border-radius: 14px;
+  border-radius: var(--riso-radius-inner);
   background: var(--riso-surface);
   padding: 0 16px;
-  font: 800 22px var(--riso-font-display);
+  font: 700 20px var(--riso-font-display);
   color: var(--riso-ink);
   box-sizing: border-box;
   width: 100%;
@@ -14863,12 +14866,12 @@ body.no-select {
 .re-pill-input {
   flex: 1;
   min-width: 0;
-  height: 44px;
+  height: var(--riso-button-large);
   border: 2px solid var(--riso-ink);
-  border-radius: 22px;
+  border-radius: var(--riso-radius-inner);
   background: var(--riso-surface);
   padding: 0 16px;
-  font: 500 14.5px var(--riso-font-display);
+  font: 500 16px var(--riso-font-display);
   color: var(--riso-ink);
   box-sizing: border-box;
 }
@@ -14890,8 +14893,8 @@ body.no-select {
 }
 
 .re-link-row .re-btn {
-  height: 44px;
-  border-radius: 22px;
+  height: var(--riso-button-large);
+  border-radius: var(--riso-radius-pill);
 }
 
 .re-btn:hover:not(:disabled) {
@@ -15129,12 +15132,12 @@ body.no-select {
 .re-zone-url {
   width: 100%;
   max-width: 300px;
-  height: 38px;
+  height: var(--riso-button-large);
   border: 2px solid var(--riso-ink);
-  border-radius: 19px;
+  border-radius: var(--riso-radius-inner);
   background: var(--riso-surface);
   padding: 0 14px;
-  font: 500 14px var(--riso-font-display);
+  font: 500 16px var(--riso-font-display);
   color: var(--riso-ink);
   box-sizing: border-box;
   text-align: center;
@@ -15290,9 +15293,9 @@ body.no-select {
 }
 
 .re-box {
-  height: 42px;
+  height: 44px;
   border: 2px solid var(--riso-ink);
-  border-radius: 12px;
+  border-radius: var(--riso-radius-small);
   background: var(--riso-surface);
   padding: 0 10px;
   color: var(--riso-ink);
@@ -15302,26 +15305,26 @@ body.no-select {
 }
 
 .re-qty {
-  font: 500 14.5px var(--riso-font-mono);
+  font: 500 16px var(--riso-font-mono);
 }
 
 .re-unit {
   padding: 0 6px;
-  font: 600 14px var(--riso-font-display);
+  font: 600 16px var(--riso-font-display);
 }
 
 .re-name {
   padding: 0 12px;
-  font: 700 15px var(--riso-font-display);
+  font: 700 16px var(--riso-font-display);
 }
 
 .re-note {
-  min-height: 42px;
+  min-height: 44px;
   border: 2px dashed var(--riso-dash-strong);
-  border-radius: 12px;
+  border-radius: var(--riso-radius-small);
   background: transparent;
   padding: 9px 12px;
-  font: 500 14px/1.35 var(--riso-font-display);
+  font: 500 16px/1.35 var(--riso-font-display);
   color: var(--riso-ink);
   box-sizing: border-box;
   width: 100%;
@@ -15599,7 +15602,7 @@ body.no-select {
   border-radius: 14px;
   background: var(--riso-surface);
   padding: 12px 14px;
-  font: 500 15px/1.5 var(--riso-font-display);
+  font: 500 16px/1.5 var(--riso-font-display);
   color: var(--riso-ink);
   box-sizing: border-box;
   width: 100%;
@@ -19436,14 +19439,14 @@ span.riso-deal-detail-list {
 
 .riso-itemform-nameinput {
   width: 100%;
-  height: 56px;
+  height: var(--riso-button-large);
   box-sizing: border-box;
   padding: 0 18px;
   border: 2px solid var(--riso-ink);
-  border-radius: 16px;
+  border-radius: var(--riso-radius-inner);
   background: #fff;
   color: var(--riso-ink);
-  font: 800 24px var(--riso-font-display);
+  font: 700 20px var(--riso-font-display);
 }
 
 .riso-itemform-recent {
@@ -19542,11 +19545,11 @@ span.riso-deal-detail-list {
 .riso-itemform-qtyinput {
   flex: none;
   width: 76px;
-  height: 44px;
+  height: var(--riso-button-large);
   box-sizing: border-box;
   padding: 0 8px;
   border: 2px solid var(--riso-ink);
-  border-radius: 22px;
+  border-radius: var(--riso-radius-inner);
   background: #fff;
   color: var(--riso-ink);
   text-align: center;
@@ -19556,14 +19559,14 @@ span.riso-deal-detail-list {
 .riso-itemform-unit {
   flex: 1;
   min-width: 0;
-  height: 44px;
+  height: var(--riso-button-large);
   box-sizing: border-box;
   padding: 0 14px;
   border: 2px solid var(--riso-ink);
-  border-radius: 22px;
+  border-radius: var(--riso-radius-inner);
   background: #fff;
   color: var(--riso-ink);
-  font: 700 15px var(--riso-font-display);
+  font: 700 16px var(--riso-font-display);
 }
 
 .riso-itemform-quick,
@@ -19779,13 +19782,13 @@ span.riso-deal-detail-list {
   flex: 1 1 160px;
   min-width: 0;
   max-width: 100%;
-  height: 38px;
+  height: var(--riso-button-large);
   padding: 0 12px;
   border: 2px solid var(--riso-ink);
-  border-radius: 19px;
+  border-radius: var(--riso-radius-inner);
   background: var(--riso-surface);
   color: var(--riso-ink);
-  font: 700 14px var(--riso-font-display);
+  font: 700 16px var(--riso-font-display);
 }
 
 .riso-itemform-shelf-hint {
@@ -19808,12 +19811,14 @@ span.riso-deal-detail-list {
   flex-direction: column;
   gap: 2px;
   box-sizing: border-box;
-  padding: 10px 12px;
+  padding: 10px 16px;
   border: 2px solid var(--riso-ink);
-  border-radius: 18px;
-  background: var(--riso-canvas);
+  border-radius: var(--riso-radius-pill);
+  background: var(--riso-surface);
   color: var(--riso-ink);
-  text-align: left;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
   cursor: pointer;
 }
 
@@ -20196,10 +20201,6 @@ span.riso-deal-detail-list {
     display: none;
   }
 
-  .riso-itemform-nameinput {
-    height: 50px;
-    font-size: 20px;
-  }
 
   /* Recent foods: one row you slide sideways, not a wall of chips. */
   .riso-itemform-recent {
@@ -20255,7 +20256,6 @@ span.riso-deal-detail-list {
 
   .riso-itemform-loc {
     padding: 8px 10px;
-    border-radius: 14px;
   }
 
   .riso-itemform-loc-name {
@@ -20307,6 +20307,23 @@ span.riso-deal-detail-list {
     padding: 0 12px;
     font-size: 14px;
     box-shadow: var(--riso-shadow-button);
+  }
+
+  /* The French words are long: two short lines rather than words running out of the button. */
+  .riso-itemform-footer .riso-itemform-btn:not(.quiet) {
+    white-space: normal;
+    line-height: 1.1;
+  }
+
+  .includesides-toggle.riso-pill,
+  .fnd-page .includesides-toggle.riso-pill {
+    height: auto;
+    min-height: var(--riso-button-small);
+    padding-top: 5px;
+    padding-bottom: 5px;
+    white-space: normal;
+    text-align: left;
+    line-height: 1.15;
   }
 
   .riso-itemform-footer .riso-itemform-btn.quiet {
@@ -22689,7 +22706,7 @@ span.riso-deal-detail-list {
 
 /* ---------- Legend row ---------- */
 
-/* The two card borders: blue = already have everything, yellow = leftovers. */
+/* The two card borders: blue = already have everything, thick ink = leftovers. */
 
 .riso-planner-grocery {
   margin-left: auto;
@@ -26424,7 +26441,7 @@ span.riso-deal-detail-list {
 .mkc-btn.main {
   background: var(--riso-accent);
   color: var(--riso-on-accent);
-  box-shadow: var(--riso-shadow-xs);
+  box-shadow: var(--riso-shadow-button);
 }
 
 .mkc-btn.done {
@@ -26792,6 +26809,7 @@ span.riso-deal-detail-list {
   display: flex;
   gap: 12px;
   align-items: flex-start;
+  border-radius: var(--riso-radius-inner);
 }
 
 .riso-feedback-shot .riso-btn {
@@ -26819,6 +26837,7 @@ span.riso-deal-detail-list {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  border-radius: var(--riso-radius-inner);
 }
 
 .riso-feedback-trail-title {
@@ -28939,11 +28958,11 @@ span.riso-deal-detail-list {
 .fo-search {
   box-sizing: border-box;
   width: 100%;
-  height: 46px;
+  height: var(--riso-button-large);
   padding: 0 16px;
   background: var(--riso-surface);
   color: var(--riso-ink);
-  border: 1.5px solid var(--riso-ink);
+  border: 2px solid var(--riso-ink);
   border-radius: 99px;
   font: 500 16px var(--riso-font-body);
 }
@@ -32325,7 +32344,7 @@ button.bn-pill {
   border-radius: var(--riso-radius-pill);
   background: var(--riso-accent);
   color: var(--riso-on-accent);
-  box-shadow: var(--riso-shadow-xs);
+  box-shadow: var(--riso-shadow-button);
   font: 700 14px var(--riso-font-display);
   white-space: nowrap;
   cursor: pointer;
@@ -33197,7 +33216,7 @@ button.bn-pill {
 .rv2-friend-add.primary {
   background: var(--riso-accent);
   color: var(--riso-on-accent);
-  box-shadow: var(--riso-shadow-xs);
+  box-shadow: var(--riso-shadow-button);
 }
 
 .group-shelf-kept {
@@ -34225,6 +34244,7 @@ button.bn-pill {
 .fam-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .fam-kicker, .fam-label { font-family: var(--riso-font-mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; margin: 0; }
 .fam-title { font-family: var(--riso-font-display); font-weight: 800; font-size: 48px; line-height: 1; margin: 4px 0 0; letter-spacing: -0.02em; }
+.fam-title .accent { color: var(--riso-accent); }
 .fam-hint { font-size: 13px; color: var(--riso-muted); margin: 2px 0 0; }
 .fam-empty { font-size: 14px; color: var(--riso-muted); padding: 18px; border: 2px dashed var(--riso-dash); border-radius: var(--riso-radius-card); }
 
@@ -34239,7 +34259,7 @@ button.bn-pill {
 .fam-voters { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .fam-voter-chips { display: flex; gap: 8px; flex-wrap: wrap; }
 .fam-voter { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px 6px 6px; background: var(--riso-surface); border: 2px solid var(--riso-ink); border-radius: var(--riso-radius-pill); font: 600 14px var(--riso-font-body); color: var(--riso-ink); cursor: pointer; }
-.fam-voter.on { background: var(--riso-ink); color: var(--riso-surface); box-shadow: 3px 3px 0 var(--riso-hot); }
+.fam-voter.on { background: var(--riso-ink); color: var(--riso-surface); }
 .fam-role { font-family: var(--riso-font-mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.75; }
 
 .fam-parents { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding: 14px 18px; background: var(--riso-surface); border: 2px solid var(--riso-ink); border-radius: var(--riso-radius-card); }
@@ -34248,8 +34268,8 @@ button.bn-pill {
 .fam-step-n { width: 24px; height: 24px; border-radius: 50%; background: var(--riso-ink); color: var(--riso-surface); display: inline-flex; align-items: center; justify-content: center; font: 700 12px var(--riso-font-mono); }
 .fam-parents-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 
-.fam-btn { font: 700 13px var(--riso-font-body); padding: 7px 14px; border-radius: var(--riso-radius-pill); border: 2px solid var(--riso-ink); background: var(--riso-surface); color: var(--riso-ink); cursor: pointer; white-space: nowrap; }
-.fam-btn.ink { background: var(--riso-ink); color: var(--riso-surface); box-shadow: 3px 3px 0 var(--riso-hot); }
+.fam-btn { font: 700 14px var(--riso-font-body); height: var(--riso-button); box-sizing: border-box; padding: 0 16px; border-radius: var(--riso-radius-pill); border: 2px solid var(--riso-ink); background: var(--riso-surface); color: var(--riso-ink); cursor: pointer; white-space: nowrap; }
+.fam-btn.main { background: var(--riso-accent); color: #fff; box-shadow: var(--riso-shadow-button); }
 .fam-btn.red { border-color: var(--fam-red); color: var(--fam-red); }
 .fam-btn:disabled { opacity: 0.45; cursor: default; box-shadow: none; }
 .fam-link { background: none; border: 0; padding: 4px; font: 600 13px var(--riso-font-body); color: var(--riso-muted); text-decoration: underline; cursor: pointer; }
@@ -34265,7 +34285,7 @@ button.bn-pill {
 .fam-flyer-photo { width: 64px; height: 64px; flex: none; padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: var(--riso-soft); cursor: pointer; }
 .fam-flyer-photo img, .fam-card-photo img, .fam-pick-list img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .fam-flyer-body { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; min-width: 0; font-size: 14px; }
-.fam-flyer-body .fam-btn { margin-top: 4px; padding: 5px 10px; font-size: 12px; }
+.fam-flyer-body .fam-btn { margin-top: 4px; height: var(--riso-button-small); padding: 0 12px; }
 
 .fam-section-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .fam-cards { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
@@ -34287,7 +34307,7 @@ button.bn-pill {
 .fam-points { font: 700 14px var(--riso-font-mono); }
 .fam-card-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .fam-rank { font: 800 13px var(--riso-font-display); padding: 7px 14px; border-radius: var(--riso-radius-pill); border: 2px dashed var(--riso-ink); background: transparent; color: var(--riso-ink); cursor: pointer; min-width: 84px; }
-.fam-rank.on { border-style: solid; background: var(--riso-ink); color: var(--riso-surface); box-shadow: 3px 3px 0 var(--riso-hot); }
+.fam-rank.on { border-style: solid; background: var(--riso-ink); color: var(--riso-surface); }
 .fam-rank:disabled { opacity: 0.4; cursor: default; }
 .fam-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin-top: 4px; }
 .fam-day { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border: 2px solid var(--riso-ink); border-radius: 12px; background: var(--riso-surface); color: var(--riso-ink); cursor: pointer; font-size: 11px; }
@@ -34297,7 +34317,7 @@ button.bn-pill {
 .fam-day-clash { color: var(--fam-red); font-weight: 700; font-size: 10px; text-align: center; }
 .fam-day.on .fam-day-clash { color: var(--fam-red-tint); }
 
-.fam-top { background: var(--riso-ink); color: var(--riso-surface); border-radius: var(--riso-radius-card); padding: 16px 18px; box-shadow: 4px 4px 0 var(--riso-hot); }
+.fam-top { background: var(--riso-ink); color: var(--riso-surface); border-radius: var(--riso-radius-card); padding: 16px 18px; }
 .fam-top p { margin: 6px 0 0; font-size: 14px; opacity: 0.8; }
 .fam-top ol { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-weight: 600; }
 .fam-top-n { display: inline-block; min-width: 38px; font: 700 12px var(--riso-font-mono); opacity: 0.75; }
@@ -34387,7 +34407,7 @@ button.bn-pill {
 .kid-slots { display: flex; gap: 10px; }
 .kid-slot { width: 44px; height: 44px; border-radius: 50%; border: 3px dashed var(--riso-ink); display: flex; align-items: center; justify-content: center; font: 800 18px var(--riso-font-display); }
 .kid-slot.full { border-style: solid; background: var(--riso-ink); color: var(--riso-surface); }
-.kid-go { width: 100%; max-width: 520px; background: var(--riso-ink); color: var(--riso-surface); border: 0; border-radius: var(--riso-radius-pill); padding: 16px; font: 800 19px var(--riso-font-display); box-shadow: 4px 4px 0 var(--riso-hot); cursor: pointer; }
+.kid-go { width: 100%; max-width: 520px; background: var(--riso-accent); color: #fff; border: 2px solid var(--riso-ink); border-radius: var(--riso-radius-pill); padding: 16px; font: 800 19px var(--riso-font-display); box-shadow: var(--riso-shadow-button); cursor: pointer; }
 .kid-go:disabled { background: #cfc8b8; color: #4f4b43; box-shadow: none; cursor: default; }
 .kid-search { width: 100%; box-sizing: border-box; font-size: 16px; }
 .kid-mine { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
@@ -34399,7 +34419,7 @@ button.bn-pill {
 .kid-ask { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); width: min(520px, calc(100% - 24px)); box-sizing: border-box; background: var(--riso-surface); border: 3px solid var(--riso-ink); border-radius: 24px; padding: 16px; box-shadow: 6px 6px 0 var(--riso-ink); display: flex; flex-direction: column; gap: 10px; align-items: center; z-index: 2; }
 .kid-ask strong { font: 800 22px var(--riso-font-display); }
 .kid-ask p { margin: 0; color: var(--riso-muted); }
-.fam-ideas { padding: 16px 18px; background: var(--riso-surface); border: 2px solid var(--riso-ink); border-radius: var(--riso-radius-card); box-shadow: 4px 4px 0 var(--riso-hot); }
+.fam-ideas { padding: 16px 18px; background: var(--riso-surface); border: 2px solid var(--riso-ink); border-radius: var(--riso-radius-card); }
 .fam-ideas ul { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .fam-idea { display: flex; gap: 12px; align-items: center; }
 .fam-idea-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
@@ -34756,7 +34776,7 @@ button.bn-pill {
 .ay-grow { flex: 1 1 0; min-width: 0; }
 .ay-mid { flex: 0 0 34%; }
 .ay-small { flex: 0 0 22%; }
-.ay-input { width: 100%; box-sizing: border-box; min-height: 44px; border: 2px solid var(--riso-ink); border-radius: 12px; background: var(--riso-surface); color: var(--riso-ink); padding: 0 10px; font: 500 15px var(--riso-font-body); }
+.ay-input { width: 100%; box-sizing: border-box; min-height: var(--riso-button-large); border: 2px solid var(--riso-ink); border-radius: var(--riso-radius-inner); background: var(--riso-surface); color: var(--riso-ink); padding: 0 12px; font: 500 16px var(--riso-font-body); }
 .ay-input::placeholder { color: var(--riso-placeholder); }
 .ay-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .ay-chips { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -35152,7 +35172,7 @@ button.bn-pill {
 .fo-next.inventory {
   background: var(--riso-accent);
   color: var(--riso-on-accent);
-  box-shadow: var(--riso-shadow);
+  box-shadow: var(--riso-shadow-button);
 }
 
 /* ================================================================
@@ -36163,6 +36183,11 @@ button.bn-pill {
     height: var(--riso-button-large);
   }
 
+  .riso-inv-btn,
+  .riso-inv-btn.primary {
+    padding: 0 12px;
+  }
+
   :where(.mkc-btn, .riso-ing-quick, .riso-ing-add, .riso-protein-list-btn, .riso-grocery-add-btn, .riso-inv-btn, .riso-list-pill, .riso-ing-list, .ing-marks-addall, .share-send, .rv2-friend-add, .fnd-bar-toggle) {
     position: relative;
   }
@@ -36175,7 +36200,7 @@ button.bn-pill {
   .riso-inv-btn::after {
     content: "";
     position: absolute;
-    inset: -4px;
+    inset: -4px 0; /* taller only: wider would read as words running out of the button */
   }
 
   .riso-list-pill::after,

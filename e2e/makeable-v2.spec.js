@@ -344,7 +344,10 @@ test.describe("on a phone", () => {
     const dish = card(page, "Riso Phone One");
     await dish.scrollIntoViewIfNeeded();
     expect(await dish.locator(".mkc-pill").first().evaluate((e) => Math.round(e.getBoundingClientRect().height))).toBe(40);
-    expect(await dish.locator(".mkc-btn").first().evaluate((e) => Math.round(e.getBoundingClientRect().height))).toBe(44);
+    // The button is the app's normal 40px, and its tap area reaches 44.
+    const cook = await dish.locator(".mkc-btn").first().evaluate((e) => ({ height: Math.round(e.getBoundingClientRect().height), tap: Math.round(parseFloat(getComputedStyle(e, "::after").height)) }));
+    expect(cook.height).toBe(40);
+    expect(cook.tap).toBeGreaterThanOrEqual(44);
     const tickBox = await dish.locator(".mkc-tick").first().boundingBox();
     expect(tickBox.width).toBeGreaterThanOrEqual(26);
     const hits = await dish.locator(".mkc-tick").first().evaluate((el) => {
