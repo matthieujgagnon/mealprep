@@ -5167,18 +5167,6 @@ button.riso-table-group-head:disabled {
   text-decoration: underline;
 }
 
-.riso-flyer-search {
-  width: 100%;
-  box-sizing: border-box;
-  margin: 4px 0 2px;
-  padding: 11px 16px;
-  border: 2px solid var(--riso-ink);
-  border-radius: 999px;
-  background: var(--riso-surface);
-  color: var(--riso-ink);
-  font: 500 15px var(--riso-font-body);
-}
-
 .riso-table-item {
   display: flex;
   align-items: center;
@@ -5431,17 +5419,11 @@ button.riso-table-group-head:disabled {
 }
 
 .riso-recipes-searchbar-label {
-  height: 34px;
-  padding: 0 14px;
-  border-radius: 17px;
-  border: 2px solid var(--riso-ink);
-  display: flex;
-  align-items: center;
-  font-family: var(--riso-font-mono);
-  font-size: 11px;
-  letter-spacing: 0.1em;
-  white-space: nowrap;
   flex: none;
+  font: 500 11px var(--riso-font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .riso-recipes-searchbar input {
@@ -16764,19 +16746,7 @@ span.riso-deal-detail-list {
 
 .riso-flyer-controls .riso-flyer-search {
   flex: 1;
-  min-width: 220px;
-  width: auto;
-  height: 44px;
-  margin: 0;
-  padding: 0 18px;
-  border-radius: 22px;
-  background: var(--riso-canvas);
-  font: 500 15px var(--riso-font-display);
-  outline: none;
-}
-
-.riso-flyer-controls .riso-flyer-search:focus-visible {
-  box-shadow: 3px 3px 0 var(--riso-accent);
+  min-width: min(100%, 320px);
 }
 
 .riso-store-switch {
@@ -20383,7 +20353,9 @@ span.riso-deal-detail-list {
    (or "Import recipe" once a link is typed) side by side in one bar. On a
    phone the bar goes away and the pill and the button stack. */
 .rv2-searchbar {
-  padding: 10px 10px 10px 14px;
+  min-height: var(--riso-button-large);
+  padding: 2px 4px 2px 20px;
+  box-shadow: none;
 }
 
 .rv2-searchpill {
@@ -20744,11 +20716,12 @@ span.riso-deal-detail-list {
   }
 
   .rv2-searchpill {
-    padding: 6px 12px 6px 10px;
+    height: var(--riso-button-large);
+    padding: 0 16px;
+    box-sizing: border-box;
     border: 2px solid var(--riso-ink);
-    border-radius: 999px;
+    border-radius: var(--riso-radius-pill);
     background: var(--riso-surface);
-    box-shadow: var(--riso-shadow-ready);
   }
 
   .rv2-new {
@@ -20940,45 +20913,41 @@ span.riso-deal-detail-list {
   color: var(--riso-muted);
 }
 
+/* The one search bar: 48px, a small SEARCH label, no shadow (it is a field, not a button). */
 .fnd-searchbar {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 7px 10px 7px 8px;
+  gap: 12px;
+  min-height: var(--riso-button-large);
+  padding: 0 4px 0 20px;
+  box-sizing: border-box;
   background: var(--riso-surface);
   border: 2px solid var(--riso-ink);
-  border-radius: 999px;
-  box-shadow: var(--riso-shadow);
+  border-radius: 24px;
 }
 
 .fnd-searchbar:focus-within {
-  outline: 3px solid var(--riso-accent);
+  outline: 2px solid var(--riso-accent);
   outline-offset: 2px;
 }
 
 .fnd-searchlabel {
   flex: none;
-  height: 34px;
-  padding: 0 14px;
-  display: flex;
-  align-items: center;
-  box-sizing: border-box;
-  border: 2px solid var(--riso-ink);
-  border-radius: 17px;
-  background: var(--riso-canvas);
   font: 500 11px var(--riso-font-mono);
   letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 
 .fnd-searchbar input {
   flex: 1 1 0;
   min-width: 0;
-  height: 38px;
+  height: 40px;
+  padding: 0;
   border: none;
   outline: none;
   background: transparent;
   color: var(--riso-ink);
-  font: 500 17px var(--riso-font-display);
+  font: 500 16px var(--riso-font-display);
 }
 
 .fnd-searchbar input::placeholder {
@@ -21646,10 +21615,6 @@ span.riso-deal-detail-list {
   gap: 10px;
 }
 
-.fnd-sheet .fnd-searchbar input {
-  font-size: 15px;
-}
-
 .fnd-sheet .fnd-menus {
   margin-left: 0;
   width: 100%;
@@ -21696,7 +21661,12 @@ span.riso-deal-detail-list {
 }
 
 @media (max-width: 767px) {
-  .fnd-searchlabel {
+  .fnd-searchbar {
+    padding-left: 16px;
+  }
+
+  /* A chosen slot takes the label's place. */
+  .fnd-searchbar:has(.fnd-target) .fnd-searchlabel {
     display: none;
   }
 
@@ -25235,24 +25205,19 @@ span.riso-deal-detail-list {
 
   .fnd-panel .fnd-top,
   .fnd-panel .fnd-browse,
-  .fnd-panel .fnd-searchlabel,
   .fnd-panel .fnd-target .fnd-caps {
     display: none;
   }
 
   .fnd-panel .fnd-searchbar {
     flex-wrap: nowrap;
-    gap: 6px;
-    padding: 5px 5px 5px 6px;
-    row-gap: 6px;
+    gap: 8px;
+    padding: 0 6px 0 16px;
   }
 
   .fnd-panel .fnd-searchbar input {
     flex: 1 1 0;
     min-width: 0;
-    height: 34px;
-    padding: 0 4px 0 10px;
-    font-size: 15px;
   }
 
   .fnd-panel .fnd-target {
@@ -25483,14 +25448,6 @@ span.riso-deal-detail-list {
   gap: 16px;
 }
 
-.fnd-page .fnd-searchbar {
-  padding: 6px 10px;
-}
-
-.fnd-page .fnd-searchbar input {
-  height: 44px;
-}
-
 .fnd-page .fnd-seg-btn {
   height: 28px;
 }
@@ -25670,16 +25627,6 @@ span.riso-deal-detail-list {
 
   .fnd-page {
     gap: 12px;
-  }
-
-  .fnd-page .fnd-searchbar {
-    padding: 4px 8px 4px 14px;
-    box-shadow: none;
-  }
-
-  .fnd-page .fnd-searchbar input {
-    height: 38px;
-    font-size: 14.5px;
   }
 
   /* The chip row (design: card-makeable-mobile): Tout, Faisable maintenant,
@@ -29953,12 +29900,6 @@ button.riso-compare-open:hover .riso-compare-text b {
   gap: 10px;
 }
 
-.riso-flyers .riso-flyer-controls .riso-flyer-search {
-  background: var(--riso-surface);
-  border: 2px solid var(--riso-ink);
-  max-width: 520px;
-}
-
 .riso-flyer-chips {
   display: flex;
   gap: 8px;
@@ -30176,12 +30117,6 @@ button.riso-compare-open:hover .riso-compare-text b {
   }
 }
 
-.riso-flyers .riso-flyer-controls .riso-flyer-search {
-  height: 44px;
-  min-height: 44px;
-  box-sizing: border-box;
-}
-
 
 @media (max-width: 700px) {
   .riso-flyers .riso-store-switch {
@@ -30189,10 +30124,6 @@ button.riso-compare-open:hover .riso-compare-text b {
     overflow-x: auto;
     max-width: 100%;
     box-sizing: border-box;
-  }
-  .riso-flyers .riso-flyer-controls .riso-flyer-search {
-    min-width: 0;
-    width: 100%;
   }
 }
 

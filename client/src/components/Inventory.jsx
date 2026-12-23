@@ -644,11 +644,10 @@ function AddSectionButton({ onAdd, hasHidden, onOpenSheet }) {
 }
 
 // Compact / Tiles: switches every shelf (remembered per account on this device).
-// The shared Segmented control at the design's inset size.
+// The shared Segmented control.
 function ViewToggle({ view, onChange }) {
   return (
     <Segmented
-      className="inset"
       ariaLabel={t("inventory.viewAria")}
       value={view}
       onChange={onChange}

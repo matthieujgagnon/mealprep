@@ -1891,17 +1891,19 @@ export function FlyerDeals({
       ) : (
         <>
           <div className="riso-flyer-controls">
-            <input
-              type="search"
-              className="riso-flyer-search"
-              value={query}
-              placeholder={t("flyers.searchPlaceholder", { count: formatNumber(itemCount) })}
-              aria-label={t("flyers.searchAria")}
-              onChange={(e) => {
-                setQuery(e.target.value);
-                setShown(PAGE);
-              }}
-            />
+            <div className="fnd-searchbar riso-flyer-search">
+              <span className="fnd-searchlabel" aria-hidden="true">{t("recipes.search")}</span>
+              <input
+                type="search"
+                value={query}
+                placeholder={t("flyers.searchPlaceholder", { count: formatNumber(itemCount) })}
+                aria-label={t("flyers.searchAria")}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setShown(PAGE);
+                }}
+              />
+            </div>
             <div className="riso-flyer-chips" role="group" aria-label={t("flyers.kindAria")}>
               {["all", ...DEAL_KINDS].map((id) => (
                 <button

@@ -180,7 +180,7 @@ export const HELP_COPIES = {
   addSection: { kind: "pill", cls: "riso-inv-btn", label: "inventory.addSection" },
   viewToggle: {
     kind: "group",
-    cls: "riso-segmented inset",
+    cls: "riso-segmented",
     items: [{ label: "inventory.viewCompact" }, { label: "inventory.viewTiles", active: true }],
   },
   shelfGrip: { kind: "icon", cls: "inv-shelf-grip", glyph: "⠿" },
