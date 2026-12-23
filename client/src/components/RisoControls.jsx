@@ -35,7 +35,7 @@ export function IncludeSidesToggle({ on, onChange }) {
 
 // One outlined pill with a filled active segment - design_handoff_riso's
 // shared "Segmented control" component. `options` is [{ id, label }].
-// `className` adds a size ("inset": the 36px pill with 28px segments inside it,
+// `className` adds a size ("inset": a name only since every one looks the same,
 // Inventory's Compact / Tiles); `ariaLabel` names the group, and each segment
 // says whether it is the one chosen.
 export function Segmented({ options, value, onChange, className = "", ariaLabel }) {

@@ -1013,25 +1013,6 @@ select {
 
 /* The shared Segmented control at its "inset" size (Inventory's Compact / Tiles):
    a 36px pill with two 28px segments inside it, the chosen one in ink. */
-.riso-segmented.inset {
-  height: 36px;
-  padding: 2px;
-  gap: 2px;
-  align-items: center;
-  box-sizing: border-box;
-  border-radius: 18px;
-}
-
-.riso-segmented.inset button,
-.riso-segmented.inset .riso-segment {
-  height: 28px;
-  padding: 0 14px;
-  border-radius: 14px;
-  display: inline-flex;
-  align-items: center;
-  font-weight: 700;
-  font-size: 13px;
-}
 
 /* "+ Add section" once tapped: the new shelf's name. */
 .riso-inv-add-section {
@@ -4426,7 +4407,7 @@ button.riso-pill:disabled {
 .riso-segmented {
   display: inline-flex;
   border: 2px solid var(--riso-ink);
-  border-radius: 999px;
+  border-radius: var(--riso-radius-pill);
   overflow: hidden;
   background: var(--riso-surface);
 }
@@ -4437,9 +4418,10 @@ button.riso-pill:disabled {
   background: none;
   color: var(--riso-ink);
   font-family: var(--riso-font-display);
-  font-weight: 600;
-  font-size: 13.5px;
-  height: 38px;
+  flex: 1 0 auto;
+  font-weight: 700;
+  font-size: 14px;
+  height: 36px; /* 40px with the outline */
   padding: 0 16px;
   cursor: pointer;
   white-space: nowrap;
@@ -14258,8 +14240,7 @@ button.account-menu-row:hover {
   }
 
   .riso-grocery-header .riso-segmented {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    display: flex;
   }
 
   .riso-grocery-header .riso-segmented button {
@@ -16800,29 +16781,26 @@ span.riso-deal-detail-list {
 
 .riso-store-switch {
   display: flex;
-  gap: 6px;
-  padding: 4px;
   border: 2px solid var(--riso-ink);
-  border-radius: 999px;
-  background: var(--riso-canvas);
-  flex-wrap: wrap;
+  border-radius: var(--riso-radius-pill);
+  background: var(--riso-surface);
+  overflow: hidden;
 }
 
 .riso-store-switch button {
-  height: 32px;
-  padding: 0 14px;
-  border-radius: 16px;
-  border: 2px solid transparent;
-  background: transparent;
+  flex: 1 0 auto;
+  height: 36px;
+  padding: 0 16px;
+  border: 0;
+  background: none;
   color: var(--riso-ink);
-  font: 700 13px var(--riso-font-display);
+  font: 700 14px var(--riso-font-display);
   cursor: pointer;
   white-space: nowrap;
 }
 
 .riso-store-switch button.active {
   background: var(--riso-ink);
-  border-color: var(--riso-ink);
   color: var(--riso-canvas);
 }
 
@@ -18446,20 +18424,6 @@ span.riso-deal-detail-list {
   font-size: 10px;
   font-weight: 700;
   cursor: default;
-}
-
-.riso-help-copy .riso-segmented.inset {
-  height: 22px;
-  padding: 1px;
-  gap: 1px;
-  border-radius: 11px;
-}
-
-.riso-help-copy .riso-segmented.inset .riso-segment {
-  height: 16px;
-  padding: 0 7px;
-  border-radius: 8px;
-  font-size: 10px;
 }
 
 .riso-help-copy .riso-lang-switch .riso-lang-seg {
@@ -29962,11 +29926,6 @@ button.riso-compare-open:hover .riso-compare-text b {
   flex-wrap: wrap;
 }
 
-.riso-flyers-viewbar .riso-segmented button {
-  height: 44px;
-  padding: 0 20px;
-}
-
 .riso-flyers-sort {
   display: flex;
   align-items: center;
@@ -30157,13 +30116,29 @@ button.riso-compare-open:hover .riso-compare-text b {
 }
 
 @media (max-width: 700px) {
+  /* Three long choices don't fit on a phone: separate pills that scroll sideways. */
   .riso-flyers-viewbar .riso-segmented {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    width: 100%;
+    display: flex;
+    gap: 8px;
+    width: calc(100% + 32px);
+    margin: 0 -16px;
+    padding: 0 16px;
+    box-sizing: border-box;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
   .riso-flyers-viewbar .riso-segmented button {
-    padding: 0 8px;
+    flex: none;
+    height: var(--riso-button);
+    border: 2px solid var(--riso-ink);
+    border-radius: var(--riso-radius-pill);
+    background: var(--riso-surface);
+  }
+  .riso-flyers-viewbar .riso-segmented button.active {
+    background: var(--riso-ink);
   }
   .riso-flyer-chips {
     flex-wrap: nowrap;
