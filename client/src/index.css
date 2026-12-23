@@ -1175,7 +1175,7 @@ select {
   height: 22px;
   padding: 0 7px;
   border-radius: 11px;
-  background: var(--riso-yellow);
+  background: var(--riso-surface);
   border: 2px solid var(--riso-ink);
   display: flex;
   align-items: center;
@@ -1255,7 +1255,7 @@ select {
 
 .inv-shelf-add:hover,
 .inv-shelf-edit:hover {
-  background: var(--riso-yellow);
+  background: var(--riso-track);
 }
 
 .inv-shelf-edit.on {
@@ -2168,7 +2168,7 @@ button.inv-qty:focus-visible {
 .inv-tab.on .inv-tab-count {
   padding: 1px 7px;
   border-radius: 999px;
-  background: var(--riso-yellow);
+  background: var(--riso-surface);
   color: var(--riso-ink);
 }
 
@@ -7016,7 +7016,7 @@ button.riso-table-group-head:disabled {
   padding: 2px 8px;
   border: 2px solid var(--riso-ink);
   border-radius: var(--riso-radius-pill);
-  background: var(--riso-yellow);
+  background: var(--riso-knob);
   color: var(--riso-ink-fixed);
   font: 500 10.5px var(--riso-font-mono);
   letter-spacing: 0.08em;
@@ -10949,7 +10949,7 @@ button.riso-table-group-head:disabled {
 }
 
 .riso-planner-nav-arrow:hover {
-  background: var(--riso-yellow);
+  background: var(--riso-track);
 }
 
 /* the month arrows in the week calendar */
@@ -12837,7 +12837,7 @@ button.riso-deal-detail-other:focus-visible {
 
 .riso-removed-putback:hover,
 .riso-removed-putback:focus-visible {
-  background: var(--riso-yellow);
+  background: var(--riso-track);
 }
 
 .riso-grocery-aside {
@@ -14823,7 +14823,7 @@ body.no-select {
   height: 28px;
   flex: none;
   border-radius: 14px;
-  background: var(--riso-yellow);
+  background: var(--riso-surface);
   border: 2px solid var(--riso-ink);
   display: flex;
   align-items: center;
@@ -14932,7 +14932,7 @@ body.no-select {
 }
 
 .re-btn:hover:not(:disabled) {
-  background: var(--riso-yellow);
+  background: var(--riso-track);
   color: #16181f;
 }
 
@@ -15095,7 +15095,7 @@ body.no-select {
   height: 24px;
   padding: 0 10px;
   border-radius: 12px;
-  background: var(--riso-yellow);
+  background: var(--riso-surface);
   border: 2px solid var(--riso-ink);
   display: flex;
   align-items: center;
@@ -15242,7 +15242,7 @@ body.no-select {
 }
 
 .re-stepper-pill > button:hover {
-  background: var(--riso-yellow);
+  background: var(--riso-track);
   color: #16181f;
 }
 
@@ -15408,7 +15408,7 @@ body.no-select {
   height: 34px;
   border: 2px solid var(--riso-ink);
   border-radius: 17px;
-  background: var(--riso-yellow);
+  background: var(--riso-surface);
   padding: 0 14px;
   font: 800 16px var(--riso-font-display);
   color: #16181f;
@@ -15568,7 +15568,7 @@ body.no-select {
 }
 
 .re-add-photo:hover {
-  background: var(--riso-yellow);
+  background: var(--riso-track);
   color: #16181f;
 }
 
@@ -16937,7 +16937,7 @@ span.riso-deal-detail-list {
 
 .riso-jump-chip:hover,
 .riso-jump-top:hover {
-  background: var(--riso-yellow);
+  background: var(--riso-track);
 }
 
 .riso-jump-chip.active {
@@ -17029,7 +17029,7 @@ span.riso-deal-detail-list {
   height: 28px;
   padding: 0 10px;
   border-radius: 14px;
-  background: var(--riso-yellow);
+  background: var(--riso-surface);
   border: 2px solid var(--riso-ink);
   display: flex;
   align-items: center;
@@ -18272,7 +18272,7 @@ span.riso-deal-detail-list {
 }
 
 .riso-help-source-link:hover {
-  background: var(--riso-yellow);
+  background: var(--riso-track);
 }
 
 .riso-help-source-link-label {
@@ -19496,7 +19496,7 @@ span.riso-deal-detail-list {
   justify-content: center;
   border: 2px solid var(--riso-ink);
   border-radius: 50%;
-  background: var(--riso-yellow);
+  background: var(--riso-surface);
   font: 800 11px var(--riso-font-display);
 }
 
@@ -19547,7 +19547,7 @@ span.riso-deal-detail-list {
 
 .riso-itemform-chip:hover,
 .riso-itemform-round:hover {
-  background: var(--riso-yellow);
+  background: var(--riso-track);
 }
 
 .riso-itemform-chip.on {
@@ -19986,7 +19986,7 @@ span.riso-deal-detail-list {
 
 .riso-itemform-pillbtn:hover,
 .riso-itemform-small:hover {
-  background: var(--riso-yellow);
+  background: var(--riso-track);
 }
 
 .riso-itemform-or {
@@ -20185,7 +20185,7 @@ span.riso-deal-detail-list {
 }
 
 .riso-itemform-btn:hover:not(:disabled) {
-  background: var(--riso-yellow);
+  background: var(--riso-track);
 }
 
 .riso-itemform-btn:disabled {
@@ -20535,7 +20535,7 @@ span.riso-deal-detail-list {
 }
 
 .rv2-tab.active .rv2-tab-count {
-  background: var(--riso-yellow);
+  background: var(--riso-surface);
 }
 
 .rv2-toolbar {
@@ -21421,8 +21421,16 @@ span.riso-deal-detail-list {
   background: var(--riso-surface);
 }
 
+.fnd-dot.blue {
+  background: var(--riso-accent);
+}
+
 .fnd-dot.green {
   background: var(--riso-green);
+}
+
+.example-tag.riso-pill {
+  background: var(--riso-knob);
 }
 
 .fnd-dot.yellow {
@@ -21549,7 +21557,7 @@ span.riso-deal-detail-list {
   justify-content: center;
   box-sizing: border-box;
   border-radius: 50%;
-  background: var(--riso-yellow);
+  background: var(--riso-surface);
   color: var(--riso-ink);
   font: 800 10px/1 var(--riso-font-display);
 }
@@ -22135,7 +22143,7 @@ span.riso-deal-detail-list {
 }
 
 .wcal-btn:hover:not(:disabled) {
-  background: var(--riso-yellow);
+  background: var(--riso-track);
 }
 
 .wcal-btn:disabled {
@@ -22561,7 +22569,7 @@ span.riso-deal-detail-list {
   align-items: center;
   gap: 6px;
   padding: 1px 10px;
-  background: var(--riso-yellow);
+  background: var(--riso-surface);
   color: var(--riso-ink);
   border: 2px solid var(--riso-ink);
   border-radius: 999px;
@@ -24584,7 +24592,7 @@ span.riso-deal-detail-list {
     padding: 1px 5px;
     border: 1.5px solid var(--riso-ink);
     border-radius: 999px;
-    background: var(--riso-yellow);
+    background: var(--riso-surface);
     font: 800 11px/1.35 var(--riso-font-display);
     white-space: nowrap;
   }
@@ -25601,11 +25609,12 @@ span.riso-deal-detail-list {
 }
 
 .fnd-sec-count.ready {
-  background: var(--riso-green);
+  background: var(--riso-accent);
+  color: var(--riso-on-accent);
 }
 
 .fnd-sec-count.few {
-  background: var(--riso-yellow);
+  background: var(--riso-green);
 }
 
 .fnd-sec-rule {
@@ -29518,7 +29527,7 @@ button.riso-compare-open:hover .riso-compare-text b {
   place-items: center;
   border: 2px solid var(--riso-ink);
   border-radius: 999px;
-  background: var(--riso-yellow);
+  background: var(--riso-surface);
   font: 800 14px var(--riso-font-display);
 }
 

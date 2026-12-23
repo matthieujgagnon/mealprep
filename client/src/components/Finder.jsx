@@ -549,7 +549,7 @@ export function Finder({
                 aria-pressed={finder.avail === id}
                 onClick={() => finder.setAvail(compact && phone && finder.avail === id && id !== "all" ? "all" : id)}
               >
-                <span className={`fnd-dot ${id === "all" ? "ink" : id === "ready" ? "green" : "yellow"}`} aria-hidden="true" />
+                <span className={`fnd-dot ${id === "all" ? "ink" : id === "ready" ? "blue" : "green"}`} aria-hidden="true" />
                 {t(page && phone ? `finder.availShort.${id}` : `finder.avail.${id}`)}
                 <span className="fnd-seg-count">{counts[id]}</span>
               </button>
@@ -568,7 +568,7 @@ export function Finder({
             <>
               <span className="fnd-divider" aria-hidden="true" />
               <Pill size="chip" className="fnd-sales" selected={showSales} onClick={onToggleSales}>
-                <span className="fnd-dot green" aria-hidden="true" />
+                <span className="fnd-dot yellow" aria-hidden="true" />
                 {t("makeable.showSales")}
               </Pill>
             </>
