@@ -19,16 +19,13 @@ import { RECIPE_SLOTS, hasSlot, inMealGroup, isMakeableMeal, isPreparedRecipe, r
 import { TIME_FILTERS, isUrlLike, matchesTime, proteinOfRecipe, sortRecipes } from "../lib/recipesView.js";
 import { prefersReducedMotion } from "../lib/motion.js";
 import { t } from "../i18n/index.js";
-import { FilePicker } from "./FilePicker.jsx";
-
-// "Import from file": what the picker offers (the iPhone Files app reads the types too), and its size cap.
-const RECIPE_FILE_ACCEPT = ".html,.htm,.json,text/html,application/json";
-const RECIPE_FILE_MAX_BYTES = 2 * 1024 * 1024;
+import { RecipeImportMenu } from "./RecipeImportMenu.jsx";
+import { RecipePhotoImport } from "./RecipePhotoImport.jsx";
 
 // The Recipes page, on a phone and on a desktop (design handoff: docs/design/
 // riso-v2, "Riso v2 Recipes", the cards from docs/design/riso-v2-recipe-cards/ and
 // the Cookbook's bento grid from docs/design/riso-v2-recipes-bento/). One layout
-// for both: the search bar with "+ New recipe" in it, the "how it works" strip,
+// for both: the search bar with Import and "+ New recipe" in it, the "how it works" strip,
 // the Cookbook / Imported buttons with the Time and Sort menus, one row of chips
 // (Tout, Rapide, Repas ▾, Protéine ▾), then the two sections one under the other:
 // the Cookbook as a bento grid of photo tiles, and Imported, underneath, as the
@@ -129,6 +126,7 @@ export function Recipes({
   onProteinChange,
   onSelectRecipe,
   onImported,
+  onUndoImport,
   onRecipeUpdated,
   onNewRecipe,
   onPlan,
@@ -156,6 +154,9 @@ export function Recipes({
   const [menu, setMenu] = useState(null); // null | "meal" | "protein" | "time" | "sort"
   const [importing, setImporting] = useState(false);
   const [importError, setImportError] = useState(null);
+  const [photoImport, setPhotoImport] = useState(null); // { files, camera } while a recipe is read from photos
+  const [pasting, setPasting] = useState(false); // Import's "Paste a link": the search box waits for one
+  const searchRef = useRef(null);
   const [includeSides, setIncludeSides] = useIncludeSides();
   const [sortOpen, setSortOpen] = useState(false); // the "sort your recipes" sheet
 
@@ -349,7 +350,7 @@ export function Recipes({
     }
   }
 
-  // "Import from file": read by the same parser as a link, then the same next step.
+  // Import's "Open a saved page": read by the same parser as a link, then the same next step.
   async function handleImportFile(file) {
     if (importing) return;
     setImporting(true);
@@ -367,8 +368,22 @@ export function Recipes({
     setImportError({ message: t(code === "tooBig" ? "recipes.file.tooBig" : "recipes.file.unreadable"), fromFile: true });
   }
 
-  // After an import, by link or by file: show the new recipe in Imported and sort it.
-  function showImported(recipe) {
+  // Import's "Paste a link": the search box, which already reads links, with the cursor in it.
+  function startPasting() {
+    setPhotoImport(null);
+    onSearchChange("");
+    setPasting(true);
+    searchRef.current?.focus();
+  }
+
+  // A recipe checked and saved from photos: like any import, with Undo. Its meal type was asked there, so the sort sheet only opens without one.
+  function handlePhotosSaved(recipe) {
+    setPhotoImport(null);
+    showImported(recipe, { message: t("recipes.imp.saved"), undo: () => onUndoImport(recipe), sort: recipeSlots(recipe).length === 0 });
+  }
+
+  // After an import, by link, by file or from photos: show the new recipe in Imported and sort it.
+  function showImported(recipe, { message = t("recipes.d.importedToast"), undo, sort = true } = {}) {
     onImported(recipe);
     // Show the new recipe: the Imported tab, newest first, nothing filtering it out.
     onSearchChange("");
@@ -378,9 +393,9 @@ export function Recipes({
     setQuick(false);
     setSortIndex(0);
     setTab("imported");
-    onToast(t("recipes.d.importedToast"));
+    onToast(message, undo);
     // An import has no meal type yet: it lands in the sort sheet, with a guess to confirm.
-    setSortOpen(true);
+    if (sort) setSortOpen(true);
   }
 
   const mealOptions = [ALL_CHIP, ...MEAL_CHIPS].map((c) => ({ id: c.id, label: `${c.label} · ${chipCount(c.id)}` }));
@@ -469,20 +484,21 @@ export function Recipes({
       )}
       {sortOpen && unsortedFirst.length > 0 && <RecipeSortSheet recipes={unsortedFirst} isPhone={phone} onApply={applySort} onClose={() => setSortOpen(false)} />}
 
-      {/* The search pill and "+ New recipe" in one bar; on a phone the button sits under the pill. */}
+      {/* The search pill, Import and "+ New recipe" in one bar; on a phone the buttons sit under the pill. */}
       <form className="riso-recipes-searchbar rv2-searchbar" onSubmit={handleImportSubmit}>
         <div className="rv2-searchpill">
-          <div className="riso-recipes-searchbar-label" style={{ background: isUrl ? "var(--riso-yellow)" : "var(--riso-canvas)" }}>
-            {isUrl ? t("recipes.import") : t("recipes.search")}
+          <div className="riso-recipes-searchbar-label" style={{ background: isUrl || pasting ? "var(--riso-yellow)" : "var(--riso-canvas)" }}>
+            {isUrl || pasting ? t("recipes.import") : t("recipes.search")}
           </div>
           <input
+            ref={searchRef}
             type="text"
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder={t("recipes.d.searchPlaceholder")}
+            onBlur={() => setPasting(false)}
+            placeholder={t(pasting ? "recipes.imp.linkHere" : phone ? "recipes.d.searchPlaceholder" : "recipes.d.searchOrPaste")}
             aria-label={t("recipes.d.searchPlaceholder")}
           />
-          {!isUrl && <span className="rv2-paste">{t("recipes.d.pasteChip")}</span>}
         </div>
         {isUrl ? (
           <button type="submit" className="rv2-new" disabled={importing}>
@@ -490,23 +506,37 @@ export function Recipes({
           </button>
         ) : (
           <>
-            <FilePicker
-              className="rv2-new rv2-fromfile"
-              accept={RECIPE_FILE_ACCEPT}
-              maxBytes={RECIPE_FILE_MAX_BYTES}
-              onFile={handleImportFile}
-              onError={handleFileError}
-              disabled={importing}
-              ariaLabel={t("recipes.file.pick")}
-            >
-              {importing ? t("recipes.importing") : t("recipes.file.pick")}
-            </FilePicker>
+            <RecipeImportMenu
+              isPhone={phone}
+              busy={importing}
+              onPhotos={(files, { camera }) => {
+                setImportError(null);
+                setPhotoImport({ files, camera });
+              }}
+              onPage={handleImportFile}
+              onPageError={handleFileError}
+              onPasteLink={startPasting}
+            />
             <button type="button" className="rv2-new" onClick={onNewRecipe}>
               {t("recipes.newRecipe")}
             </button>
           </>
         )}
       </form>
+      {photoImport && (
+        <RecipePhotoImport
+          isPhone={phone}
+          files={photoImport.files}
+          camera={photoImport.camera}
+          onSaved={handlePhotosSaved}
+          onPasteLink={startPasting}
+          onTypeIt={() => {
+            setPhotoImport(null);
+            onNewRecipe();
+          }}
+          onClose={() => setPhotoImport(null)}
+        />
+      )}
       {isUrl && (
         <p className="rv2-linkfound">
           <span className="rv2-linkfound-dot" aria-hidden="true" />
@@ -522,7 +552,7 @@ export function Recipes({
 
       <HintStrip
         userId={user.id}
-        screenKey="recipes-v7"
+        screenKey="recipes-v8"
         items={[t("recipes.d.hint1"), t("recipes.d.hint2"), t("recipes.d.hint3")]}
       />
 

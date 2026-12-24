@@ -110,6 +110,7 @@ const API_WORDS = [
   [/^POST \/api\/pantry-inventory/, "admin.stats.event.inventoryChanged"],
   [/^PATCH \/api\/pantry-inventory/, "admin.stats.event.inventoryChanged"],
   [/^POST \/api\/receipts\/parse$/, "admin.stats.event.receiptScanned"],
+  [/^POST \/api\/recipes\/from-photos$/, "admin.stats.event.recipePhotosRead"],
   [/^POST \/api\/flyers/, "admin.stats.event.flyerImported"],
   [/^POST \/api\/feedback$/, "admin.stats.event.feedbackSent"],
 ];

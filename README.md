@@ -72,7 +72,7 @@ running app on Render — all free tiers.
   - **Instance Type:** Free
 - Under **Environment Variables**, add:
   - `DATABASE_URL` → your Neon connection string (same one from local dev)
-  - `GEMINI_API_KEY` → only needed for flyer-deal extraction and receipt import
+  - `GEMINI_API_KEY` → only needed for flyer-deal extraction, receipt import and recipes from photos
   - `RESEND_API_KEY` and `EMAIL_FROM` → only needed for "forgot password" emails to work, and both
     are needed. Leave both out until you have verified a domain at Resend: until then, make reset
     links yourself (see [Resetting a password](#resetting-a-password)). When the domain is
@@ -91,7 +91,7 @@ running app on Render — all free tiers.
     [Feedback](#feedback) for what to set while Resend is still in testing mode.
 - **Signing up:** anyone can make an account with an email and a password (no invite code since
   2026-11). Signup and login have a small limit on tries per address (too many get "Too many
-  tries"). **AI usage** in Admin sets how many flyer and receipt readings each account can do per
+  tries"). **AI usage** in Admin sets how many recipe photo, flyer and receipt readings each account can do per
   day (10 to start) and shows today's use. **Admin menu → Stats** shows how people use the app
   (see "Usage events" in `docs/how-it-works.md`). Nothing to add in Render's settings for these.
 - Click **Create Web Service**

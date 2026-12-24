@@ -74,12 +74,12 @@ describe("aiLimitFailure", () => {
   it("says the limit was reached, in the reader's language, with the number and a code", () => {
     const use = { ok: false, paused: false, limit: 10 };
     expect(aiLimitFailure(req("en"), use)).toEqual({
-      error: "You've reached today's limit of 10 file readings (flyers and receipts). Try again tomorrow.",
+      error: "You've reached today's limit of 10 readings (recipe photos, flyers and receipts). Try again tomorrow.",
       code: "aiLimit",
       limit: 10,
     });
     expect(aiLimitFailure(req("fr"), use)).toEqual({
-      error: "Vous avez atteint la limite quotidienne de 10 lectures de fichiers (circulaires et reçus). Réessayez demain.",
+      error: "Vous avez atteint la limite quotidienne de 10 lectures (photos de recettes, circulaires et reçus). Réessayez demain.",
       code: "aiLimit",
       limit: 10,
     });

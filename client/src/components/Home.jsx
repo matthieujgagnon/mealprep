@@ -155,6 +155,7 @@ export function Home({
   onSaveName,
   recipes,
   pantryInventory,
+  kitchenLoaded = false,
   kitchen,
   onNavigate,
   onSelectRecipe,
@@ -179,6 +180,7 @@ export function Home({
   // card is built from (the same list the Grocery tab shows).
   const [upcomingRows, setUpcomingRows] = useState([]);
   const upcomingEntries = useLiveEntries(upcomingRows);
+  const [plansLoaded, setPlansLoaded] = useState(false); // both reads above have arrived
   // The list's saved check rows (see GroceryList); what is checked or bought is worked out from them.
   const [checkRows, setCheckRows] = useState({});
   const [extraItems, setExtraItems] = useState([]);
@@ -279,8 +281,11 @@ export function Home({
   }
 
   useEffect(() => {
-    api.listPlanner(weekStart).then(setPlannerRows).catch(() => setPlannerRows([]));
-    api.listPlannerUpcoming(toDateKey(new Date())).then(setUpcomingRows).catch(() => setUpcomingRows([]));
+    const weekIn = api.listPlanner(weekStart).then(setPlannerRows);
+    const upcomingIn = api.listPlannerUpcoming(toDateKey(new Date())).then(setUpcomingRows);
+    weekIn.catch(() => setPlannerRows([]));
+    upcomingIn.catch(() => setUpcomingRows([]));
+    Promise.all([weekIn, upcomingIn]).then(() => setPlansLoaded(true)).catch(() => {});
     api
       .listGroceryChecked()
       .then((rows) => setCheckRows(Object.fromEntries(rows.map((row) => [row.core, row]))))
@@ -392,13 +397,16 @@ export function Home({
             )}
           </div>
 
-          <GettingStarted
-            user={user}
-            recipes={recipes}
-            pantryInventory={pantryInventory}
-            plannerEntries={[...plannerEntries, ...upcomingEntries]}
-            onNavigate={onNavigate}
-          />
+          {/* Only once everything it ticks from is here, or it flashes with nothing done on every load. */}
+          {kitchenLoaded && plansLoaded && (
+            <GettingStarted
+              user={user}
+              recipes={recipes}
+              pantryInventory={pantryInventory}
+              plannerEntries={[...plannerEntries, ...upcomingEntries]}
+              onNavigate={onNavigate}
+            />
+          )}
 
           <div className="riso-home-top-row">
             <section className="riso-home-hero">

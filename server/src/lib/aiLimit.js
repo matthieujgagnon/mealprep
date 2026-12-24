@@ -3,7 +3,8 @@ import { fail } from "./i18n.js";
 import { quebecDay } from "./quebecDay.js";
 
 // A daily limit on the actions that call Gemini, per account: reading a flyer
-// file (routes/flyers.js) and reading a receipt (routes/receipts.js). Each
+// file (routes/flyers.js), reading a receipt (routes/receipts.js) and reading a recipe from photos
+// (routes/recipes.js from-photos). Each
 // costs money on the app's Gemini key, so an account can only do so many a
 // day. Matt sets the number in Admin (AI usage); AppSettings holds it.
 

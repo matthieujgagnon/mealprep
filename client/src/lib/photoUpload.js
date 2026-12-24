@@ -4,11 +4,12 @@ const MAX_EDGE = 1600;
 
 // Shrinks a photo to at most 1600px on its long edge (JPEG) before upload -
 // phone photos are often 5-10 MB. GIFs are sent as-is to keep animation.
-async function shrink(file) {
+// `maxEdge` is for a photo with small print to read (a cookbook page).
+export async function shrink(file, maxEdge = MAX_EDGE) {
   if (file.type === "image/gif") return file;
   const bitmap = await createImageBitmap(file).catch(() => null);
   if (!bitmap) return file;
-  const scale = Math.min(1, MAX_EDGE / Math.max(bitmap.width, bitmap.height));
+  const scale = Math.min(1, maxEdge / Math.max(bitmap.width, bitmap.height));
   if (scale === 1 && file.size < 1.5 * 1024 * 1024) return file;
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(bitmap.width * scale);

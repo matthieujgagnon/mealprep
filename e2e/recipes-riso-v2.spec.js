@@ -103,7 +103,7 @@ test.describe("on a desktop", () => {
     await expect(names(page)).toHaveCount(0);
     await expect(page.locator("#recipes-cookbook .riso-recipes-empty")).toHaveText("No recipes match these filters.");
     // Nothing is imported at all, so the Imported section says that instead.
-    await expect(page.locator("#recipes-imported .riso-recipes-empty")).toHaveText("Nothing imported yet. Paste a link above to import a recipe.");
+    await expect(page.locator("#recipes-imported .riso-recipes-empty")).toHaveText("Nothing imported yet. Press Import to add a recipe from a photo or a link.");
 
     await page.getByRole("button", { name: "Clear filters" }).click();
     await expect(names(page)).toHaveCount(5);
