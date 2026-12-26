@@ -43,8 +43,8 @@ export const WRITES = {
     recipe: [2, "the placeholder card for a note is a new unmarked row; PUT /:id with cookedAt LIFTS the mark of the recipe (cooked); POST and copy-week lift it through liftMark (planned again)"],
   },
   "server/src/routes/pantryInventory.js": {
-    pantryInventoryItem: [9, "POST makes an unmarked item; PUT /:id and /storage LIFT the mark; take-out LIFTS it when how is cooked (the person) and keeps it for the app's own settle; put-back restores a row as it was; deletes remove the row"],
-    plannerEntry: [3, "copying a changed photo to meals that eat an item, and the two settle steps, are the app's own: they keep the mark"],
+    pantryInventoryItem: [9, "POST makes an unmarked item; PUT /:id and /storage LIFT the mark; take-out and leftovers/eat LIFT it (byPerson) and keeps it for the app's own settle; put-back restores a row as it was; deletes remove the row"],
+    plannerEntry: [5, "copying a changed photo to meals that eat an item, and the two settle steps, are the app's own: they keep the mark; leftovers/eat (We ate 2) LIFTS it, and its second write only takes the meal's eaten mark back when the save failed"],
   },
   "server/src/lib/sharing.js": { recipe: [1, "a friend's shared copy: a new row in the friend's account, never marked (isExample: false)"] },
   "server/src/routes/groups.js": { recipe: [1, "+ Cookbook on a shelf copy already taken moves it to the Cookbook and LIFTS the mark (isExample: false); a new copy is made in lib/sharing.js"] },
@@ -80,6 +80,6 @@ describe("the example mark comes off when the person changes an example", () => 
     expect(planner.match(/liftMark\(/g)?.length).toBe(2); // POST and copy-week
     expect(planner).toMatch(/plannerEntries: \{ some: \{ id: req\.params\.id \} \}/); // cooked: the recipe too
     const pantry = read("server/src/routes/pantryInventory.js");
-    expect(pantry.match(/isExample: false/g)?.length).toBe(4); // PUT /:id, take-out when cooked, /storage, Recent chips skip examples
+    expect(pantry.match(/isExample: false/g)?.length).toBe(5); // PUT /:id, take-out by the person, leftovers/eat (the meal), /storage, Recent chips skip examples
   });
 });

@@ -1,6 +1,7 @@
 import { t } from "../i18n/index.js";
 import { addDays, quebecDay, expiryDay } from "./quebecDay.js";
 import { isMealItem, isPreparedMeal, isPreparedNoteTitle } from "./mealItem.js";
+import { storageOf } from "./shelves.js";
 import { formatFractionQuantity, unitLabel } from "./units.js";
 
 // Leftovers are one thing everywhere: a LEFTOVER item in Inventory (portions of
@@ -114,4 +115,17 @@ export function preparedEntryIds(entries, items = []) {
     if (item ? isPreparedMeal(item) : entry.recipe?.isPlaceholder && isPreparedNoteTitle(entry.recipe.title)) ids.add(entry.id);
   }
   return ids;
+}
+
+// "How many did you eat?" on a planned leftover's card: { eat: { left, place } } while it can be
+// answered (it eats from Inventory leftovers with some left, and its day is `todayKey` or before),
+// { eaten: { portions, left, place } } once it was, or its day passed (one portion), null otherwise.
+export function mealEating(entry, items, todayKey) {
+  if (!entry?.isLeftover || !entry.leftoverItemId) return null;
+  const item = items.find((i) => i.id === entry.leftoverItemId) || null;
+  const left = item?.quantity ?? 0;
+  const place = item ? storageOf(item) : "fridge";
+  if (entry.cookedAt) return { eaten: { portions: entry.servings || 1, left, place } };
+  if (!item || !(left > 0) || entryDate(entry) > todayKey) return null;
+  return { eat: { left, place } };
 }

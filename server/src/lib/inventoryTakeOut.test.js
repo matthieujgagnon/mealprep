@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { planTakeOut, portionsDue, validTakes } from "./inventoryTakeOut.js";
+import { canEat, planTakeOut, portionsDue, validTakes } from "./inventoryTakeOut.js";
 
 describe("planTakeOut", () => {
   const items = [
@@ -102,5 +102,17 @@ describe("portionsDue with the Inventory items the meals are linked to", () => {
     ];
     const takes = portionsDue([meal("a"), meal("b")], items);
     expect(planTakeOut(items, takes)).toEqual({ updates: [{ id: "b", quantity: 1 }], removes: ["a"] });
+  });
+});
+
+describe("canEat (We ate 2)", () => {
+  it("takes whole portions up to what is left, or all of what is left", () => {
+    expect(canEat(2, 6)).toBe(true);
+    expect(canEat(6, 6)).toBe(true);
+    expect(canEat(2.5, 2.5)).toBe(true);
+    expect(canEat(7, 6)).toBe(false);
+    expect(canEat(1.5, 6)).toBe(false);
+    for (const bad of [0, -1, NaN, "2", null, undefined]) expect(canEat(bad, 6)).toBe(false);
+    expect(canEat(1, null)).toBe(false);
   });
 });

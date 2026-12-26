@@ -3,7 +3,7 @@ import { prisma } from "../lib/prisma.js";
 import { suggestExpiration, suggestAllLocations, suggestCategory, suggestLocation, storageTimes, CATEGORIES } from "../lib/foodkeeper.js";
 import { fail } from "../lib/i18n.js";
 import { mergeRecent } from "../lib/recentItems.js";
-import { planTakeOut, portionsDue, validTakes } from "../lib/inventoryTakeOut.js";
+import { canEat, planTakeOut, portionsDue, validTakes } from "../lib/inventoryTakeOut.js";
 import { upcomingWhere } from "../lib/upcomingMeals.js";
 import { keptDays } from "../lib/quebecDay.js";
 import { listRemoved, recordRemoved } from "../lib/removedItems.js";
@@ -232,7 +232,7 @@ pantryInventoryRouter.put("/:id", async (req, res) => {
 // Undo needs: `before` (every changed row exactly as it was), `removedIds`,
 // `logIds` (the log lines written for them) and the changed items as they are
 // now (`items`).
-async function takeOut(userId, takes, how) {
+async function takeOut(userId, takes, how, { byPerson = how === "cooked" } = {}) {
   const items = await prisma.pantryInventoryItem.findMany({
     where: { id: { in: [...new Set(takes.map((t) => t.id))] }, userId },
   });
@@ -249,9 +249,9 @@ async function takeOut(userId, takes, how) {
       logIds.push(log.id);
       logFor.set(item.id, log.id);
     }
-    // "I cooked this" is the person using the item, so an example one is theirs from now on; the
-    // app's own steps (a planned meal's day passing, how = "consumed") leave the mark (lib/examples.js).
-    for (const { id, quantity } of updates) await tx.pantryInventoryItem.update({ where: { id }, data: { quantity, ...(how === "cooked" && { isExample: false }) } });
+    // "I cooked this" and "We ate 2" are the person using the item (`byPerson`), so an example one is
+    // theirs from now on; the app's own steps (a planned meal's day passing) leave the mark (lib/examples.js).
+    for (const { id, quantity } of updates) await tx.pantryInventoryItem.update({ where: { id }, data: { quantity, ...(byPerson && { isExample: false }) } });
     if (removes.length > 0) await tx.pantryInventoryItem.deleteMany({ where: { id: { in: removes }, userId } });
     await recordRemoved(tx, userId, removed, how, logFor);
   });
@@ -387,7 +387,7 @@ pantryInventoryRouter.post("/leftovers/settle", async (req, res) => {
   const takes = portionsDue(entries, linked);
   const result = await takeOut(req.userId, takes, "consumed");
   const entryIds = entries.map((e) => e.id);
-  await prisma.plannerEntry.updateMany({ where: { id: { in: entryIds }, userId: req.userId }, data: { cookedAt: new Date() } });
+  await prisma.plannerEntry.updateMany({ where: { id: { in: entryIds }, userId: req.userId }, data: { cookedAt: new Date(), servings: 1 } });
   // `prepared`: a meal ate from a prepared meal, so the message can say "meal", not "portion of leftovers".
   const byId = new Map(linked.map((i) => [i.id, i]));
   const counts = new Map();
@@ -398,6 +398,32 @@ pantryInventoryRouter.post("/leftovers/settle", async (req, res) => {
     counts.set(e.recipe.title, meal);
   }
   res.json({ ...result, entryIds, meals: [...counts].map(([title, { count, prepared }]) => ({ title, count, prepared })) });
+});
+
+// POST /api/pantry-inventory/leftovers/eat { entryId, portions } - "We ate 2" on a planned
+// leftover's card: that many portions come off the leftovers it eats from, now, and the meal is
+// marked eaten (`cookedAt`, with `servings` the portions eaten), so settle takes nothing more for
+// it. Responds as takeOut() plus `entry` ({ id, cookedAt, servings }); Undo is put-back plus
+// putting those two back on the meal.
+pantryInventoryRouter.post("/leftovers/eat", async (req, res) => {
+  const { entryId, portions } = req.body;
+  if (typeof entryId !== "string") return res.status(400).json(fail(req, "required", { fields: "entryId" }));
+  const entry = await prisma.plannerEntry.findFirst({ where: { id: entryId, userId: req.userId, isLeftover: true, leftoverItemId: { not: null } } });
+  if (!entry) return res.status(404).json(fail(req, "notFound.plannerEntry"));
+  const item = await prisma.pantryInventoryItem.findFirst({ where: { id: entry.leftoverItemId, userId: req.userId, isLeftover: true } });
+  if (!item) return res.status(404).json(fail(req, "notFound.item"));
+  if (!canEat(portions, item.quantity)) return res.status(400).json(fail(req, "takeOutAmounts"));
+  // The meal is marked first, only if it isn't yet: a second tap, or the day passing on another device, takes nothing twice.
+  const cookedAt = new Date();
+  const { count } = await prisma.plannerEntry.updateMany({ where: { id: entry.id, userId: req.userId, cookedAt: null }, data: { cookedAt, servings: portions, isExample: false } });
+  if (count === 0) return res.status(409).json(fail(req, "alreadyEaten"));
+  try {
+    const result = await takeOut(req.userId, [{ id: item.id, amount: portions }], "consumed", { byPerson: true });
+    res.json({ ...result, entry: { id: entry.id, cookedAt, servings: portions } });
+  } catch (err) {
+    await prisma.plannerEntry.updateMany({ where: { id: entry.id, userId: req.userId }, data: { cookedAt: null, servings: entry.servings } });
+    throw err;
+  }
 });
 
 // A planned meal that is a prepared RECIPE (« Plat préparé »: croissants, a frozen lasagna) is eaten

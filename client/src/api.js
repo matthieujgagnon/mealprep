@@ -388,6 +388,10 @@ export const api = {
   // { items, before }; `before` is what putBackPantryItems needs to undo it.
   setPantryStorage: (items) =>
     request("/pantry-inventory/storage", { method: "POST", body: JSON.stringify({ items }) }),
+  // "We ate 2" on a planned leftover's card: those portions off its Inventory leftovers, now, and the
+  // meal marked eaten. Resolves like a take-out plus `entry` ({ id, cookedAt, servings }).
+  eatLeftovers: (entryId, portions) =>
+    request("/pantry-inventory/leftovers/eat", { method: "POST", body: JSON.stringify({ entryId, portions }) }).then(removedChanged),
   // One portion off the Inventory leftovers for each planned leftover meal
   // before `today`, once. Resolves like a take-out plus { entryIds, meals }.
   settleLeftovers: (today) =>

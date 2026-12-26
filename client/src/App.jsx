@@ -1766,6 +1766,28 @@ export default function App({ user, onLogout }) {
     await api.updatePlannerEntry(entry.id, { cookedAt });
   }
 
+  // "We ate 2" on a planned leftover's card: those portions come off Inventory now and the meal is
+  // marked eaten, so nothing more comes off when its day passes. Undo puts both back.
+  async function handleEatLeftovers(entry, portions) {
+    const was = { cookedAt: null, servings: entry.servings ?? null };
+    const mark = (patch) => {
+      const apply = (e) => (e.id === entry.id ? { ...e, ...patch } : e);
+      setPlannerRows((prev) => prev.map(apply));
+      setUpcomingRows((prev) => prev.map(apply));
+    };
+    const { entry: eaten, before, removedIds, logIds, items } = await api.eatLeftovers(entry.id, portions);
+    const changed = new Map(items.map((i) => [i.id, i]));
+    setPantryInventory((prev) => prev.filter((i) => !removedIds.includes(i.id)).map((i) => changed.get(i.id) || i));
+    mark({ cookedAt: eaten.cookedAt, servings: eaten.servings });
+    showToast(t("planner.ate.toast", { count: portions, title: entry.recipe?.title }), async () => {
+      const restored = await api.putBackPantryItems(before, logIds);
+      const ids = new Set(restored.map((i) => i.id));
+      setPantryInventory((prev) => [...prev.filter((i) => !ids.has(i.id)), ...restored]);
+      await api.updatePlannerEntry(entry.id, was);
+      mark(was);
+    });
+  }
+
   // The leftover meals planned ahead for a recipe eat from the leftovers its
   // finished view adds (`leftoverItemId`), or from none again on Undo (null).
   async function linkLeftoverMeals(ids, leftoverItemId) {
@@ -2253,6 +2275,7 @@ export default function App({ user, onLogout }) {
                   cooked: (entry) => openCooked({ recipe: entry.recipe, servings: entry.servings, entry }),
                   placeLeftoverItem: (item, slot) => handlePlaceLeftoverItem(item, slot),
                   copyNote: handleCopyNote,
+                  eatLeftovers: handleEatLeftovers,
                 }}
                 onOpenRecipe={openRecipeCard}
                 openRecipeId={openCard?.id}
