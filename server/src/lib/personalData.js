@@ -62,6 +62,8 @@ export const RELATIONS = {
   aboutYou: { group: "account", name: (r) => [r.city, r.postalCode, r.birthMonth ? `${r.birthYear ?? "—"}-${r.birthMonth}-${r.birthDay ?? "—"}` : null].filter(Boolean).join(" · ") || "—" },
   // The profile photo (lib/profilePhoto.js): the file itself is in the zip as photos/profile.jpg.
   profilePhoto: { group: "account", name: () => "photos/profile.jpg" },
+  // Alerts (lib/alerts.js): the devices that said yes. Dates only: the address and keys work as a key.
+  pushDevices: { group: "account", name: (r) => day(r.createdAt) },
   familyWeeks: { group: "planner", name: (r) => `${r.weekStart} · ${r.nominations?.length ?? 0}` },
   ingredientNameChanges: { group: "counts", name: (r) => `${r.enOne} / ${r.frOne}` },
 };
@@ -75,6 +77,7 @@ const ACCOUNT_LEFT_OUT = new Set(["passwordHash", "inviteCodeId"]);
 const KEYS_ONLY_DATES = {
   sessions: ({ createdAt, expiresAt }) => ({ createdAt, expiresAt }),
   passwordResetTokens: ({ createdAt, expiresAt, usedAt }) => ({ createdAt, expiresAt, usedAt }),
+  pushDevices: ({ createdAt }) => ({ createdAt }),
   shareLinks: ({ recipeId, groupId, createdAt, expiresAt }) => ({ recipeId, groupId, createdAt, expiresAt }),
 };
 

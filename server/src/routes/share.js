@@ -4,6 +4,7 @@ import { fail } from "../lib/i18n.js";
 import { requireAuth } from "../lib/auth.js";
 import { recordUsage } from "../lib/usage.js";
 import { copyRecipeTo, friendName, linkExpiry, newToken, pairOf, previewOf } from "../lib/sharing.js";
+import { tellFriendRecipe } from "../lib/alerts.js";
 import { serializeRecipe } from "./recipes.js";
 import { buildFriendDetail, buildFriendsPage, cookingFacts } from "../lib/friendsPage.js";
 
@@ -156,7 +157,8 @@ friendsRouter.delete("/:id", async (req, res) => {
 
 // POST /api/friends/:id/send { recipeId } - a copy of one of your recipes, straight into a
 // friend's From friends. Only to a friend (403 otherwise). Sending one they already have does
-// not copy it again: 200 { sentAt, already: true }.
+// not copy it again (and tells them nothing): 200 { sentAt, already: true }. The friend's phone gets
+// an alert when they turned that on; the answer never waits for it.
 friendsRouter.post("/:id/send", async (req, res) => {
   const friendId = String(req.params.id);
   if (!(await areFriends(req.userId, friendId))) return res.status(403).json(fail(req, "share.notFriends"));
@@ -167,5 +169,6 @@ friendsRouter.post("/:id/send", async (req, res) => {
   const me = await prisma.user.findUnique({ where: { id: req.userId }, select: { id: true, name: true, nickname: true } });
   const copy = await prisma.$transaction((tx) => copyRecipeTo(tx, source, friendId, { id: me.id, name: friendName(me) }));
   recordUsage(req.userId, "recipe_sent_to_friend");
+  tellFriendRecipe(copy, friendName(me)).catch((err) => console.error("Couldn't tell a friend about a recipe:", err.message));
   res.status(201).json({ sentAt: copy.sharedAt, already: false });
 });

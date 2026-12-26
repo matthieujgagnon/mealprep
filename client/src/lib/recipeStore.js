@@ -36,6 +36,14 @@ export function loadRecipes(list) {
   set(list);
 }
 
+// The list read again while the app is open: only what the store has never seen is taken (a friend's
+// recipe, one added on another device), so an edit still on its way to the server is not undone.
+export function addMissingRecipes(list) {
+  const known = new Set(state.all.map((r) => r.id));
+  const missing = list.filter((r) => !known.has(r.id) && !state.hidden.has(r.id));
+  if (missing.length > 0) set([...missing, ...state.all]);
+}
+
 // A new or imported recipe, first in the list.
 export function addRecipe(recipe) {
   set([recipe, ...state.all.filter((r) => r.id !== recipe.id)]);

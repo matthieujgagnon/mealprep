@@ -152,6 +152,11 @@ const MESSAGES = {
       unsupportedFile: "Only .html, .htm and .json files can be imported.",
       fileTooBig: "This file is too big (2 MB at most).",
     },
+    alerts: {
+      friendRecipe: "{name} sent you a recipe",
+      someone: "A friend",
+      badDevice: "Alerts can't be turned on in this browser.",
+    },
     report: {
       title: "Your information",
       eyebrow: "Your information · made {date}",
@@ -200,6 +205,7 @@ const MESSAGES = {
         groceryAssignments: "Items sorted into aisles",
         pantryStaples: "Staples",
         savingsTrips: "Shopping trips and what they saved",
+        pushDevices: "Devices that get alerts (since)",
         friendshipsA: "Friends (since)",
         friendshipsB: "Friends (since), continued",
         shareLinks: "Share links made",
@@ -406,6 +412,11 @@ const MESSAGES = {
       unsupportedFile: "Seuls les fichiers .html, .htm et .json peuvent être importés.",
       fileTooBig: "Ce fichier est trop gros (2 Mo au maximum).",
     },
+    alerts: {
+      friendRecipe: "{name} vous a envoyé une recette",
+      someone: "Un ami",
+      badDevice: "Les alertes ne peuvent pas être activées dans ce navigateur.",
+    },
     report: {
       title: "Vos renseignements",
       eyebrow: "Vos renseignements · produit le {date}",
@@ -454,6 +465,7 @@ const MESSAGES = {
         groceryAssignments: "Articles classés par allée",
         pantryStaples: "Essentiels",
         savingsTrips: "Épiceries faites et ce qu'elles ont économisé",
+        pushDevices: "Appareils qui reçoivent des alertes (depuis)",
         friendshipsA: "Amis (depuis)",
         friendshipsB: "Amis (depuis), suite",
         shareLinks: "Liens de partage créés",

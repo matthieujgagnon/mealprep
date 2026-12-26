@@ -4,7 +4,8 @@ import { useShowSales } from "./hooks/useShowSales.js";
 import { clearGroceryShared } from "./lib/groceryCache.js";
 import { markGroceryOpened } from "./lib/gettingStarted.js";
 import { scrollPageToTop } from "./lib/pageScroll.js";
-import { addRecipe, clearRecipes, hideRecipe, loadRecipes, saveRecipe, showRecipe, useLiveEntries, useRecipeStore } from "./lib/recipeStore.js";
+import { isNewFromFriend, listenToAlerts, recipeOpened, syncAlerts, turnOffAlerts, waitingRecipe } from "./lib/alerts.js";
+import { addMissingRecipes, addRecipe, clearRecipes, hideRecipe, loadRecipes, saveRecipe, showRecipe, useLiveEntries, useRecipeStore } from "./lib/recipeStore.js";
 import { HELD_DRAG, useDragTouchGuard } from "./hooks/useHeldDrag.js";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
@@ -44,7 +45,8 @@ import { ERROR_LABELS, setCurrentPage } from "./lib/feedback.js";
 import { noteStep, setOpenRecipe, startTrail } from "./lib/feedbackTrail.js";
 import { Home } from "./components/Home.jsx";
 import { RecipeEditor } from "./components/RecipeEditor.jsx";
-import { Recipes } from "./components/Recipes.jsx";
+import { AlertsPage, NewDot } from "./components/Alerts.jsx";
+import { Recipes, TAB_KEY as RECIPES_TAB_KEY } from "./components/Recipes.jsx";
 import { RecipeDetailModal } from "./components/RecipeDetailModal.jsx";
 import { Planner } from "./components/Planner.jsx";
 import { Toast } from "./components/Toast.jsx";
@@ -214,6 +216,8 @@ function pageLabel(tab) {
   return t(PAGE_LABELS[tab] || "app.nav.recipes");
 }
 
+const AWAY_MS = 60 * 1000; // away from the app this long: what friends sent is read again on return
+
 export default function App({ user, onLogout }) {
   // "home" | "collection" | "planner" | ... | "help", "admin", "database", "feedbackInbox" and
   // "stats" (not in the nav: opened from the account area). The admin pages are the
@@ -229,7 +233,13 @@ export default function App({ user, onLogout }) {
       return null;
     }
   });
-  const [tab, setTab] = useState(() => adminTabFor(window.location.pathname) ?? (shareSaved?.kind === "recipe" || shareSaved?.kind === "group" ? "collection" : "home"));
+  // A tapped alert opens the app on its recipe, over Recipes' From friends (lib/alerts.js).
+  const [alertRecipe] = useState(() => {
+    const id = waitingRecipe();
+    if (id) sessionStorage.setItem(RECIPES_TAB_KEY, "friends");
+    return id;
+  });
+  const [tab, setTab] = useState(() => adminTabFor(window.location.pathname) ?? (alertRecipe || shareSaved?.kind === "recipe" || shareSaved?.kind === "group" ? "collection" : "home"));
   useEffect(() => {
     if (!shareSaved) return;
     const name = shareSaved.name || t("sharing.someone");
@@ -238,6 +248,8 @@ export default function App({ user, onLogout }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const isPhone = useIsPhone();
+  const { recipes } = useRecipeStore();
+  const friendNews = recipes.some(isNewFromFriend); // the dot on Recipes
   const [avatarMenuOpen, setAvatarMenuOpen] = useState(false);
   const avatarRef = useRef(null);
   const headerRef = useRef(null);
@@ -246,7 +258,7 @@ export default function App({ user, onLogout }) {
   // how wide the tabs are.
   const headerLevel = useHeaderTightness(headerRef, {
     enabled: !isPhone,
-    resetKey: t("app.nav.planner"),
+    resetKey: `${t("app.nav.planner")}${friendNews ? " •" : ""}`,
   });
   useEffect(() => {
     if (!avatarMenuOpen) return undefined;
@@ -315,7 +327,6 @@ export default function App({ user, onLogout }) {
   // Every recipe lives in the recipe store (lib/recipeStore.js). The planned meals below are
   // kept as the server sent them (`plannerRows`, `upcomingRows`) and read through the store
   // (`plannerEntries`, `upcomingEntries`), so a meal always shows its recipe as it is now.
-  const { recipes } = useRecipeStore();
   // The recipes the pages offer: the meal maker's plates (lib/mealMaker.js isPlate) are planned like
   // any recipe but are not recipes to find, suggest or list, so Recipes, Makeable, Home, Flyers and
   // Inventory never see them (a planned plate still shows on its slot, through the recipe store).
@@ -325,7 +336,7 @@ export default function App({ user, onLogout }) {
   const [weekStart, setWeekStart] = useState(currentWeekStart()); // Monday, "YYYY-MM-DD" — which week the Planner and Grocery List tabs are showing
   // The recipe card open over the page (components/RecipeDetailModal.jsx, one for
   // every page): { id, from } (`from` is the box of the card it grows out of) or null.
-  const [openCard, setOpenCard] = useState(null);
+  const [openCard, setOpenCard] = useState(() => (alertRecipe ? { id: alertRecipe, from: null } : null));
   useEffect(() => setOpenRecipe(openCard?.id ?? null), [openCard]);
   const cardRecipe = openCard ? recipes.find((r) => r.id === openCard.id) || null : null;
   // The shared slot picker: { recipe } while it is open.
@@ -521,6 +532,37 @@ export default function App({ user, onLogout }) {
     loadInitialData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Alerts (lib/alerts.js): one tapped while the app is open shows its recipe; one that arrives brings
+  // the recipe in, so the dot shows without a reload. So does coming back to the app after a while:
+  // on a Home Screen it stays open for days.
+  const [recipesKey, setRecipesKey] = useState(0); // Recipes drawn again, on From friends
+  useEffect(() => {
+    recipeOpened();
+    syncAlerts(user.id).catch(() => {});
+    const refresh = () => api.listRecipes().then(addMissingRecipes).catch(() => {});
+    const stop = listenToAlerts({
+      arrived: refresh,
+      open: async (id) => {
+        await refresh();
+        sessionStorage.setItem(RECIPES_TAB_KEY, "friends");
+        setRecipesKey((n) => n + 1);
+        setTab("collection");
+        setPickerFor(null);
+        setOpenCard({ id, from: null });
+      },
+    });
+    let hiddenAt = null;
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") hiddenAt = Date.now();
+      else if (hiddenAt && Date.now() - hiddenAt > AWAY_MS) refresh();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      stop();
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [user.id]);
 
   // A planned leftover meal whose day has passed takes one portion off the
   // Inventory leftovers it eats from, once (the server marks the meal); the
@@ -779,6 +821,7 @@ export default function App({ user, onLogout }) {
   async function handleLogout() {
     // A recipe deleted a moment ago (its toast still showing) is deleted for good first.
     await settleToast(toastRef.current);
+    await turnOffAlerts().catch(() => {});
     await api.logout();
     if (adminTabFor(window.location.pathname)) window.history.replaceState(null, "", "/");
     clearDeals();
@@ -1016,6 +1059,7 @@ export default function App({ user, onLogout }) {
     { id: "fillKitchen", group: "kitchen", icon: "fridge", label: t("firstOpen.menu"), onSelect: () => setFirstOpen("pick") },
     { id: "pickupDays", group: "kitchen", icon: "calendar", label: t("pickup.menu"), onSelect: () => setPickupOpen(true) },
     { id: "friends", group: "kitchen", icon: "person", label: t("sharing.friends.menu"), current: tab === "friends", onSelect: () => goToTab("friends") },
+    { id: "alerts", group: "kitchen", icon: "bell", label: t("alerts.menu"), current: tab === "alerts", onSelect: () => goToTab("alerts") },
     // Family vote (components/Family.jsx), step 1: admin only until it is ready for testers.
     ...(user.isAdmin ? [{ id: "family", group: "kitchen", icon: "family", label: t("family.menu"), current: tab === "family", onSelect: () => goToTab("family") }] : []),
     ...(examplesAction ? [{ ...examplesAction, group: "kitchen", icon: "sparkle" }] : []),
@@ -1929,9 +1973,11 @@ export default function App({ user, onLogout }) {
             </button>
             <button
               className={`tab${tab === "collection" ? " active" : ""}`}
+              aria-describedby={friendNews ? "recipes-news" : undefined}
               onClick={() => goToTab("collection")}
             >
               {t("app.nav.recipes")}
+              {friendNews && <NewDot id="recipes-news" />}
             </button>
             <button
               className={`tab${tab === "planner" ? " active" : ""}`}
@@ -1988,6 +2034,7 @@ export default function App({ user, onLogout }) {
             onToast={showToast}
           />
         )}
+        {tab === "alerts" && <AlertsPage user={user} onBack={() => goToTab("home")} onToast={showToast} />}
         {tab === "admin" && (
           <Admin user={user} onHome={() => goToTab("home")} onOpenStats={() => goToTab("stats")} />
         )}
@@ -2147,6 +2194,7 @@ export default function App({ user, onLogout }) {
 
         {tab === "collection" && !recipeEditor?.recipe && (
           <Recipes
+            key={recipesKey}
             user={user}
             recipes={shownRecipes}
             kitchen={kitchen}

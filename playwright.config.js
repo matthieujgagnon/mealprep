@@ -22,6 +22,8 @@ const serverEnv = {
   RESEND_API_KEY: "",
   EMAIL_FROM: "",
   RESET_EMAIL_FROM: "",
+  // No alert leaves for a real push service in the tests (server/src/lib/alerts.js).
+  PUSH_ALERTS: "off",
   // The tests sign up hundreds of accounts from one address: no limit on tries (lib/rateLimit.js).
   AUTH_RATE_LIMIT: "off",
   // The week's deals are built when a test asks, never ahead of it in the background (routes/deals.js warmDeals).

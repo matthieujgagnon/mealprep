@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api.js";
+import { isNewFromFriend } from "../lib/alerts.js";
+import { AlertsAsk, NewDot } from "./Alerts.jsx";
 import { expiringItemsIn, recipeHave } from "../lib/inventoryMatch.js";
 import { HintStrip, IncludeSidesToggle, PillMenu } from "./RisoControls.jsx";
 import { Pill } from "./RisoPills.jsx";
@@ -37,7 +39,7 @@ const SCROLL_GAP = 12; // px between the top of the screen (or the pinned header
 // From friends: a copy a friend sent (components/ShareSheet.jsx, server routes/share.js) that
 // is in neither the Cookbook nor Imported yet. Its tab shows only when it has something.
 const SOURCES = ["cookbook", "imported", "friends"];
-const TAB_KEY = "recipes-tab"; // the tab picked last, kept while the app is open (a saved share link sets "friends")
+export const TAB_KEY = "recipes-tab"; // the tab picked last, kept while the app is open (a saved share link sets "friends")
 // A copy taken from a group's shelf for Plan it (onShelf) is not on this page until it is kept.
 const sourceOf = (recipe) => (recipe.inCookbook ? "cookbook" : recipe.sharedAt && !recipe.inImported ? "friends" : "imported");
 
@@ -94,7 +96,7 @@ function FriendRecipeCard({ recipe, onOpen, onAddToCookbook }) {
         recipe={recipe}
         onOpen={onOpen}
         tag={
-          recipe.sharedSeen === false ? (
+          isNewFromFriend(recipe) ? (
             <Pill size="mini" tone="pink" sticker>
               {t("sharing.newTag")}
             </Pill>
@@ -161,6 +163,7 @@ export function Recipes({
   const allRecipes = useMemo(() => recipes.filter((r) => !r.isPlaceholder && !r.onShelf), [recipes]);
   // Your friend groups (only the ones you joined): each is a chip on From friends with its shelf.
   const [groups, setGroups] = useState([]);
+  const friendNews = allRecipes.some(isNewFromFriend); // the dot on the From friends tab
   const [shelfGroup, setShelfGroup] = useState(null); // null = the copies friends sent you
   useEffect(() => {
     let live = true;
@@ -561,10 +564,12 @@ export function Recipes({
               type="button"
               aria-current={shownTab === id ? "true" : undefined}
               className={`rv2-tab${shownTab === id ? " active" : ""}`}
+              aria-describedby={id === "friends" && friendNews ? "friends-news" : undefined}
               onClick={() => pickTab(id)}
             >
               {t(`recipes.sources.${id}`)}
               <span className="rv2-tab-count">{searching ? shown[id].length : tabCounts[id]}</span>
+              {id === "friends" && friendNews && <NewDot id="friends-news" />}
             </button>
           ))}
         </nav>
@@ -602,6 +607,8 @@ export function Recipes({
           </button>
         )}
       </div>
+
+      {!searching && shownTab === "friends" && <AlertsAsk user={user} recipes={allRecipes} onToast={onToast} />}
 
       {/* From friends: the Friends page (who cooked what, your groups). */}
       {!searching && shownTab === "friends" && onOpenFriends && (tabCounts.friends > 0 || groups.length > 0) && (
