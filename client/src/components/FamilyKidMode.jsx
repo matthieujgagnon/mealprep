@@ -167,7 +167,7 @@ export function FamilyKidMode({ data, weekStart, recipes, onData, onExit, onToas
                     {rank > 0 && <span className="kid-rank">{rank}</span>}
                     {clash && <span className="kid-why">{t("family.kid.notForYou", { diet: t(`family.dietTags.${clash.tag}`) })}</span>}
                     <span className="kid-meal-name">{n.recipe.title}</span>
-                    {n.parentsPick ? <span className="fam-tag ink">{t("family.parentsPick")}</span> : n.addedById === kid.id ? <span className="fam-tag">{t("family.kid.yourIdea")}</span> : null}
+                    {n.parentsPick ? <span className="fam-tag blue">{t("family.parentsPick")}</span> : n.addedById === kid.id ? <span className="fam-tag">{t("family.kid.yourIdea")}</span> : null}
                   </button>
                 );
               })}

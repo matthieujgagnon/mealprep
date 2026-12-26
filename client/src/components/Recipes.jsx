@@ -487,7 +487,7 @@ export function Recipes({
       {/* The search pill, Import and "+ New recipe" in one bar; on a phone the buttons sit under the pill. */}
       <form className="riso-recipes-searchbar rv2-searchbar" onSubmit={handleImportSubmit}>
         <div className="rv2-searchpill">
-          <div className="riso-recipes-searchbar-label" style={{ background: isUrl || pasting ? "var(--riso-yellow)" : "var(--riso-canvas)" }}>
+          <div className="riso-recipes-searchbar-label">
             {isUrl || pasting ? t("recipes.import") : t("recipes.search")}
           </div>
           <input

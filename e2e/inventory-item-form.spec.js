@@ -298,8 +298,8 @@ test.describe("on a phone", () => {
     const buttons = {};
     for (const name of ["Cancel", "Add and next", "Add to inventory"]) buttons[name] = await form.getByRole("button", { name, exact: true }).boundingBox();
     expect(new Set(Object.values(buttons).map((b) => Math.round(b.y + b.height / 2))).size).toBe(1); // one row
-    expect(buttons["Add and next"].height).toBe(44);
-    expect(buttons["Add to inventory"].height).toBe(44);
+    expect(buttons["Add and next"].height).toBe(48);
+    expect(buttons["Add to inventory"].height).toBe(48);
     expect(buttons["Add to inventory"].y + buttons["Add to inventory"].height).toBeLessThanOrEqual(844);
     const footer = await form.locator(".riso-itemform-footer").boundingBox();
     expect(footer.height).toBeLessThanOrEqual(70);

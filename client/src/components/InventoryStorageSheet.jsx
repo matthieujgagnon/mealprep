@@ -99,7 +99,6 @@ export function InventoryStorageSheet({ items, shelfName, shelfIds, oldShelves =
                   </div>
                   <div className="riso-storagesheet-pick">
                     <Segmented
-                      className="inset"
                       ariaLabel={t("inventory.form.keptAria", { name: item.name })}
                       value={picks[item.id] || ""}
                       onChange={(id) => pick(item.id, id)}

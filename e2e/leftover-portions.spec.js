@@ -58,6 +58,7 @@ test("eating them all takes the leftovers out of Inventory, and Undo brings them
   for (let i = 0; i < 5; i++) await card.getByRole("button", { name: "One more portion" }).click();
   await expect(card.getByRole("button", { name: "One more portion" })).toBeDisabled();
   await card.getByRole("button", { name: "We ate 6" }).click();
+  await expect(card.getByText("6 portions eaten")).toBeVisible(); // saved: the preview already said 0 left
   await expect(card.locator(".riso-eat-left")).toHaveText("0all eaten");
   expect(await left(page)).toEqual([]);
   expect((await page.request.post("/api/pantry-inventory/leftovers/eat", { data: { entryId: entry.id, portions: 99 } })).status()).toBe(404);

@@ -147,7 +147,9 @@ export function Family({ user, recipes, deals, isPhone, onToast, onOpenRecipe, o
     <header className="fam-head">
       <div>
         <p className="fam-kicker">{t("family.kicker")}</p>
-        <h2 className="fam-title">{t("family.title")}</h2>
+        <h2 className="fam-title">
+          {t("family.title")} <span className="accent">{t("family.titleAccent")}</span>
+        </h2>
       </div>
       <Segmented
         ariaLabel={t("family.thisWeek")}
@@ -197,7 +199,7 @@ export function Family({ user, recipes, deals, isPhone, onToast, onOpenRecipe, o
           onChange={(n) => save(() => api.familyWeek(weekStart, n))}
           options={Array.from({ length: PICKS_MAX - PICKS_MIN + 1 }, (_, i) => ({ id: PICKS_MIN + i, label: String(PICKS_MIN + i) }))}
         />
-        <button type="button" className="fam-btn ink" onClick={() => setKidMode(true)}>
+        <button type="button" className="fam-btn" onClick={() => setKidMode(true)}>
           {t("family.kid.open")}
         </button>
         <button type="button" className="fam-btn" onClick={() => setManaging(true)}>
@@ -221,7 +223,7 @@ export function Family({ user, recipes, deals, isPhone, onToast, onOpenRecipe, o
               <strong>{recipe.title}</strong>
               <SalePill percent={best?.percent} store={best?.store} />
               <span className="fam-hint">{t("family.flyerOnSale", { count })}</span>
-              <button type="button" className="fam-btn ink" onClick={() => nominate(recipe, true)}>
+              <button type="button" className="fam-btn main" onClick={() => nominate(recipe, true)}>
                 {t("family.parentsPickAdd")}
               </button>
             </div>
@@ -246,7 +248,7 @@ export function Family({ user, recipes, deals, isPhone, onToast, onOpenRecipe, o
               <strong>{n.recipe.title}</strong>
               <span className="fam-label">{t("family.ideaFrom", { name: byId.get(n.addedById)?.name ?? "?" })}</span>
               <span className="fam-idea-actions">
-                <button type="button" className="fam-btn ink" onClick={() => save(() => api.familyNomination(n.id, { status: "ballot" }))}>
+                <button type="button" className="fam-btn main" onClick={() => save(() => api.familyNomination(n.id, { status: "ballot" }))}>
                   {t("family.ideaAdd")}
                 </button>
                 <button type="button" className="fam-btn" onClick={() => save(() => api.familyNomination(n.id, { status: "declined" }))}>
@@ -283,10 +285,10 @@ export function Family({ user, recipes, deals, isPhone, onToast, onOpenRecipe, o
               </button>
               <div className="fam-card-body">
                 <div className="fam-card-tags">
-                  {row.parentsPick ? <span className="fam-tag ink">{t("family.parentsPick")}</span> : adder ? <span className="fam-tag">{t("family.addedBy", { name: adder.name })}</span> : null}
+                  {row.parentsPick ? <span className="fam-tag blue">{t("family.parentsPick")}</span> : adder ? <span className="fam-tag">{t("family.addedBy", { name: adder.name })}</span> : null}
                   {sale && <SalePill percent={sale.percent} store={sale.store} />}
                   {row.vetoed && <span className="fam-tag red">{t("family.vetoed")}</span>}
-                  {row.approvedDay != null && <span className="fam-tag ink">{t("family.approvedFor", { day: dayLong(weekStart, row.approvedDay) })}</span>}
+                  {row.approvedDay != null && <span className="fam-tag blue">{t("family.approvedFor", { day: dayLong(weekStart, row.approvedDay) })}</span>}
                 </div>
                 <button type="button" className="fam-card-title" onClick={() => onOpenRecipe(row.recipe)}>
                   {row.recipe.title}
@@ -316,7 +318,7 @@ export function Family({ user, recipes, deals, isPhone, onToast, onOpenRecipe, o
                     </button>
                   )}
                   {isParent && !row.vetoed && (
-                    <button type="button" className="fam-btn ink" aria-expanded={dayPickerFor === row.id} onClick={() => setDayPickerFor(dayPickerFor === row.id ? null : row.id)}>
+                    <button type="button" className="fam-btn main" aria-expanded={dayPickerFor === row.id} onClick={() => setDayPickerFor(dayPickerFor === row.id ? null : row.id)}>
                       {row.approvedDay != null ? t("family.changeDay") : t("family.approve")}
                     </button>
                   )}
@@ -629,7 +631,7 @@ function ManageFamily({ members, isPhone, onClose, save, weekStart }) {
               </option>
             ))}
           </select>
-          <button type="submit" className="fam-btn ink" disabled={!name.trim()}>
+          <button type="submit" className="fam-btn main" disabled={!name.trim()}>
             {t("family.save")}
           </button>
         </form>
