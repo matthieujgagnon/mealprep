@@ -1,10 +1,10 @@
 import { Router } from "express";
 import multer from "multer";
-import { GoogleGenAI, ApiError } from "@google/genai";
+import { GoogleGenAI } from "@google/genai";
 import { prisma } from "../lib/prisma.js";
 import { scrapeRecipe, recipeFromFile, parseIngredientText } from "../lib/scrapeRecipe.js";
 import { MAX_RECIPE_PHOTOS, RECIPE_PHOTO_TYPES, RECIPE_PROMPT, RECIPE_SCHEMA, readRecipeAnswer } from "../lib/recipeFromPhotos.js";
-import { aiLimitFailure, callGemini, takeAiUse } from "../lib/aiLimit.js";
+import { aiLimitFailure, callGemini, geminiFailure, takeAiUse } from "../lib/aiLimit.js";
 import { estimateFridgeLifeDays } from "../lib/fridgeLife.js";
 import { recordUsage } from "../lib/usage.js";
 import { fail } from "../lib/i18n.js";
@@ -182,12 +182,8 @@ recipesRouter.post("/from-photos", readPhotos, async (req, res) => {
     if (!recipe) return failed(422, fail(req, "recipePhotos.unreadable"), "noData");
     res.json({ recipe });
   } catch (err) {
-    if (err instanceof ApiError) {
-      console.error("Gemini API error:", err.status, err.message);
-      if (err.status === 401 || err.status === 403) return failed(502, fail(req, "geminiKey"));
-      if (err.status === 429) return failed(429, fail(req, "geminiRate"));
-      return failed(502, fail(req, "geminiError", { detail: err.message }));
-    }
+    const refused = geminiFailure(req, err);
+    if (refused) return failed(refused.status, refused.body);
     console.error("Recipe photo reading failed:", err);
     return failed(500, fail(req, "recipePhotos.failed"));
   }

@@ -1,6 +1,6 @@
 import { Router } from "express";
 import multer from "multer";
-import { GoogleGenAI, Type, ApiError } from "@google/genai";
+import { GoogleGenAI, Type } from "@google/genai";
 import { prisma } from "../lib/prisma.js";
 import { buildImportReport, HISTORY_WINDOW_MS } from "../lib/importReport.js";
 import { currentDeals, forgetAllDeals } from "./deals.js";
@@ -18,7 +18,7 @@ import {
   updateSettings,
 } from "../lib/flyerImport.js";
 import { fail, langOf, msg } from "../lib/i18n.js";
-import { aiLimitFailure, callGemini, takeAiUse } from "../lib/aiLimit.js";
+import { aiLimitFailure, callGemini, geminiFailure, takeAiUse } from "../lib/aiLimit.js";
 
 export const flyersRouter = Router();
 
@@ -209,17 +209,8 @@ flyersRouter.post("/upload", upload.single("file"), async (req, res) => {
 
     res.status(201).json({ store: source, count: deals.length });
   } catch (err) {
-    if (err instanceof ApiError) {
-      if (err.status === 401 || err.status === 403) {
-        console.error("Gemini authentication error:", err.message);
-        return res.status(502).json(fail(req, "geminiKey"));
-      }
-      if (err.status === 429) {
-        return res.status(429).json(fail(req, "geminiRate"));
-      }
-      console.error("Gemini API error:", err.status, err.message);
-      return res.status(502).json(fail(req, "geminiError", { detail: err.message }));
-    }
+    const refused = geminiFailure(req, err);
+    if (refused) return res.status(refused.status).json(refused.body);
     console.error("Flyer upload failed:", err);
     res.status(500).json(fail(req, "flyerFailed"));
   }

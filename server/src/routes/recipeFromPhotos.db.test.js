@@ -5,6 +5,9 @@ import { quebecDay } from "../lib/quebecDay.js";
 
 const { prisma } = await import("../lib/prisma.js");
 const { recipesRouter } = await import("./recipes.js");
+const { receiptsRouter } = await import("./receipts.js");
+const { flyersRouter } = await import("./flyers.js");
+const { BUSY_WAITS } = await import("../lib/aiLimit.js");
 
 // Recipes from photos (POST /api/recipes/from-photos, then POST /api/recipes with inImported),
 // against the real database, with a stand-in for Gemini on this machine. Skipped when no database
@@ -25,6 +28,7 @@ describe.skipIf(!dbUp)("recipes from photos (database)", () => {
   let userId;
   let asked; // what the stand-in was sent
   let answer; // { status, recipe } it gives
+  let busyFirst; // how many times it says it is busy before that
 
   const listen = (app) => new Promise((resolve) => { const s = app.listen(0, () => resolve(s)); });
 
@@ -35,6 +39,10 @@ describe.skipIf(!dbUp)("recipes from photos (database)", () => {
         req.on("data", (c) => (body += c));
         req.on("end", () => {
           asked.push(JSON.parse(body));
+          if (asked.length <= busyFirst) {
+            res.writeHead(503, { "Content-Type": "application/json" });
+            return res.end(JSON.stringify({ error: { code: 503, message: "high demand", status: "UNAVAILABLE" } }));
+          }
           res.writeHead(answer.status, { "Content-Type": "application/json" });
           res.end(JSON.stringify(answer.status === 200 ? { candidates: [{ content: { role: "model", parts: [{ text: JSON.stringify(answer.recipe) }] } }] } : { error: { code: answer.status, message: "no" } }));
         });
@@ -46,15 +54,20 @@ describe.skipIf(!dbUp)("recipes from photos (database)", () => {
     userId = (await prisma.user.create({ data: { email: `photos-${stamp}@example.com`, passwordHash: "x" } })).id;
     const app = express();
     app.use(express.json());
-    app.use("/api/recipes", (req, _res, next) => {
+    app.use((req, _res, next) => {
       req.userId = userId;
       next();
-    }, recipesRouter);
+    });
+    app.use("/api/recipes", recipesRouter);
+    app.use("/api/receipts", receiptsRouter);
+    app.use("/api/flyers", flyersRouter);
+    BUSY_WAITS.fill(1);
     server = await listen(app);
     base = `http://127.0.0.1:${server.address().port}/api/recipes`;
   });
   beforeEach(async () => {
     asked = [];
+    busyFirst = 0;
     await prisma.aiUsage.deleteMany({ where: { userId } });
     answer = { status: 200, recipe: { isRecipe: true, title: "Soupe", servings: 6, ingredients: [{ line: "2 tasses de lentilles", unsure: false }, { line: "1 c. à thé de cumin", unsure: true }], steps: ["Cuire."] } };
   });
@@ -102,6 +115,34 @@ describe.skipIf(!dbUp)("recipes from photos (database)", () => {
     answer = { status: 403 };
     expect(await read()).toMatchObject({ status: 502, data: { code: "geminiKey" } });
     expect(await used()).toBe(1);
+  });
+
+  it("asks again by itself while Gemini is busy, as one reading", async () => {
+    busyFirst = 2;
+    expect(await read()).toMatchObject({ status: 200, data: { recipe: { title: "Soupe" } } });
+    expect(asked).toHaveLength(3);
+    expect(await used()).toBe(1);
+  });
+
+  it("says in plain words that Gemini is still busy, for recipes, receipts and flyers, and gives the reading back", async () => {
+    busyFirst = Infinity;
+    const file = async (path, lang) => {
+      const form = new FormData();
+      form.append("store", "IGA");
+      form.append("file", new Blob(["page"], { type: "image/jpeg" }), "page.jpg");
+      const res = await fetch(base.replace("/recipes", path), { method: "POST", body: form, headers: { "X-Lang": lang } });
+      return { status: res.status, data: await res.json() };
+    };
+    const answers = [await read(), await file("/receipts/parse", "en"), await file("/flyers/upload", "fr")];
+    for (const { status, data } of answers) {
+      expect(status).toBe(503);
+      expect(data.code).toBe("geminiBusy");
+      expect(data.error).not.toMatch(/Gemini|high demand|[{}]/);
+    }
+    expect(answers[1].data.error).toMatch(/^Google's AI is too busy right now/);
+    expect(answers[2].data.error).toMatch(/^L'IA de Google est débordée/);
+    expect(asked).toHaveLength(9);
+    expect(await used()).toBe(0);
   });
 
   it("stops at the day's limit, shared with receipts and flyers", async () => {
