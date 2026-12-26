@@ -87,23 +87,26 @@ export function PlannerMealCard({ entry, mealIndex, isPast, isStale, onClick, on
             {isStale ? t("planner.pastFridge") : t("planner.leftover")}
           </span>
         )}
-        {entry.cookedAt && !entry.isLeftover && <span className="riso-planner-card-cooked">{t("cooked.status")}</span>}
+        {entry.cookedAt && <span className="riso-planner-card-cooked">{t(entry.isLeftover ? "planner.ate.status" : "cooked.status")}</span>}
       </div>
       {isPreparedRecipe(recipe) && <PreparedTag size="s" sticker className="riso-planner-card-prepared" />}
       {entry.isExample === true && <ExampleTag sticker className="riso-planner-card-example" />}
-      <button
-        type="button"
-        className={`riso-planner-card-have${entry.alreadyHave ? " on" : ""}`}
-        aria-label={stateLabel(entry)}
-        title={stateLabel(entry)}
-        onPointerDown={(e) => e.stopPropagation()}
-        onClick={(e) => {
-          e.stopPropagation();
-          onCycleState(entry.id);
-        }}
-      >
-        {entry.alreadyHave ? "✓" : ""}
-      </button>
+      {/* A leftover already eaten has nothing to mark. */}
+      {!(entry.isLeftover && entry.cookedAt) && (
+        <button
+          type="button"
+          className={`riso-planner-card-have${entry.alreadyHave ? " on" : ""}`}
+          aria-label={stateLabel(entry)}
+          title={stateLabel(entry)}
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => {
+            e.stopPropagation();
+            onCycleState(entry.id);
+          }}
+        >
+          {entry.alreadyHave ? "✓" : ""}
+        </button>
+      )}
       <button
         type="button"
         className="riso-planner-card-remove"

@@ -35,6 +35,8 @@ import { daysUntil } from "../lib/pantryInventory.js";
 import { Popup, Segmented, Switch } from "./RisoControls.jsx";
 import { FlyerLink } from "./FlyerLink.jsx";
 import { CookFromDeals } from "./CookFromDeals.jsx";
+import { StoreTopDeals } from "./StoreTopDeals.jsx";
+import { storeTopDeals } from "../lib/storeTopDeals.js";
 import { useIsPhone } from "../hooks/useIsPhone.js";
 import { colorOfStore, readStoreColors, textOn } from "../lib/storeColors.js";
 import { flyerUrl, merchantMatches } from "../lib/flyerLinks.js";
@@ -874,7 +876,7 @@ function freezeText(deal) {
 // What you pay at the shelf and, for a pack worked out per lb / per L from
 // its size, that figure as well: a $5.99 3 lb bag is "$5.99" and "$2.00/lb",
 // so it's never mistaken for 99¢/lb loose apples or read as a $2 price.
-function shelfPrice(deal) {
+export function shelfPrice(deal) {
   const p = tilePrice(deal);
   if (!p) return { main: localizePrice(deal.price), unit: "" };
   if (deal.unitBasis === "each" && p.basis !== "each" && deal.unitPrice != null) {
@@ -1204,7 +1206,7 @@ function storeInitials(name) {
   return (words.length > 1 ? words[0][0] + words[1][0] : String(name).slice(0, 2)).toUpperCase();
 }
 
-function StoreMark({ name, colors }) {
+export function StoreMark({ name, colors }) {
   const bg = colorOfStore(colors, name);
   return (
     <span className="riso-mystores-mark" style={{ background: bg, color: textOn(bg) }} aria-hidden="true">
@@ -1762,6 +1764,21 @@ export function FlyerDeals({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [deals, storeFilter, stores, lang]
   );
+  // Each store's 5 best discounts: every store, whatever the filters below say.
+  const topDeals = useMemo(
+    () => storeTopDeals(storeFilter ? buildIngredients(deals?.deals || [], { storeOrder: stores }) : ingredients, { stores, today }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [deals, ingredients, stores, today, lang]
+  );
+  const allDealsRef = useRef(null);
+  // "See all Maxi deals": every deal of that store, nothing else filtered.
+  function seeAllAt(store) {
+    setStoreFilter(store);
+    setQuery("");
+    pickKind("all");
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    requestAnimationFrame(() => allDealsRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }));
+  }
 
   if (!deals) return <p className="riso-theme riso-flyers riso-empty">{t("flyers.loading")}</p>;
 
@@ -1838,18 +1855,6 @@ export function FlyerDeals({
 
       <div className="riso-flyers-viewbar">
         <Segmented options={FLYER_VIEWS} value={view} onChange={pickView} ariaLabel={t("flyers.viewAria")} />
-        {view === "deals" && (
-          <label className="riso-flyers-sort">
-            <span>{t("flyers.sortLabel")}</span>
-            <select value={rank} onChange={(e) => pickRank(e.target.value)}>
-              {Object.entries(RANKS).map(([id, r]) => (
-                <option key={id} value={id}>
-                  {r.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
       </div>
 
       {view === "cook" ? (
@@ -1890,6 +1895,20 @@ export function FlyerDeals({
         )
       ) : (
         <>
+          <StoreTopDeals rows={topDeals} isListedAt={isListedAt} onList={listAt} onOpenDeal={(d) => setDetailId(d.id)} onSeeAll={seeAllAt} />
+          <div className="riso-flyers-all-head" ref={allDealsRef}>
+            <h3 className="riso-top-title">{t("flyers.top.allDeals")}</h3>
+            <label className="riso-flyers-sort">
+              <span>{t("flyers.sortLabel")}</span>
+              <select value={rank} onChange={(e) => pickRank(e.target.value)}>
+                {Object.entries(RANKS).map(([id, r]) => (
+                  <option key={id} value={id}>
+                    {r.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
           <div className="riso-flyer-controls">
             <div className="fnd-searchbar riso-flyer-search">
               <span className="fnd-searchlabel" aria-hidden="true">{t("recipes.search")}</span>

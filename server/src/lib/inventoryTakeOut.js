@@ -80,3 +80,9 @@ export function portionsDue(entries, items) {
   }
   return takes;
 }
+
+// How many portions "We ate 2" can take: a whole number, or all of what is left (« 2 ½ »).
+export function canEat(portions, left) {
+  if (typeof portions !== "number" || !Number.isFinite(portions) || portions <= 0 || left == null) return false;
+  return portions <= left + EPSILON && (Number.isInteger(portions) || portions === left);
+}
