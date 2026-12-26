@@ -26,7 +26,7 @@ function amountOff(price) {
 
 // The price the sale is measured against, per the deal's own unit
 // (unitBasis), with which one it is. null when there is none we trust.
-function referencePrice(deal) {
+export function referencePrice(deal) {
   if (deal.unitPrice == null) return null;
   if (deal.regularPrice > deal.unitPrice) return { price: deal.regularPrice, basis: "regular" };
   // usualPrice is per compareBasis (per lb, per L) like comparePrice: bring
