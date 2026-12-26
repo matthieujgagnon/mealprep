@@ -1,8 +1,8 @@
 import { Router } from "express";
 import multer from "multer";
-import { GoogleGenAI, Type, ApiError } from "@google/genai";
+import { GoogleGenAI, Type } from "@google/genai";
 import { fail } from "../lib/i18n.js";
-import { aiLimitFailure, callGemini, takeAiUse } from "../lib/aiLimit.js";
+import { aiLimitFailure, callGemini, geminiFailure, takeAiUse } from "../lib/aiLimit.js";
 
 export const receiptsRouter = Router();
 
@@ -104,17 +104,8 @@ receiptsRouter.post("/parse", upload.single("file"), async (req, res) => {
 
     res.json({ items });
   } catch (err) {
-    if (err instanceof ApiError) {
-      if (err.status === 401 || err.status === 403) {
-        console.error("Gemini authentication error:", err.message);
-        return res.status(502).json(fail(req, "geminiKey"));
-      }
-      if (err.status === 429) {
-        return res.status(429).json(fail(req, "geminiRate"));
-      }
-      console.error("Gemini API error:", err.status, err.message);
-      return res.status(502).json(fail(req, "geminiError", { detail: err.message }));
-    }
+    const refused = geminiFailure(req, err);
+    if (refused) return res.status(refused.status).json(refused.body);
     console.error("Receipt parse failed:", err);
     res.status(500).json(fail(req, "receiptFailed"));
   }

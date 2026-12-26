@@ -1,3 +1,4 @@
+import { ApiError } from "@google/genai";
 import { prisma } from "./prisma.js";
 import { fail } from "./i18n.js";
 import { quebecDay } from "./quebecDay.js";
@@ -74,16 +75,39 @@ export function shouldGiveBack(err) {
   return status === undefined || status === 401 || status === 403 || status === 408 || status === 429 || status >= 500;
 }
 
-// Runs the Gemini call for a taken reading: if Gemini fails on its own side,
-// the reading is given back (see shouldGiveBack), and the error goes on to the
-// route as before.
+// Gemini is often busy for a moment (503 "high demand"), so a busy answer is asked again after
+// these waits, in milliseconds, before the person is told. Not a 429 (our own quota: asking again
+// at once only uses more of it), nor a 504 (it already took minutes).
+export const BUSY_WAITS = [2000, 5000];
+const BUSY = [500, 502, 503];
+
+// Runs the Gemini call for a taken reading, trying again while Gemini is busy: still one reading.
+// If Gemini fails on its own side, the reading is given back (see shouldGiveBack), and the error
+// goes on to the route (see geminiFailure).
 export async function callGemini(use, call) {
-  try {
-    return await call();
-  } catch (err) {
-    if (shouldGiveBack(err)) await giveBackAiUse(use);
-    throw err;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await call();
+    } catch (err) {
+      if (BUSY.includes(err?.status) && attempt < BUSY_WAITS.length) {
+        await new Promise((resolve) => setTimeout(resolve, BUSY_WAITS[attempt]));
+        continue;
+      }
+      if (shouldGiveBack(err)) await giveBackAiUse(use);
+      throw err;
+    }
   }
+}
+
+// What the three routes answer when Gemini refused or failed: { status, body }, in the reader's
+// language, or null when the error isn't Gemini's. Google's own words go to the server's log only.
+export function geminiFailure(req, err) {
+  if (!(err instanceof ApiError)) return null;
+  console.error("Gemini API error:", err.status, err.message);
+  if (err.status === 401 || err.status === 403) return { status: 502, body: fail(req, "geminiKey") };
+  if (err.status === 429) return { status: 429, body: fail(req, "geminiRate") };
+  if (err.status >= 500) return { status: 503, body: fail(req, "geminiBusy") };
+  return { status: 502, body: fail(req, "geminiError") };
 }
 
 export async function giveBackAiUse(use) {
